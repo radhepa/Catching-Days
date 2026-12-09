@@ -344,6 +344,7 @@ toad*.js / toads-design/  Companion artwork, dialogue, and encyclopedia
 projects.js / .css        Project workspace
 planner*.js / .css        Day planner, Calendar tab and calendar-feed reader
 exam-checkoff.js / .css   Ticking off a quiz or exam, and a toad's answer
+journal*.js / journal.css The Journal: calendar and entries, Vault, Insights
 daily-letter.js / .css    The journal's letter from the pond
 task-finish.js / .css     The little landing when a task is finished
 sync-core.js / sync.js    Optional GitHub sync
