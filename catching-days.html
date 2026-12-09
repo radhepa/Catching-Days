@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="reed-bugs.css?v=2">
+<link rel="stylesheet" href="pond-seasons.css?v=1">
 <link rel="stylesheet" href="projects.css?v=1">
 <link rel="stylesheet" href="toads.css?v=3">
 <link rel="stylesheet" href="toad-collection.css?v=2">
@@ -538,7 +539,7 @@ th.r,td.r{text-align:right}
 @keyframes pf-glint{0%,100%{opacity:0;transform:scaleX(.4)}50%{opacity:.85;transform:scaleX(1)}}
 @keyframes pf-float{from{transform:translate(-80px,0) rotate(0)}to{transform:translate(1260px,50px) rotate(260deg)}}
 @keyframes pf-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-.water{position:relative;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,#2a7d78 0%,#1a5c60 42%,#0f3b41 100%);box-shadow:inset 0 0 70px #07252a}
+.water{position:relative;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 42%,var(--pw3,#0f3b41) 100%);box-shadow:inset 0 0 70px var(--pws,#07252a)}
 .water>.amb{position:absolute;inset:0;pointer-events:none}
 .pcard{background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:24px}
 .pcard-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -570,7 +571,7 @@ th.r,td.r{text-align:right}
    missing) and, in this fixed layer, veiling the water instead of blending
    away. It's kept as a still tint, so the page looks exactly as it did. */
 #v-hello{position:fixed;inset:0;z-index:55;overflow-y:auto;overscroll-behavior:contain;
-  background:linear-gradient(#0003,#0003),radial-gradient(ellipse at 50% 38%,#2a7d78 0%,#1a5c60 40%,#113f46 72%,#0b3036 100%);
+  background:linear-gradient(#0003,#0003),radial-gradient(ellipse at 50% 38%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 40%,var(--pw3b,#113f46) 72%,var(--pw4,#0b3036) 100%);
   display:flex;flex-direction:column;align-items:center;padding:36px 22px;
   transition:opacity .7s ease,transform .7s ease}
 #v-hello.hide{display:none}
@@ -770,8 +771,8 @@ th.r,td.r{text-align:right}
 
 /* ── Today ── */
 #v-daily{display:flex;flex-direction:column;gap:26px}
-.td-hero{height:340px;border-radius:32px;cursor:pointer;box-shadow:inset 0 0 80px #07252a,0 18px 40px rgba(15,59,65,.22);
-  background:radial-gradient(ellipse at 72% 58%,#2a7d78 0%,#1a5c60 38%,#113f46 72%,#0b3036 100%)}
+.td-hero{height:340px;border-radius:32px;cursor:pointer;box-shadow:inset 0 0 80px var(--pws,#07252a),0 18px 40px rgba(15,59,65,.22);
+  background:radial-gradient(ellipse at 72% 58%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 38%,var(--pw3b,#113f46) 72%,var(--pw4,#0b3036) 100%)}
 .td-hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,#0b2f35f2 0%,#0b2f35a0 30%,#0b2f3500 54%);pointer-events:none;z-index:7}
 .td-copy{position:absolute;left:44px;top:42px;display:flex;flex-direction:column;gap:12px;max-width:500px;z-index:8;pointer-events:none}
 .td-copy .ey{font:500 13px/1 'Outfit',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#9fc2bb}
@@ -998,7 +999,7 @@ th.r,td.r{text-align:right}
   background:var(--panel);border-radius:22px;box-shadow:0 18px 50px rgba(31,46,44,.22),0 2px 6px rgba(31,46,44,.08);transform:translateY(24px);opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .25s}
 #path-card.show{transform:none;opacity:1;pointer-events:auto}
 #path-card.out{transition:transform .3s ease-in,opacity .25s}
-.pth-art{position:relative;width:84px;height:84px;flex:none;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,#2a7d78 0%,#1a5c60 50%,#0f3b41 100%);box-shadow:inset 0 0 22px #07252a}
+.pth-art{position:relative;width:84px;height:84px;flex:none;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 50%,var(--pw3,#0f3b41) 100%);box-shadow:inset 0 0 22px var(--pws,#07252a)}
 .pa-pad{position:absolute;left:18px;top:24px;width:46px;height:46px}
 .pa-ring{position:absolute;left:21px;top:27px;width:40px;height:40px;border-radius:50%;border:1.5px solid #cfe9e3;opacity:0}
 .pa-fl{position:absolute;left:17px;top:15px}
@@ -1107,7 +1108,7 @@ th.r,td.r{text-align:right}
 .vt-ban button:hover{background:#286a65}
 .vt-ban button.gh{background:transparent;color:var(--focus);border:1px solid #9fc2bb}
 .vt-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:stretch}
-.vt-map{height:620px;border-radius:30px;box-shadow:inset 0 0 80px #07252a;background:radial-gradient(ellipse at 50% 45%,#2a7d78 0%,#1a5c60 45%,#0f3b41 100%)}
+.vt-map{height:620px;border-radius:30px;box-shadow:inset 0 0 80px var(--pws,#07252a);background:radial-gradient(ellipse at 50% 45%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 45%,var(--pw3,#0f3b41) 100%)}
 .vt-map canvas{position:absolute;inset:0;z-index:5;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .vt-leg{position:absolute;left:20px;top:18px;z-index:9;display:flex;gap:16px;font:400 12.5px/1 'Outfit',sans-serif;color:#cfe2dd;background:#0f3b41cc;padding:9px 12px;border-radius:12px;pointer-events:none;flex-wrap:wrap}
 .vt-leg span{display:flex;align-items:center;gap:7px}
@@ -1147,7 +1148,7 @@ th.r,td.r{text-align:right}
 .co-n .pbar{width:240px;height:8px}
 .co-n .pbar>i{background:linear-gradient(90deg,#2f7a74,#7fc79a)}
 .co-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
-.co-feat{min-height:230px;border-radius:28px;box-shadow:inset 0 0 60px #07252a;background:radial-gradient(ellipse at 65% 50%,#2a7d78 0%,#1a5c60 45%,#0f3b41 100%)}
+.co-feat{min-height:230px;border-radius:28px;box-shadow:inset 0 0 60px var(--pws,#07252a);background:radial-gradient(ellipse at 65% 50%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 45%,var(--pw3,#0f3b41) 100%)}
 .co-feat .shade{position:absolute;inset:0;background:linear-gradient(90deg,#0b2f35ee 0%,#0b2f3588 40%,#0b2f3500 65%);z-index:6}
 .co-feat .cp{position:absolute;left:32px;top:30px;bottom:30px;z-index:7;display:flex;flex-direction:column;justify-content:space-between;max-width:330px;gap:16px}
 .co-feat .ey{color:#9fc2bb;letter-spacing:.16em;font-size:11px}
@@ -1174,8 +1175,8 @@ th.r,td.r{text-align:right}
 .dx:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(15,59,65,.14)}
 .dx.open{cursor:pointer}
 .dx-w{height:150px}
-.dx-w.hid{background:radial-gradient(ellipse at 50% 55%,#1d5358 0%,#133f45 60%,#0c2f34 100%)}
-.dx-w.fnd{background:radial-gradient(ellipse at 50% 55%,#2a7d78 0%,#175459 60%,#0f3b41 100%)}
+.dx-w.hid{background:radial-gradient(ellipse at 50% 55%,var(--pwh1,#1d5358) 0%,var(--pwh2,#133f45) 60%,var(--pwh3,#0c2f34) 100%)}
+.dx-w.fnd{background:radial-gradient(ellipse at 50% 55%,var(--pw1,#2a7d78) 0%,var(--pw2,#175459) 60%,var(--pw3,#0f3b41) 100%)}
 .dx-r{position:absolute;left:12px;top:12px;z-index:8;font:600 11px/1 'Outfit',sans-serif;letter-spacing:.04em;padding:5px 9px;border-radius:99px}
 .dx-no{position:absolute;right:12px;top:12px;z-index:8;font:500 11.5px/1 'Outfit',sans-serif;color:#cfe9e3}
 .dx-q{position:absolute;left:50%;top:78px;transform:translate(-50%,-50%);z-index:6;font:400 22px/1 var(--serif);color:#9fc2bb}
@@ -1284,9 +1285,9 @@ th.r,td.r{text-align:right}
 .st-step button:hover{background:#fff}
 .st-step b{font:400 26px/1 var(--serif);color:var(--tx);min-width:36px;text-align:center;font-weight:400}
 .st-step em{font:400 13px/1 'Outfit',sans-serif;font-style:normal;color:var(--faint)}
-.st-pond{height:420px;border-radius:28px;background:radial-gradient(ellipse at 55% 55%,#2a7d78 0%,#1a5c60 45%,#0f3b41 100%);box-shadow:inset 0 0 70px #07252a}
+.st-pond{height:420px;border-radius:28px;background:radial-gradient(ellipse at 55% 55%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 45%,var(--pw3,#0f3b41) 100%);box-shadow:inset 0 0 70px var(--pws,#07252a)}
 /* focus · running */
-.rn-hero{height:560px;border-radius:32px;background:radial-gradient(ellipse at 50% 50%,#2a7d78 0%,#1a5c60 40%,#113f46 75%,#0b3036 100%);box-shadow:inset 0 0 90px #07252a,0 18px 40px rgba(15,59,65,.22)}
+.rn-hero{height:560px;border-radius:32px;background:radial-gradient(ellipse at 50% 50%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 40%,var(--pw3b,#113f46) 75%,var(--pw4,#0b3036) 100%);box-shadow:inset 0 0 90px var(--pws,#07252a),0 18px 40px rgba(15,59,65,.22)}
 .rn-ring{position:absolute;left:50%;top:50%;width:380px;height:380px;margin:-205px 0 0 -190px;z-index:6}
 .rn-ring .glow{position:absolute;left:50%;top:50%;width:420px;height:420px;border-radius:50%;transform:translate(-50%,-50%)}
 .rn-b1{min-width:150px;text-align:center;font:600 15.5px/1 'Outfit',sans-serif;color:#2a1408;background:#f7c7a6;padding:16px 26px;border-radius:99px;border:none;box-shadow:0 10px 24px rgba(5,25,28,.35)}
@@ -1408,7 +1409,7 @@ th.r,td.r{text-align:right}
 .jr-sample span{font:600 11px/1 'Outfit',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8a5f1f;background:#fbf8f2;padding:6px 9px;border-radius:99px}
 .jr-sample p{flex:1;margin:0;font:400 14.5px/1.4 'Outfit',sans-serif;color:#5a4520}
 .jr-sample b{font-weight:600}
-.jr-stream{height:330px;border-radius:30px;background:radial-gradient(ellipse at 50% 60%,#2a7d78 0%,#1a5c60 45%,#0f3b41 100%);box-shadow:inset 0 0 70px #07252a}
+.jr-stream{height:330px;border-radius:30px;background:radial-gradient(ellipse at 50% 60%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 45%,var(--pw3,#0f3b41) 100%);box-shadow:inset 0 0 70px var(--pws,#07252a)}
 .jr-n{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .jr-n b{font:400 30px/1 var(--serif);color:#fbf8f2;font-weight:400}
 .jr-n span{font:400 12px/1 'Outfit',sans-serif;color:#9fc2bb}
@@ -1435,7 +1436,7 @@ th.r,td.r{text-align:right}
 .sk-new textarea:focus{box-shadow:none}
 .sk-sw{width:26px;height:26px;border-radius:50%;padding:0;border:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
 .sk-sw.on{box-shadow:0 0 0 2px #fbf8f2,0 0 0 4px #2f7a74}
-.sk-water{min-height:470px;border-radius:30px;padding:40px 44px;background:radial-gradient(ellipse at 50% 45%,#2a7d78 0%,#1a5c60 45%,#0f3b41 100%);box-shadow:inset 0 0 70px #07252a}
+.sk-water{min-height:470px;border-radius:30px;padding:40px 44px;background:radial-gradient(ellipse at 50% 45%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 45%,var(--pw3,#0f3b41) 100%);box-shadow:inset 0 0 70px var(--pws,#07252a)}
 .sk-notes{position:relative;z-index:6;display:flex;flex-wrap:wrap;gap:34px 30px;align-items:flex-start}
 .sk{width:230px;min-height:190px;padding:20px 20px 16px;border-radius:6px 6px 18px 6px;box-shadow:0 18px 26px rgba(5,25,28,.45),0 2px 0 rgba(255,255,255,.5) inset;display:flex;flex-direction:column;gap:14px;animation:pf-in .5s ease}
 .sk .tx{font:400 19px/1.35 var(--serif);color:#2a2f2c;white-space:pre-wrap;flex:1;text-wrap:pretty;word-break:break-word}
@@ -1695,8 +1696,9 @@ button.set-row:hover{background:#ebe3d4}
 
 <script src="pond-catalog.js?v=385"></script>
 <script src="pond.js?v=385"></script>
+<script src="pond-seasons.js?v=1"></script>
 <script src="pond-lore.js?v=4"></script>
-<script src="reed-bugs.js?v=2"></script>
+<script src="reed-bugs.js?v=3"></script>
 <script src="rain.js?v=2"></script>
 <!-- optional add-on: loaded before the app so its saved data is shaped on the first read; Settings switches it on -->
 <script src="addons/bio/bio.js?v=1"></script>
@@ -4247,7 +4249,7 @@ function journeyStream(days,states,todayIdx,W){
   const last=pts[n-1];
   k.push(`<div style="position:absolute;left:${(last[0]-24).toFixed(1)}px;top:${(last[1]-60).toFixed(1)}px;z-index:6;opacity:.9">${P.creature('turtle','#0a2a2f','#0a2a2f',1.3,0,'flat')}</div>`);
   k.push(`<div style="position:absolute;left:${(last[0]-60).toFixed(1)}px;top:${(last[1]-88).toFixed(1)}px;z-index:6;font:italic 400 12px 'Outfit',sans-serif;color:#cfe9e3;white-space:nowrap">day ${n}${n>=30?' · Turtle':''}</div>`);
-  k.push(P.glints(W,H,10),P.petals(H,3));
+  k.push(P.glints(W,H,10),P.petals(H,3),P.season(W,H,{visitors:false,leaves:2}));
   return k.join('');
 }
 function jHabitToggle(hid){
@@ -6004,7 +6006,7 @@ function paintStickies(){
   const water=[P.deep('koi',P.loop(560*f,240,420*f,170,6,.3),70,false,1.8),P.deep('catfish',P.loop(500*f,260,380*f,150,6,.3),85,true,2),P.caustics(W,600,.2),
     P.ripple(900*f,330,200,0),P.ripple(400*f,120,140,3),P.pad(1040*f,420,60,30,'#5f9470','great'),P.pad(960*f,470,32,200,'#6f9e7a',null),P.pad(820*f,60,40,110,'#5a8d69',null),
     P.swimmer(P.loop(760*f,300,220*f,120,5,.5),30,false,P.fish('goldfish',1.1,.6)),P.swimmer(P.loop(820*f,220,180*f,100,5,.5),36,true,P.fish('betta',1.1,.7)),
-    P.glints(W,520,12),P.petals(520,4)].join('');
+    P.glints(W,520,12),P.petals(520,4),P.season(W,520,{bird:.7,area:[.5,.95]})].join('');
   const draftCol=stickyColor(stkColor);
   el.innerHTML=`<div class="scr" style="gap:24px">
     ${pHead('Sticky notes','Quick thoughts, jotted and kept.',`<div class="co-filt"><button class="on">Afloat ${active.length}</button><button onclick="document.getElementById('stk-settled').scrollIntoView({behavior:'smooth'})">Settled ${settled.length}</button></div>`)}
@@ -6183,7 +6185,26 @@ function pondMotionOn(){
   PondArt.PF.ripples=db.settings.pondRipples!==false;
   PondArt.PF.petals=db.settings.pondPetals!==false;
   PondArt.PF.light=db.settings.pondLight===true;     // opt-in: off keeps the ponds exactly as they've always looked
+  pondSeason();
   return db.settings.pondMotion!==false&&!reduce;
+}
+/* The pond through the year (pond-seasons.js): the season follows today's
+   date in your time zone (its hemisphere too) unless Settings picks one, or
+   'off' for the classic look. The art reads PF.season; the water colours
+   follow html[data-season] (pond-seasons.css). */
+function pondSeason(){
+  const S=window.PondSeasons; if(!S) return null;
+  const r=S.resolve(db.settings.season,today(),db.settings.tz), el=document.documentElement;
+  PondArt.PF.season=r.season; PondArt.PF.ice=r.depth;
+  if(!r.season){ if(el.dataset.season) delete el.dataset.season; return null; }
+  if(el.dataset.season!==r.season) el.dataset.season=r.season;
+  const ice=String(r.depth||0); if(el.style.getPropertyValue('--sn-ice')!==ice) el.style.setProperty('--sn-ice',ice);
+  return r.season;
+}
+function setSeason(v){
+  db.settings.season=v; save(); pondMotionOn();
+  _tdScene=''; _tdFry=''; _reedsSig=''; _runSig='';
+  paintSettings();
 }
 function togglePondMotion(){
   db.settings.pondMotion=db.settings.pondMotion===false; save(); paintSettingsToggles();
@@ -6486,7 +6507,7 @@ function paintTodayScene(st,force){
   const W=Math.round(hero.clientWidth)||1100, H=hero.clientHeight||340;
   PondArt.PF.motion=pondMotionOn();
   const moods=(db.diary||[]).filter(e=>e.tagId==='daily'&&e.mood).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,3).map(e=>e.mood);
-  const sig=[W,H,PondArt.PF.motion,moods.join()].join('|');
+  const sig=[W,H,PondArt.PF.motion,PondArt.PF.season,PondArt.PF.ice,moods.join()].join('|');
   if(!force&&sig===_tdScene) return;
   _tdScene=sig; _tdFry='';
   const P=PondArt, f=Math.min(1.25,W/1104), X=x=>+(W-(1104-x)*f).toFixed(1);
@@ -6501,6 +6522,7 @@ function paintTodayScene(st,force){
   k.push(P.pad(X(1080),H-20,44,280,'#6f9e7a',moods[2]||null));
   k.push(P.petals(H,4));
   k.push(P.glints(W,H,14));
+  k.push(P.season(W,H,{bird:.64,area:[.55,.96]}));   // last, so the season never moves what's drawn before it
   P.morph(el,k.join(''));                         // in place: a zoom keeps every fish, only the paths move
 }
 /* One fish per task finished today, in its species' colours, added and
@@ -6594,7 +6616,7 @@ function helloScene(st){
   const moods=(db.diary||[]).filter(e=>e.tagId==='daily'&&e.mood).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,3).map(e=>e.mood);
   k.push(P.pad(W-50*s,58*s,64*s,30,'#5f9470',moods[0]||null),P.pad(W-130*s,150*s,30*s,200,'#6f9e7a',null),
     P.pad(46*s,H-54*s,58*s,120,'#5a8d69',moods[1]||null),P.pad(150*s,H-24*s,34*s,280,'#6f9e7a',null),P.pad(38*s,70*s,30*s,60,'#6f9e7a',moods[2]||null));
-  k.push(P.petals(H,5),P.glints(W,H,18));
+  k.push(P.petals(H,5),P.glints(W,H,18),P.season(W,H,{bird:.62}));
   P.morph(el,k.join(''));
 }
 function helloShow(manual){
@@ -7075,7 +7097,7 @@ function paintDaily(){
      a hover in progress isn't cut off by an unrelated repaint */
   const mv=pondMotionOn();
   const tbug=reedBugOfDay(t), got=db.pond.bugs[tbug.k], gotToday=!!(got&&got.last===t);
-  const rsig=[t,mv,_reedsAll,reeds.length,st.found.ghost?1:0,tbug.k,gotToday?1:got?2:0,...shown.map(a=>a.id+'·'+a.due+'·'+a.title+'·'+a.classId)].join('|');
+  const rsig=[t,mv,PondArt.PF.season,_reedsAll,reeds.length,st.found.ghost?1:0,tbug.k,gotToday?1:got?2:0,...shown.map(a=>a.id+'·'+a.due+'·'+a.title+'·'+a.classId)].join('|');
   if(rsig!==_reedsSig){ _reedsSig=rsig;
   /* the bug of the day, with a quiet line beside it; the reeds stay up
      even when nothing is overdue, so there's always somewhere for it */
@@ -7331,7 +7353,7 @@ function runWater(W){
   cast.slice(0,6).forEach((sk,i)=>{ const cx=X([200,900,560][i%3]), cy=i%2?380:170;
     k.push(P.swimmer(P.loop(cx,cy,(130+(i>>1)*40)*f,80+(i>>1)*20,5,.5),26+i*5,i%2===1,P.fish(sk,P.SP[sk].s*.9,.7))); });
   k.push(P.pad(X(1060),60,62,20,'#5f9470','great'),P.pad(X(60),520,56,150,'#5a8d69','good'),P.pad(X(1000),150,30,250,'#6f9e7a',null),P.pad(X(150),70,34,80,'#6f9e7a',null));
-  k.push(P.glints(W,560,14),P.petals(560,4));
+  k.push(P.glints(W,560,14),P.petals(560,4),P.season(W,560,{bird:.4}));
   return k.join('');
 }
 function buildRun(){
@@ -8055,8 +8077,12 @@ function paintSettings(){
           ${tog('hello',s.hello!==false,'Hello when the app opens','your day at a glance each time you open it')}
           ${tog('motion',s.pondMotion!==false,'Swimming and ripples','turn off for a completely still app')}
           ${tog('ripples',s.pondRipples!==false,'Ripples','rings spreading across the water')}
-          ${tog('petals',s.pondPetals!==false,'Drifting petals','blossoms floating past')}
+          ${(()=>{ const S=window.PondSeasons, ss=pondSeason(), d=S&&S.DRIFT[ss||'summer']||['Drifting petals','blossoms floating past'];
+            return tog('petals',s.pondPetals!==false,d[0],d[1]); })()}
           ${tog('light',s.pondLight===true,'Light on the water','sunlight rippling across the pond floor')}
+          ${window.PondSeasons?(()=>{ const S=window.PondSeasons, v=S.SEASONS.includes(s.season)||s.season==='off'?s.season:'auto', now=S.LABEL[S.seasonOf(today(),s.tz)];
+            return `<label class="set-row"><span>Seasons</span><select onchange="setSeason(this.value)" style="width:auto">${[['auto',`Follow the date (${now})`],...S.SEASONS.map(x=>[x,S.LABEL[x]]),['off','Off: the classic pond']]
+              .map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select></label>`; })():''}
           <button class="set-row" onclick="openBugLibrary()"><span>Bug library</span><b style="color:#2f7a74">see and tweak all ${REED_BUGS.length} bugs →</b></button>
           <button class="set-row" onclick="adoptModal()"><span>Class species</span><b style="color:#2f7a74">${activeClasses().filter(c=>db.pond.adopt[c.id]).length} adopted · change →</b></button>
         </div>

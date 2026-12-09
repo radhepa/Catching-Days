@@ -8,17 +8,32 @@
    Needs window.Pond (pond.js) as PondArt, looked up when first used. */
 
 const REED_INK=['#8fae7c','#6f9e7a','#5f9470','#a3c08a','#7fa878','#4f8563'];
+/* The bed through the year: pond-seasons.js sets PondArt.PF.season. Each
+   season swaps the inks one for one, so the seeded draws (and every
+   perch the bugs use) stay exactly where they are. With no season (or in
+   the bug library) the bed keeps its summer greens. */
+const REED_SEASON={
+  spring:['#9cc77f','#74b07c','#62a072','#b2d38f','#86bb7c','#55946a'],
+  autumn:['#c9a85c','#b08d47','#9a7a3e','#d8bd70','#bd9a50','#8a6c35'],
+  winter:['#cbbd96','#b5a57c','#a3936b','#d9cda8','#bdae86','#97875f']};
+const reedSeason=()=>{ const P=typeof window!=='undefined'&&window.Pond; return P&&P.PF&&P.PF.season||null; };
+const reedInk=i=>(REED_SEASON[reedSeason()]||REED_INK)[i];
 const rf1=n=>+n.toFixed(1);
 function reedLeaf(h,bw,c,side,ink,rib){
   const w=rf1(bw+Math.abs(c)*2+2), m=w/2, tip=rf1(m+side*c);
   const d=`M${rf1(m-bw/2)} ${h} Q${rf1(m-bw*.25+side*c*.3)} ${rf1(h*.45)} ${tip} 0 Q${rf1(m+bw*.3+side*c*.4)} ${rf1(h*.5)} ${rf1(m+bw/2)} ${h}Z`;
   return {w,svg:`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="${ink}"/>${rib?`<path d="M${rf1(m)} ${h} Q${rf1(m+side*c*.35)} ${rf1(h*.5)} ${tip} 1.5" stroke="${rib}" stroke-width=".7" fill="none" opacity=".5"/>`:''}</svg>`};
 }
-function reedCattail(h){
-  return {w:6,svg:`<svg viewBox="0 0 6 ${h}" aria-hidden="true"><path d="M3 ${h} Q2.4 ${rf1(h*.6)} 3 ${rf1(h*.2)}" stroke="#6f8f5f" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+const CATTAIL_INK={spring:['#7aa968','#7d6b3f','#a08a55'],autumn:['#a8954f','#6e4a30','#9c6a44'],winter:['#b0a176','#7a5a40','#a07a5a']};
+function reedCattail(h,season){
+  const [stem,head,shine]=CATTAIL_INK[season]||['#6f8f5f','#8a5a3b','#b5825a'];
+  /* in winter the heads go to seed (fluff bursting out) under a cap of snow */
+  const fluff=season!=='winter'?'':`<g fill="#f6f1e6">${[[.6,.3,1.1],[1.1,.21,1.4],[3,.17,1.7],[4.8,.23,1.5],[5.4,.33,1.1],[.4,.42,.9]].map(([x,y,r])=>`<circle cx="${x}" cy="${rf1(h*y)}" r="${r}"/>`).join('')}</g>
+    <ellipse cx="3" cy="${rf1(h*.185)}" rx="2.7" ry="1.25" fill="#ffffff"/>`;
+  return {w:6,svg:`<svg viewBox="0 0 6 ${h}" aria-hidden="true" style="overflow:visible"><path d="M3 ${h} Q2.4 ${rf1(h*.6)} 3 ${rf1(h*.2)}" stroke="${stem}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
     <path d="M3 ${rf1(h*.22)} L3 ${rf1(h*.03)}" stroke="#6b4a2f" stroke-width=".9" stroke-linecap="round"/>
-    <rect x="1" y="${rf1(h*.19)}" width="4" height="${rf1(h*.3)}" rx="2" fill="#8a5a3b"/>
-    <rect x="1.7" y="${rf1(h*.22)}" width="1.1" height="${rf1(h*.22)}" rx=".55" fill="#b5825a" opacity=".85"/></svg>`};
+    <rect x="1" y="${rf1(h*.19)}" width="4" height="${rf1(h*.3)}" rx="2" fill="${head}"/>
+    <rect x="1.7" y="${rf1(h*.22)}" width="1.1" height="${rf1(h*.22)}" rx=".55" fill="${shine}" opacity=".85"/>${fluff}</svg>`};
 }
 /* one leaf or cattail, as a box that sways (.rs) around its foot, holding
    a box that parts on hover (.rp) */
@@ -1222,11 +1237,11 @@ function reedBedBuild(){
   for(let i=0;i<15;i++){
     const x=rf1(6+i*9.6+(r()-.5)*5), h=Math.round(12+r()*20), side=r()<.5?-1:1;
     const bw=2.4+r()*1.2, c=2+r()*4;
-    const leaf=reedLeaf(h,bw,c,side,REED_INK[Math.floor(r()*REED_INK.length)],null); leaf.h=h;
+    const leaf=reedLeaf(h,bw,c,side,reedInk(Math.floor(r()*REED_INK.length)),null); leaf.h=h;
     const q={x,h,p:leaf,lean:rf1(side*(4+r()*12))}; q.geo={x,h,side,c,lean:q.lean};
     parts.push(q); leaves.push(q.geo);
   }
-  [34,88,121].forEach(x=>{ const h=Math.round(28+r()*6), c=reedCattail(h); c.h=h;
+  [34,88,121].forEach(x=>{ const h=Math.round(28+r()*6), c=reedCattail(h,reedSeason()); c.h=h;
     const q={x,h,p:c,lean:rf1((r()-.5)*10),cat:true}; q.geo={x,h,lean:q.lean}; parts.push(q); cats.push(q.geo); });
   parts.sort((a,b)=>b.h-a.h);
   return {r,parts,g:bedGeo(leaves,cats)};
@@ -1236,7 +1251,7 @@ function reedBedBuild(){
 function reedBedHTML(moving,bug,t,o={}){
   const {r,parts,g}=reedBedBuild(), b=reedBugHTML(bug,g,moving,t,o);
   return `<div class="reeds-bed${moving?' sw':''}" aria-hidden="true">${parts.map(q=>{ const amp=rf1(1+r()*2);
-      return reedPart(q.x,q.p,q.lean,0,g.used.has(q.geo)?rf1(amp/2):amp,rf1(3+r()*2),r); }).join('')}
+      return reedPart(q.x,q.p,q.lean,0,g.used.has(q.geo)?rf1(amp/2):amp,rf1(3+r()*2),r); }).join('')}${reedSeason()==='winter'?'<i class="rb-snow"></i>':''}
     ${b}</div>`;
 }
 /* the flight plan a bug flies on day t: {S:[{t,x,y,r,f,fly,e}],T,M,...} */
