@@ -1,0 +1,105 @@
+/* focus.css · Catching Days · Focus: setting up a session, the session
+   itself, its rain and its task list. Moved out of catching-days.html
+   unchanged and in the same order. Linked after the page's <style>, where
+   these rules used to sit. */
+
+/* focus · setup */
+.st-grid{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:26px;align-items:start}
+.st-form{padding:28px 30px;display:flex;flex-direction:column;gap:26px}
+.fld{display:flex;flex-direction:column;gap:10px}
+.pk{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;cursor:pointer;background:#f1ebdf;border:1.5px solid transparent;transition:all .15s}
+.pk:hover{border-color:#cfc6b4}
+.pk.on{background:var(--panel);border-color:var(--focus)}
+.pk-f{width:40px;height:30px;flex:none;border-radius:10px;background:#e6dfd1;display:flex;align-items:center;justify-content:center}
+.pk.on .pk-f{background:var(--deep)}
+.pk-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pk-b .t{font:500 15px/1.25 'Outfit',sans-serif;color:var(--tx)}
+.pk-b .m{font:400 12.5px/1.2 'Outfit',sans-serif;color:var(--dim)}
+.pk-b .m b{font-weight:500}
+.pk-ck{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid #cfc6b4;color:#fbf8f2;font:700 12px/20px 'Outfit',sans-serif;text-align:center}
+.pk.on .pk-ck{background:var(--focus);border-color:var(--focus)}
+.st-pre{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.st-pre button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:16px;background:#f1ebdf;color:var(--tx);border:1.5px solid transparent;text-align:left}
+.st-pre button:hover{background:#ebe3d4;border-color:transparent}
+.st-pre button b{font:600 14px/1 'Outfit',sans-serif}
+.st-pre button span{font:400 12.5px/1 'Outfit',sans-serif;opacity:.8}
+.st-pre button.on{background:var(--deep);color:#fbf8f2;border-color:var(--deep)}
+.st-steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.st-step{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:#f1ebdf}
+.st-step .l{font:500 14px/1 'Outfit',sans-serif;color:var(--label)}
+.st-step>div{display:flex;align-items:center;gap:12px}
+.st-step button{width:32px;height:32px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center;font:500 18px/1 'Outfit',sans-serif;color:var(--tx);padding:0;border:none}
+.st-step button:hover{background:#fff}
+.st-step b{font:400 26px/1 var(--serif);color:var(--tx);min-width:36px;text-align:center;font-weight:400}
+.st-step em{font:400 13px/1 'Outfit',sans-serif;font-style:normal;color:var(--faint)}
+.st-pond{height:420px;border-radius:28px;background:radial-gradient(ellipse at 55% 55%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 45%,var(--pw3,#0f3b41) 100%);box-shadow:inset 0 0 70px var(--pws,#07252a)}
+/* focus · running */
+.rn-hero{height:560px;border-radius:32px;background:radial-gradient(ellipse at 50% 50%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 40%,var(--pw3b,#113f46) 75%,var(--pw4,#0b3036) 100%);box-shadow:inset 0 0 90px var(--pws,#07252a),0 18px 40px rgba(15,59,65,.22)}
+.rn-ring{position:absolute;left:50%;top:50%;width:380px;height:380px;margin:-205px 0 0 -190px;z-index:6}
+.rn-ring .glow{position:absolute;left:50%;top:50%;width:420px;height:420px;border-radius:50%;transform:translate(-50%,-50%)}
+.rn-b1{min-width:150px;text-align:center;font:600 15.5px/1 'Outfit',sans-serif;color:#2a1408;background:#f7c7a6;padding:16px 26px;border-radius:99px;border:none;box-shadow:0 10px 24px rgba(5,25,28,.35)}
+.rn-b1:hover{background:#fbd6bd}
+.rn-b2{font:500 15px/1 'Outfit',sans-serif;color:#fbf8f2;background:#ffffff1f;padding:16px 22px;border-radius:99px;border:1px solid #ffffff33}
+.rn-b2:hover{background:#ffffff2e;border-color:#ffffff33}
+.rn-b3{font:500 15px/1 'Outfit',sans-serif;color:#cfe2dd;padding:16px 18px;border-radius:99px;background:transparent;border:none}
+.rn-b3:hover{color:#fbf8f2;background:transparent}
+.rn-grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}
+/* rain (rain.js): the sky over the session water, the drops, and the page */
+.rain-veil{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity 2.4s ease;
+  background:linear-gradient(180deg,rgba(15,27,35,.62) 0%,rgba(14,30,38,.3) 55%,rgba(8,22,28,.52) 100%)}
+.rain-cv{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+.rain-page{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;opacity:0;transition:opacity 2s ease;
+  background:rgba(52,74,86,var(--rain-veil,0))}
+.rain-ui{position:absolute;left:50%;top:28px;transform:translateX(-50%);z-index:9;display:flex;gap:6px;align-items:center}
+.rain-ui>button{display:flex;align-items:center;gap:8px;font:500 13.5px/1 'Outfit',sans-serif;color:#d7e8e3;background:#ffffff14;
+  border:1px solid #ffffff26;border-radius:99px;padding:8px 12px 8px 10px}
+.rain-ui>button:hover{background:#ffffff24;border-color:#ffffff40}
+.rain-ui>button svg{flex:none}
+.rain-ui .rr-sw{width:26px;height:15px;border-radius:99px;background:#ffffff2e;position:relative;transition:background .2s}
+.rain-ui .rr-sw::after{content:'';position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#cfe2dd;transition:transform .2s,background .2s}
+.rain-ui.on .rr-tog{color:#fbf8f2;background:#9fc2bb2e;border-color:#9fc2bb66}
+.rain-ui.on .rr-sw{background:#9fd8c8}
+.rain-ui.on .rr-sw::after{transform:translateX(11px);background:#0f3b41}
+.rain-ui .rr-more{display:none;padding:8px 12px}
+.rain-ui.on .rr-more{display:flex}
+.rr-pop{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:280px;padding:14px;border-radius:18px;
+  background:#0d2f35f2;border:1px solid #ffffff22;box-shadow:0 16px 40px #04161acc;display:none;flex-direction:column;gap:12px}
+.rain-ui.open .rr-pop{display:flex}
+.rr-lv{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#ffffff10;border-radius:12px;padding:3px}
+.rr-lv button{font:500 12.5px/1 'Outfit',sans-serif;color:#cfe2dd;background:transparent;border:none;border-radius:9px;padding:9px 2px}
+.rr-lv button:hover{background:#ffffff14}
+.rr-lv button.on{background:#9fd8c8;color:#0f3b41}
+.rr-vol{display:flex;align-items:center;gap:10px;color:#cfe2dd;font:500 12.5px/1 'Outfit',sans-serif}
+.rr-vol input{flex:1;accent-color:#9fd8c8}
+.rr-hint{font:400 12px/1.45 'Outfit',sans-serif;color:#9fc2bb}
+@media (max-width:760px){ .rain-ui{top:78px} .rr-pop{width:min(280px,calc(100vw - 48px))} }
+.rn-plan{font:500 13px/1 'Outfit',sans-serif;color:var(--label);background:none;border:none;padding:8px 4px}
+.rn-plan:hover{background:none;color:var(--tx)}
+.rt{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px}
+.rt.on{background:#fdf0e6}
+.rt .vx{opacity:0;font-size:16px;color:var(--faint)}
+.rt:hover .vx{opacity:.8}
+.rt-ck{width:34px;height:34px;flex:none;border-radius:50%;cursor:pointer;border:1.5px solid #cfc6b4;display:flex;align-items:center;justify-content:center}
+.rt-ck:hover{border-color:var(--koi)}
+.rt.done .rt-ck{background:var(--deep);border-color:var(--deep)}
+.rt-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.rt-b .t{font:500 15px/1.25 'Outfit',sans-serif;color:var(--tx)}
+.rt.done .rt-b .t{color:var(--faint);text-decoration:line-through}
+.rt-b .m{font:400 12.5px/1.2 'Outfit',sans-serif;color:var(--dim)}
+.rt-b .m b{font-weight:500}
+.rt-tag{font:600 12px/1 'Outfit',sans-serif;color:var(--faint);background:#f1ebdf;padding:6px 10px;border-radius:99px;flex:none}
+.rt-tag.wk{color:#c65f2e;background:#fbe0cf}
+.rt-tag.rel{color:var(--focus);background:#d4e8e4}
+.cy{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:#f1ebdf}
+.cy.now{background:transparent;border:1.5px dashed #d8cfbd}
+.cy>b{font:400 20px/1 var(--serif);color:var(--tx);width:28px;font-weight:400}
+.cy.now>b{color:var(--focus)}
+.cy>div{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cy .t{font:500 14px/1.2 'Outfit',sans-serif;color:var(--tx)}
+.cy .m{font:400 12.5px/1.3 'Outfit',sans-serif;color:var(--dim)}
+.cy .pb{display:flex;gap:4px}
+.cy .pb i{width:10px;height:10px;border-radius:50%}
+/* narrower windows: the two columns stack */
+@media (max-width:1180px){
+  .st-grid,.rn-grid{grid-template-columns:minmax(0,1fr)}
+}
