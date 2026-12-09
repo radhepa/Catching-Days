@@ -1,0 +1,46 @@
+/* stats.css · Catching Days · You → Stats & history. Moved out of
+   catching-days.html unchanged and in the same order. Linked after the page's
+   <style>, where these rules used to sit. */
+
+/* how your cycles were rated: one row per score */
+.rdist .pb{display:flex;gap:4px}
+.rdist .pb i{width:10px;height:10px;border-radius:50%}
+.rdist{display:flex;align-items:center;gap:12px}
+.rdist .pb{width:78px;gap:3px}
+.rdist .pb i{width:11px;height:11px}
+.rdist .pbar>i{background:var(--focus)}
+.rdist b{font:500 13px/1 'Outfit',sans-serif;color:var(--label);width:20px;text-align:right}
+/* you · stats & history */
+.st-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.st-tile{border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.st-tile b{font:400 34px/1 var(--serif);font-weight:400}
+.st-tile>span:last-child{font:400 13px/1.3 'Outfit',sans-serif;color:var(--dim)}
+.st-two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+.wbars{height:190px;display:flex;align-items:flex-end;gap:12px;padding-top:10px}
+.wbars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+.wbars i{width:100%;min-height:6px;border-radius:12px 12px 6px 6px;display:block}
+.wbars .v{font:500 12px/1 'Outfit',sans-serif;color:var(--label)}
+.wbars .l{font:400 11.5px/1 'Outfit',sans-serif;color:var(--faint);white-space:nowrap}
+.heat26{display:grid;grid-template-rows:repeat(7,20px);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.heat26>div{display:flex;align-items:center;justify-content:center}
+.heat26 i{border-radius:50%;display:block}
+.sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sh{border-radius:22px;padding:18px 20px;display:flex;gap:16px;cursor:pointer;transition:box-shadow .2s}
+.sh:hover{box-shadow:0 10px 24px rgba(15,59,65,.1)}
+.sh .d{width:56px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:2px}
+.sh .d span{font:600 11px/1 'Outfit',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.sh .d b{font:400 30px/1 var(--serif);color:var(--tx);font-weight:400}
+.sh .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.sh .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sh .h .t{font:500 15.5px/1.25 'Outfit',sans-serif;color:var(--tx)}
+.sh .h b{font:400 20px/1 var(--serif);color:var(--focus);white-space:nowrap;font-weight:400}
+.sh .m{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:400 12.5px/1 'Outfit',sans-serif;color:var(--dim)}
+.sh .cys{display:flex;gap:6px;align-items:center}
+.sh .cys span{display:flex;gap:2px;padding:4px 6px;border-radius:99px;background:#f1ebdf}
+.sh .cys i{width:6px;height:6px;border-radius:50%}
+.sh .q{font:italic 400 14px/1.5 'Outfit',sans-serif;color:#4d5752;padding:10px 12px;border-radius:12px;background:#f1ebdf;text-wrap:pretty}
+/* narrower windows: the two columns stack, the tiles go two by two */
+@media (max-width:1180px){
+  .st-two{grid-template-columns:minmax(0,1fr)}
+  .st-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

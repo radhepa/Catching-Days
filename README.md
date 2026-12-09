@@ -341,6 +341,7 @@ pond*.js / pond-events*   Pond artwork, collection, field guide and Pond Moments
 reed-bugs.js / .css       The bug of the day on Today's reeds
 focus.js / .css           Focus: setting up a session and the session itself
 rain.js                   Rain for a focus session
+stats.js / .css           Stats & history
 toad*.js / toads-design/  Companion artwork, dialogue, and encyclopedia
 projects.js / .css        Project workspace
 planner*.js / .css        Day planner, Calendar tab and calendar-feed reader
