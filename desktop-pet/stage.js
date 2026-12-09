@@ -174,7 +174,7 @@ async function run(){
   $('count').innerHTML='';
   if(aborted) return back('no');
   phase='leave';
-  const res=await window.pet.op({k:'focus',act:'start',f:F,b:B,ids:R.ids||[]});
+  const res=await window.pet.op({k:'focus',act:'start',f:F,b:B,ids:R.ids||[],name:R.name||''});
   if(!res||!res.ok) return back('no');
   go();
   $('dim').classList.remove('on');
