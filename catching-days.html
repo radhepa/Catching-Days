@@ -1695,7 +1695,7 @@ button.set-row:hover{background:#ebe3d4}
 </div>
 <div id="modals"></div>
 
-<script src="pond-catalog.js?v=385"></script>
+<script src="pond-catalog-index.js?v=385"></script>
 <script src="pond.js?v=385"></script>
 <script src="pond-seasons.js?v=1"></script>
 <script src="pond-lore.js?v=4"></script>
@@ -6210,6 +6210,11 @@ function setSeason(v){
   _tdScene=''; _tdFry=''; _reedsSig=''; _runSig='';
   paintSettings();
 }
+/* the fish artwork arrived after first paint (pond.js): draw every pond again */
+window.addEventListener('pond-art',()=>{
+  _tdScene=''; _tdFry=''; _reedsSig=''; _runSig=''; _pathSig='';
+  if(typeof db!=='undefined'&&db&&db.pond) repaint();
+});
 function togglePondMotion(){
   db.settings.pondMotion=db.settings.pondMotion===false; save(); paintSettingsToggles();
   _tdScene=''; _tdFry='';           // redraw the water still (or moving) next time it's shown
@@ -6787,6 +6792,9 @@ function unlockQueue(k,how,task){
 function unlockNext(){
   /* the visit's find waits for the Hello page to close */
   if(_ulQ.length&&!_ulCur&&typeof helloOpen==='function'&&helloOpen()){ clearTimeout(_ulT); _ulT=setTimeout(unlockNext,600); return; }
+  /* and for the fish's artwork, once, so it never surfaces as a placeholder */
+  if(_ulQ.length&&!_ulCur&&PondArt.artIn&&!PondArt.artIn()&&!unlockNext.waited){
+    unlockNext.waited=true; PondArt.whenArt().then(()=>{ if(!_ulCur) unlockNext(); }); return; }
   const it=_ulQ.shift();
   if(it) unlockShow(it,false); else unlockHide();
 }

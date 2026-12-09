@@ -389,13 +389,63 @@ function catalogDraw(art){
     return drawing.replace(/__PF__/g,'pfatlas'+(++catalogInstance)+'-');
   };
 }
-(window.PondCatalog||[]).forEach(art=>{
-  const existing=SPEC.find(s=>s.k===art.k);
-  if(existing) Object.assign(existing,{c:art.c,p:art.p});
-  else SPEC.push({k:art.k,name:art.name,rar:art.rar,c:art.c,p:art.p,s:1.1});
-  CATALOG_FRAMES.set(art.k,art.viewBox.split(/\s+/).map(Number));
-  DRAW[art.k]=catalogDraw(art);
+/* The artwork (pond-catalog.js, about 2 MB) is the slow part of opening the
+   app, so it loads after the page has. pond-catalog-index.js comes first
+   instead: every species' name, rarity, colours and frame, in catalog order,
+   so the numbering, the collection and every task's roll are exactly what the
+   full catalog gives from the first frame. Until the art arrives a species
+   draws as a placeholder (its older drawing where it has one, a plain
+   silhouette where it doesn't), then the 'pond-art' event lets the app redraw.
+   If pond-catalog.js was already loaded (node tests), its art is used at once. */
+const ART_FULL=window.PondCatalog, ART_IDX=window.PondCatalogIndex;
+const ARTLESS=new Set();          // kinds still drawn as a placeholder
+const catalogEntries=ART_FULL?ART_FULL.map(a=>[a.k,a.name,a.rar,a.c,a.p,a.viewBox])
+  :ART_IDX?ART_IDX.species.map(([k,name,rar,c,p,f])=>[k,name,rar,c,p,ART_IDX.frames[f]]):[];
+catalogEntries.forEach(([k,name,rar,c,p,viewBox])=>{
+  const existing=SPEC.find(s=>s.k===k);
+  if(existing) Object.assign(existing,{c,p});
+  else SPEC.push({k,name,rar,c,p,s:1.1});
+  CATALOG_FRAMES.set(k,viewBox.split(/\s+/).map(Number));
 });
+/* a soft fish shape in the species' colours, sized to its frame */
+function silhouette(k){
+  return (c,p)=>{
+    const [x,y,w,hh]=CATALOG_FRAMES.get(k)||[-34,-16,64,32], cy=y+hh/2, rx=w*.27, ry=hh*.2, cx=x+w*.56, tx=x+w*.1;
+    return h('g',{opacity:.78},
+      h('path',{d:`M${(cx-rx*.8).toFixed(1)} ${cy} L${tx.toFixed(1)} ${(cy-ry*1.1).toFixed(1)} Q${(tx+w*.05).toFixed(1)} ${cy} ${tx.toFixed(1)} ${(cy+ry*1.1).toFixed(1)} Z`,fill:p}),
+      h('ellipse',{cx:cx.toFixed(1),cy,rx:rx.toFixed(1),ry:ry.toFixed(1),fill:c}),
+      h('circle',{cx:(cx+rx*.62).toFixed(1),cy:(cy-ry*.25).toFixed(1),r:(ry*.16).toFixed(2),fill:'#1f2e2c'}));
+  };
+}
+function applyArt(list){ list.forEach(art=>{ if(!CATALOG_FRAMES.has(art.k)) return; DRAW[art.k]=catalogDraw(art); ARTLESS.delete(art.k); }); }
+if(ART_FULL) applyArt(ART_FULL);
+else catalogEntries.forEach(([k])=>{ ARTLESS.add(k); if(!DRAW[k]) DRAW[k]=silhouette(k); });
+let artP=null, artFailAt=0;
+/* loads the artwork once; resolves true when it's in. Offline with nothing
+   cached it resolves false, and a later call (not within 30 s) tries again. */
+function loadArt(){
+  if(!ARTLESS.size) return Promise.resolve(true);
+  if(artP) return artP;
+  if(typeof document==='undefined'||!document.createElement||Date.now()-artFailAt<30000) return Promise.resolve(false);
+  return artP=new Promise(done=>{
+    const sc=document.createElement('script');
+    const fail=()=>{ artP=null; artFailAt=Date.now(); if(sc.remove) sc.remove(); done(false); };
+    sc.async=true; sc.src=(ART_IDX&&ART_IDX.src)||'pond-catalog.js';
+    sc.onerror=fail;
+    sc.onload=()=>{
+      if(!Array.isArray(window.PondCatalog)) return fail();
+      applyArt(window.PondCatalog);
+      try{ window.dispatchEvent(new Event('pond-art')); }catch(e){}
+      done(true);
+    };
+    (document.head||document.documentElement).appendChild(sc);
+  });
+}
+const artIn=()=>!ARTLESS.size;
+if(ARTLESS.size&&typeof window.addEventListener==='function'&&typeof document!=='undefined'){
+  const go=()=>setTimeout(loadArt,0);
+  if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true});
+}
 const SP={}; SPEC.forEach((s,i)=>{ s.no=i+1; SP[s.k]=s; });
 const RAR={Common:{ink:'#3f774d',bg:'#dcebd9'},Uncommon:{ink:'#2f7a74',bg:'#d4e8e4'},Rare:{ink:'#715c95',bg:'#e6e0f1'},Legendary:{ink:'#8a5f1f',bg:'#f5e4c2'}};
 /* what a finished task can release: everything except the milestone species,
@@ -432,7 +482,12 @@ function creature(kind,c,p,s,w,extra){
   const shadow=kind==='ghost'?'drop-shadow(0 0 6px #ffffffcc)':extra==='flat'?'none':'drop-shadow(0 6px 5px rgba(5,25,28,.45))';
   /* data-k: which drawing (every fish of a kind has the same anatomy);
      data-f: this exact fish, so a redrawn scene can keep one it already has */
-  return h('svg',{class:'pf-cr','data-k':kind,'data-f':kfHash([kind,c,p,s,w,JSON.stringify(extra||''),PF.motion].join('|')),width:+(frame[2]*s).toFixed(1),height:+(frame[3]*s).toFixed(1),viewBox:frame.join(' '),
+  /* a placeholder drawn before the art arrived: ask for it (the page has
+     loaded by now, or the load handler already has), and give it its own
+     data-f so the redraw replaces it */
+  const ph=ARTLESS.has(kind);
+  if(ph&&!artP&&typeof document!=='undefined'&&document.readyState==='complete') loadArt();
+  return h('svg',{class:'pf-cr','data-k':kind,'data-f':kfHash([kind,c,p,s,w,JSON.stringify(extra||''),PF.motion,ph?'ph':''].join('|')),width:+(frame[2]*s).toFixed(1),height:+(frame[3]*s).toFixed(1),viewBox:frame.join(' '),
     style:{display:'block',overflow:'visible',filter:shadow,...(extra&&extra!=='flat'?extra:{})}},DRAW[kind](c,p,w));
 }
 /* a species in its own colours */
@@ -864,5 +919,7 @@ function mark(size,opts){
     </span></span>`;
 }
 window.Pond={PF,mark,h,css,rnd,reseed,hs,SPEC,SP,RAR,POOL,rollSpecies,creature,fish,shadowFish,lotus,
-  loop,swimmer,caustics,ripple,glints,petals,pad,deep,plant,PLANT,bakeCaustics,morph};
+  loop,swimmer,caustics,ripple,glints,petals,pad,deep,plant,PLANT,bakeCaustics,morph,
+  /* the artwork: whenArt() loads it if it isn't in yet (true once it is) */
+  artIn,whenArt:loadArt};
 })();
