@@ -329,19 +329,26 @@ Then use the setup code from the connected device to connect your other device. 
 The interface runs in the browser, with a small Python or Node.js server for local persistence. Both servers use their language's standard libraries.
 
 ```text
-catching-days.html      App shell and core study tools
+catching-days.html        App shell and core study tools
 server.py / server.js     Local file server and save endpoint
 Start Catching Days.bat   Windows launcher
-pond*.js                  Pond artwork, collection, and small stories
-toad*.js                  Companion artwork, dialogue, and encyclopedia
+pond*.js / pond-events*   Pond artwork, collection, field guide and Pond Moments
+reed-bugs.js / .css       The bug of the day on Today's reeds
+rain.js                   Rain for a focus session
+toad*.js / toads-design/  Companion artwork, dialogue, and encyclopedia
 projects.js / .css        Project workspace
 planner*.js / .css        Day planner, Calendar tab and calendar-feed reader
 exam-checkoff.js / .css   Ticking off a quiz or exam, and a toad's answer
+daily-letter.js / .css    The journal's letter from the pond
+task-finish.js / .css     The little landing when a task is finished
 sync-core.js / sync.js    Optional GitHub sync
+sw.js                     Service worker, so the installed app opens offline
+addons/                   Optional add-ons switched on in Settings (Bio)
 desktop-pet/              Optional desktop toad (Electron); desktop-pet-link.js is its way in
 manifest.webmanifest      App name, icons, and display metadata
 icons/ / sprites/         App icons and supporting artwork
 docs/images/              README art: pond banner, fish, bugs, toads, screenshots
+test/                     Tests: npm test
 ```
 
 The historical `catching-days.html` filename is still the app's entry point; the name you see in the interface is **Catching Days**.

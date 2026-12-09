@@ -1799,7 +1799,7 @@ const blank={v:3,settings:{focus:25,brk:5,sound:true,notify:false,tz:'America/Ne
      collection is worked out from tasks, sessions and the journal; this only
      keeps what can't be: which species each class adopted, and when each
      species was first found, so a catch is never taken back. */
-  pond:{adopt:{}, seen:{}, bugs:{}},
+  pond:{adopt:{}, seen:{}, bugs:{}, path:{hit:{}}},
   pondEvents:{v:1,invitations:true,records:[]}};
 
 /* The generalized (non-Spanish) course progress shape — trimmed of every
@@ -6967,6 +6967,14 @@ function reedBed(moving){ const t=today(); return reedBedHTML(moving,reedBugOfDa
 function refreshBugTweaks(){ loadBugTweaks().then(ch=>{ if(!ch) return; _reedsSig=''; if(cur==='daily') paintDaily(); else if(cur==='coll') paintCollection(); }); }
 refreshBugTweaks();
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshBugTweaks(); });
+/* The bug library is a separate page that isn't in every copy of the app.
+   Look before opening it, so a missing one says so instead of a blank 404 tab. */
+async function openBugLibrary(){
+  let ok=false;
+  try{ ok=(await fetch('bug-library.html',{method:'HEAD',cache:'no-store'})).ok; }catch(e){}
+  if(ok) window.open('bug-library.html','_blank');
+  else toast('The bug library page isn’t in this copy of the app. Bugs still visit as usual.');
+}
 /* the little clump that marks the overdue group on the Tasks screen */
 function reedMark(){
   return `<span class="gm-reeds"><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M6 22 Q5 12 2 5 Q7 12 8.5 22Z" fill="#8fae7c"/><path d="M15 22 Q17 13 22 8 Q18 14 17.2 22Z" fill="#6f9e7a"/>
@@ -8038,7 +8046,7 @@ function paintSettings(){
           ${tog('ripples',s.pondRipples!==false,'Ripples','rings spreading across the water')}
           ${tog('petals',s.pondPetals!==false,'Drifting petals','blossoms floating past')}
           ${tog('light',s.pondLight===true,'Light on the water','sunlight rippling across the pond floor')}
-          <button class="set-row" onclick="window.open('bug-library.html','_blank')"><span>Bug library</span><b style="color:#2f7a74">see and tweak all ${REED_BUGS.length} bugs →</b></button>
+          <button class="set-row" onclick="openBugLibrary()"><span>Bug library</span><b style="color:#2f7a74">see and tweak all ${REED_BUGS.length} bugs →</b></button>
           <button class="set-row" onclick="adoptModal()"><span>Class species</span><b style="color:#2f7a74">${activeClasses().filter(c=>db.pond.adopt[c.id]).length} adopted · change →</b></button>
         </div>
         <div class="pcard set-card" style="gap:14px">

@@ -4,7 +4,7 @@
   "description": "Catching Days: tasks, focus sessions, journal and a living pond. Installable on your phone, with optional sync between devices.",
   "private": true,
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\" \"desktop-pet/test/*.test.js\"",
     "icons": "python tools/make-icons.py"
   },
   "license": "UNLICENSED"
