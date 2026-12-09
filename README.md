@@ -339,6 +339,7 @@ Start Catching Days.bat   Windows launcher
 start-catching-days.sh    macOS / Linux launcher (Start Catching Days.command double-clicks it on a Mac)
 pond*.js / pond-events*   Pond artwork, collection, field guide and Pond Moments
 reed-bugs.js / .css       The bug of the day on Today's reeds
+focus.js / .css           Focus: setting up a session and the session itself
 rain.js                   Rain for a focus session
 toad*.js / toads-design/  Companion artwork, dialogue, and encyclopedia
 projects.js / .css        Project workspace
