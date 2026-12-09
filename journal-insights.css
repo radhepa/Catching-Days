@@ -1,0 +1,117 @@
+/* journal-insights.css · Catching Days · Journal → Insights (journal-insights.js)
+   The page reuses the Journal's frame (.jr, .jr-grid, .jr-panel, .water) and adds
+   the pond on the left (average, the moods, Sumi's note) and the lifts and drags. */
+
+/* how far back: a small segmented switch */
+.ji-range{display:flex;gap:2px;padding:4px;border-radius:99px;background:#ebe4d6}
+.ji-range button{font:500 13.5px/1 'Outfit',sans-serif;color:var(--label);padding:8px 14px;border-radius:99px;border:none;background:transparent;cursor:pointer}
+.ji-range button:hover{color:var(--tx);background:transparent}
+.ji-range button.on{color:var(--tx);background:var(--panel);box-shadow:0 1px 4px rgba(31,46,44,.1)}
+
+/* ── the pond: the average day, the moods, and Sumi ── */
+.ji-pond{border-radius:30px;padding:24px 26px 26px;display:flex;flex-direction:column;gap:20px;min-height:600px}
+.ji-pond>*:not(.amb){position:relative;z-index:5}
+.ji-pond .ey{color:#7fa9a2}
+.ji-avg{display:flex;align-items:center;gap:18px}
+.ji-avg-p{width:84px;height:84px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(from 200deg,transparent 0 24deg,#6fa57d 24deg 360deg);box-shadow:0 8px 16px rgba(5,25,28,.35)}
+.ji-avg b{display:block;font:400 60px/1 var(--serif);color:#fbf8f2;font-weight:400}
+.ji-avg span{display:block;margin-top:6px;font:400 14.5px/1.3 'Outfit',sans-serif;color:#9fc2bb}
+.ji-dist{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:18px;background:#ffffff0d}
+.ji-dist-r{display:grid;grid-template-columns:24px 58px minmax(0,1fr) 30px;align-items:center;gap:10px}
+.ji-dist-r .l{font:500 13px/1 'Outfit',sans-serif;color:#fbf8f2}
+.ji-dist-r .bar{height:8px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.ji-dist-r .bar i{display:block;height:100%;border-radius:99px;min-width:0}
+.ji-dist-r .c{font:500 13px/1 'Outfit',sans-serif;color:#cfe2dd;text-align:right}
+/* what turned up most on the good days */
+.ji-common{display:flex;flex-direction:column;gap:10px}
+.ji-common>div{display:flex;flex-wrap:wrap;gap:6px}
+.ji-common span.k{display:inline-flex;align-items:center;gap:7px;font:500 13px/1 'Outfit',sans-serif;color:#fbf8f2;
+  padding:7px 11px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff1f}
+.ji-common span.k em{font-style:normal;color:#9fc2bb;font-weight:400}
+.ji-common p{margin:0;font:400 13px/1.45 'Outfit',sans-serif;color:#9fc2bb}
+/* Sumi's note: a slip of paper on the water, its corner toward Sumi (bottom right) */
+.ji-note{margin-top:auto;margin-right:128px;background:#fbf8f2;border-radius:20px 20px 6px 20px;padding:16px 18px 14px;
+  display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 24px rgba(5,25,28,.3)}
+.ji-note .eyebrow{color:#7d8f8a}
+.ji-note-t{margin:0;font:400 15px/1.55 'Outfit',sans-serif;color:#33423f;text-wrap:pretty}
+.ji-note button{align-self:flex-start;font:600 12.5px/1 'Outfit',sans-serif;color:var(--focus);background:none;border:none;padding:4px 0;cursor:pointer}
+.ji-note button:hover{background:none;color:var(--tx)}
+
+/* ── the paper: lifts, drags, everything ── */
+.ji-panel{gap:24px}
+.ji-h{margin:0;font:400 30px/1.15 var(--serif);color:var(--tx);font-weight:400;text-wrap:balance}
+.ji-sub{margin:8px 0 0;font:400 14.5px/1.5 'Outfit',sans-serif;color:var(--dim);max-width:560px}
+.ji-sect{display:flex;flex-direction:column;gap:10px}
+.ji-none{margin:0;padding:14px 16px;border-radius:16px;border:1px dashed #d8cfbd;font:400 14px/1.4 'Outfit',sans-serif;color:var(--dim)}
+.ji-row{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:18px;background:#f1ebdf;cursor:pointer;outline-offset:2px}
+.ji-row:hover{background:#ebe3d4}
+.ji-row-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ji-name{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ji-name b{font:500 16.5px/1.2 'Outfit',sans-serif;color:var(--tx);word-break:break-word}
+.ji-name span{font:400 12.5px/1.2 'Outfit',sans-serif;color:var(--dim)}
+.ji-delta{font:400 28px/1 var(--serif);flex:none}
+.ji-row.ji-up .ji-delta,.ji-all-r .d.ji-up{color:#2f7a5c}
+.ji-row.ji-down .ji-delta,.ji-all-r .d.ji-down{color:#b0524a}
+/* the 1–5 track: a ring for days without, a dot for days with, the gap between them */
+.ji-track{position:relative;height:14px;--tone:#8f978f}
+.ji-track::before{content:'';position:absolute;left:0;right:0;top:5px;height:4px;border-radius:99px;background:#e2d9c8}
+.ji-track.ji-up{--tone:#3f8f6b}
+.ji-track.ji-down{--tone:#c0624f}
+.ji-track b{position:absolute;top:5px;height:4px;border-radius:99px;background:var(--tone)}
+.ji-track i,.ji-legend i{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;box-sizing:border-box}
+.ji-w{background:var(--tone,#8f978f);border:2px solid #fbf8f2;box-shadow:0 1px 3px rgba(31,46,44,.25)}
+.ji-wo{background:#fbf8f2;border:2px solid #8f978f}
+.ji-legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font:400 12.5px/1 'Outfit',sans-serif;color:var(--dim)}
+.ji-legend span{display:flex;align-items:center;gap:7px}
+.ji-legend i{position:static;width:11px;height:11px;margin:0}
+.ji-row.ji-up .ji-legend .ji-w{background:#3f8f6b}
+.ji-row.ji-down .ji-legend .ji-w{background:#c0624f}
+.ji-legend .ji-open{margin-left:auto;font-weight:600;color:var(--focus)}
+.ji-days{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;cursor:default}
+.ji-day{display:inline-flex;align-items:center;gap:6px;font:500 12.5px/1 'Outfit',sans-serif;color:var(--label);
+  padding:4px 11px 4px 4px;border-radius:99px;border:1px solid #e0d8c8;background:var(--panel);cursor:pointer}
+.ji-day:hover{border-color:var(--faint);color:var(--tx);background:var(--panel)}
+.ji-day-p{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#23706f,#0f3b41);display:flex;align-items:center;justify-content:center}
+.ji-more{align-self:center;font:400 12.5px/1 'Outfit',sans-serif;color:var(--faint)}
+
+/* everything you've tapped, by category */
+.ji-all{border-top:1px solid #ebe4d6;padding-top:16px}
+.ji-all summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;
+  font:600 14.5px/1 'Outfit',sans-serif;color:var(--tx);padding:4px 0}
+.ji-all summary::-webkit-details-marker{display:none}
+.ji-all summary span:last-child{font-weight:500;color:var(--dim);display:flex;gap:8px;align-items:center}
+.ji-all summary i{font-style:normal;transition:transform .2s}
+.ji-all[open] summary i{transform:rotate(180deg)}
+.ji-all-g{display:flex;flex-direction:column;gap:2px;margin-top:16px}
+.ji-all-g>.eyebrow{margin-bottom:6px}
+.ji-all-g>.ji-fine{margin:0 0 6px}
+.ji-all-r{display:grid;grid-template-columns:minmax(0,1.1fr) 62px minmax(0,1.6fr) 46px;align-items:center;gap:12px;
+  padding:9px 10px;border-radius:12px;cursor:pointer}
+.ji-all-r:hover{background:#f1ebdf}
+.ji-all-r.open{background:#f1ebdf}
+.ji-all-r .n{font:500 14px/1.25 'Outfit',sans-serif;color:var(--tx);word-break:break-word}
+.ji-all-r .c{font:400 12.5px/1 'Outfit',sans-serif;color:var(--dim)}
+.ji-all-r .t em{font:italic 400 12.5px/1 'Outfit',sans-serif;color:var(--faint)}
+.ji-all-r .d{font:500 14px/1 'Outfit',sans-serif;color:var(--dim);text-align:right}
+.ji-all-r.thin .n{color:var(--dim)}
+.ji-all-x{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:2px 0 4px}
+.ji-all-x p{margin:0;font:400 13px/1.45 'Outfit',sans-serif;color:var(--label)}
+.ji-fine{margin:0;font:400 12.5px/1.55 'Outfit',sans-serif;color:var(--faint);max-width:640px}
+
+@media (max-width:1180px){
+  .ji-pond{min-height:0}
+}
+@media (max-width:760px){
+  .ji-pond{padding:18px 16px 18px;border-radius:24px;gap:16px}
+  .ji-avg b{font-size:46px}
+  .ji-avg-p{width:66px;height:66px}
+  .ji-note{margin-right:66px}
+  .ji-h{font-size:25px}
+  .ji-range button{padding:8px 11px;font-size:13px}
+  .ji-all-r{grid-template-columns:minmax(0,1fr) auto 46px;row-gap:8px}
+  .ji-all-r .t{grid-column:1/-1;grid-row:2}
+}
+@media (prefers-reduced-motion:reduce){
+  .ji-all summary i{transition:none}
+}

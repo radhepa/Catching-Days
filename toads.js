@@ -10,7 +10,7 @@
      Tabi   Keeper of the Road      Journeys   the road's water, above the path
      Hotaru Keeper of the Lanterns  Collection the "next to find" water; beside the counter on a phone; not shown in between,
                                     and only on the Fish view (the Bugs and Toads views have no such water)
-     Sumi   Keeper of the Ink       Journal    the calendar's water, bottom right (not in the Vault)
+     Sumi   Keeper of the Ink       Journal    the calendar's water, bottom right; Insights' pond, beside her note (not in the Vault)
 
    ADDING ANOTHER TOAD is three things and almost no code:
      1. its art in toads-design/toad-art-cast.js (ToadArt.TOADS.<name>)
@@ -80,6 +80,8 @@ const PLACES={
         art:{size:84,perch:'ground',water:false}}]},
   sumi:{label:'Sumi, Keeper of the Ink. Talk', face:'-44 -86 88 88', hopMs:1100,
     homes:[{id:'calendar', view:'v-dia', watch:['dia-body'], host:()=>q('#dia-body .calp'),
+      art:{size:130,perch:'own',water:true}},
+      {id:'insights', view:'v-dia', watch:['dia-body'], host:()=>q('#dia-body .ji-pond'),
       art:{size:130,perch:'own',water:true}}]}
 };
 const NAMES=Object.keys(PLACES);

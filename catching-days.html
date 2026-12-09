@@ -14,9 +14,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="reed-bugs.css?v=2">
 <link rel="stylesheet" href="projects.css?v=1">
-<link rel="stylesheet" href="toads.css?v=2">
+<link rel="stylesheet" href="toads.css?v=3">
 <link rel="stylesheet" href="toad-collection.css?v=2">
 <link rel="stylesheet" href="daily-letter.css?v=1">
+<link rel="stylesheet" href="journal-insights.css?v=1">
 <link rel="stylesheet" href="task-finish.css?v=1">
 <link rel="stylesheet" href="pond-events.css?v=8">
 <link rel="stylesheet" href="planner.css?v=2">
@@ -170,9 +171,7 @@ html[data-mode=hosted] .hide-hosted{display:none}
 /* a hint comes back softly when you leave its place */
 @keyframes nv-hint-in{from{opacity:0}}
 .navitem:not(.on) .hint{animation:nv-hint-in var(--tabfade) ease}
-/* the narrow sidebar (≤900px): Journal's hint is the longest, so it sits a touch tighter */
-@media (min-width:761px) and (max-width:900px){ #grp-journal{gap:7px} #grp-journal .hint{font-size:10.5px} }
-/* Plan's hint names three screens, too long to sit beside the label, so it goes
+/* Plan's and Journal's hints name three screens, too long to sit beside the label, so they go
    under it, and folds away (rather than snapping) when Plan opens */
 .navitem .nv-two{display:flex;flex-direction:column;min-width:0}
 .navitem .nv-two .hint{display:grid;grid-template-rows:1fr;margin:5px 0 0;font-size:11.5px;line-height:1.2;white-space:normal;
@@ -1599,7 +1598,7 @@ button.set-row:hover{background:#ebe3d4}
       <button id="grp-focus" class="navitem" onclick="navGo('focus')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Focus<span class="pip"></span></button>
       <button id="grp-plan" class="navitem" onclick="navGo('plan')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nv-two">Plan<span class="hint"><span>Tasks · Journeys · Projects</span></span></span><span class="pip"></span></button>
       <div class="navsubs" id="subs-plan"></div>
-      <button id="grp-journal" class="navitem" onclick="navGo('journal')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 19.5V6a2 2 0 0 1 2-2h13v14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 22a2 2 0 0 1-2-2M4 20h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 8h7M8 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Journal<span class="hint">Calendar · Vault</span><span class="pip"></span></button>
+      <button id="grp-journal" class="navitem" onclick="navGo('journal')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 19.5V6a2 2 0 0 1 2-2h13v14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 22a2 2 0 0 1-2-2M4 20h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 8h7M8 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nv-two">Journal<span class="hint"><span>Calendar · Vault · Insights</span></span></span><span class="pip"></span></button>
       <div class="navsubs" id="subs-journal"></div>
       <button id="grp-stk" class="navitem" onclick="navGo('stk')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5V14l-6 6H7.5A2.5 2.5 0 0 1 5 17.5v-11z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 14h-4a2 2 0 0 0-2 2v4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 8.5h7M8.5 11.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Sticky notes<span class="pip"></span></button>
       <button id="grp-you" class="navitem" onclick="navGo('you')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>You<span class="hint">Bio · Collection</span><span class="pip"></span></button>
@@ -4821,6 +4820,9 @@ function diaOpenDay(dk){
 }
 function diaOpenEntry(id){ diaEntrySel=id; paintDiary(); }
 function diaBack(){
+  if(diaBackToInsights()&&(!diaEntrySel||diaEntriesFor(diaSel).length<=1)){
+    diaFromInsights=null; diaMode='insights'; diaSel=null; diaEntrySel=null; paintDiary(); return;
+  }
   if(diaFromVault){ diaFromVault=false; diaMode='vault'; diaEntrySel=null; diaSel=null; paintDiary(); return; }
   if(diaEntrySel){ diaEntrySel=null; const es=diaEntriesFor(diaSel); if(es.length<=1) diaSel=null; }
   else diaSel=null;
@@ -4868,6 +4870,7 @@ function paintDiary(){
      (tab() fades the whole view itself and sets diaShownMode first) */
   const swap=cur==='dia'&&diaShownMode!==diaMode; diaShownMode=diaMode;
   if(diaMode==='vault'){ paintVault(); if(swap) flashIn($('v-dia')); return; }
+  if(diaMode==='insights'&&window.JournalInsights){ JournalInsights.paint(); if(swap) flashIn($('v-dia')); return; }
   if(!diaCal) diaCal=today().slice(0,7);
   const y=+diaCal.slice(0,4), mo=+diaCal.slice(5,7);
   const firstWd=weekdayOf(`${diaCal}-01`);
@@ -4908,7 +4911,7 @@ function paintDiary(){
     fixDiary(e);
     const mi=e.mood?diaMoodInfo(e.mood):null, tg=diaryTag(e.tagId);
     panel=`<div class="jr-top">
-        <button class="jr-back" onclick="diaBack()">${diaFromVault?'← Back to the Vault':diaEntriesFor(e.date).length>1?'← Back to the day':`← Back to ${monthName}`}</button>
+        <button class="jr-back" onclick="diaBack()">${diaFromVault?'← Back to the Vault':diaEntriesFor(e.date).length>1?'← Back to the day':diaBackToInsights()?'← Back to Insights':`← Back to ${monthName}`}</button>
         <div class="row" style="gap:8px"><button class="pbtn sm" onclick="diaryModal('${e.id}')">Edit</button>
           <button class="pbtn sm" style="border-color:transparent;color:var(--faint)" onclick="deleteDiaryEntryModal('${e.id}')">Delete</button></div>
       </div>
@@ -4941,7 +4944,7 @@ function paintDiary(){
       </div>`;
     } else {
       panel=`<div class="jr-top">
-          <button class="jr-back" onclick="diaSel=null;diaEntrySel=null;paintDiary()">← Back to ${monthName}</button>
+          <button class="jr-back" onclick="diaBack()">← Back to ${diaBackToInsights()?'Insights':monthName}</button>
           <button class="pbtn sm" onclick="diaryModal(null,'${selDay}')">+ Add another</button>
         </div>
         <div class="jr-title" style="font-size:30px">${esc(nice)}</div>
@@ -5185,7 +5188,15 @@ function vaultLinkSave(entryId){
 /* ── navigation between the calendar and the vault ── */
 let diaMode='cal', diaFromVault=false, diaShownMode='cal';
 let vaultSel=null, vaultQ='', vaultShowEntries=true;
-function diaSetMode(m){ diaMode=m; diaFromVault=false; if(m==='vault'){ diaSel=null; diaEntrySel=null; } paintDiary(); }
+function diaSetMode(m){ diaMode=m; diaFromVault=false; diaFromInsights=null; if(m==='vault'){ diaSel=null; diaEntrySel=null; } paintDiary(); }
+/* Insights → a day it counted, on the calendar, with a way back. Remembered by
+   the day, so picking another pad drops the way back on its own. */
+let diaFromInsights=null;
+const diaBackToInsights=()=>!!diaFromInsights&&diaFromInsights===diaSel;
+function diaInsightsGo(dk){
+  diaMode='cal'; diaFromVault=false; diaFromInsights=dk; diaCal=dk.slice(0,7);
+  diaOpenDay(dk); window.scrollTo(0,0);
+}
 function vaultOpenTopic(id){
   diaMode='vault'; diaFromVault=false; diaSel=null; diaEntrySel=null;
   vaultSel=id; vaultQ='';
@@ -8223,8 +8234,8 @@ const VIEWS=['daily','cal','run','asg','jrn','proj','dia','stk','bio','stats','l
 /* ── navigation ──
    Seven places. Plan, Journal and You each hold a few screens; while you're
    in one, its screens are listed under it in the sidebar (on a phone, as a
-   strip at the top of the page). Journal's Calendar and Vault are both the
-   'dia' view in different modes. Plan's Projects is projects.js ('proj');
+   strip at the top of the page). Journal's Calendar, Vault and Insights are all
+   the 'dia' view in different modes (Insights is journal-insights.js). Plan's Projects is projects.js ('proj');
    Calendar is the day planner, planner.js ('cal').
    Settings sits apart at the bottom. */
 const NAV={
@@ -8232,7 +8243,7 @@ const NAV={
   cal:    {items:[['cal','Calendar']]},
   focus:  {items:[['run','Focus']]},
   plan:   {items:[['asg','Tasks'],['jrn','Journeys'],['proj','Projects']]},
-  journal:{items:[['dia:cal','Calendar'],['dia:vault','Vault']]},
+  journal:{items:[['dia:cal','Calendar'],['dia:vault','Vault'],['dia:insights','Insights']]},
   stk:    {items:[['stk','Sticky notes']]},
   you:    {get items(){ return [...(bioOn()?[['bio','Bio']]:[]),['stats','Stats & history'],['coll','Collection']]; }},
 };
@@ -8243,7 +8254,7 @@ const navKey=t=>t==='dia'?'dia:'+diaMode:t;
 const navGroupOf=t=>Object.keys(NAV).find(g=>NAV[g].items.some(([k])=>k.split(':')[0]===t))||null;
 function navOpen(key){
   const [t,mode]=key.split(':');
-  if(t==='dia'&&mode){ diaMode=mode; diaFromVault=false; if(mode==='vault'){ diaSel=null; diaEntrySel=null; } }
+  if(t==='dia'&&mode){ diaMode=mode; diaFromVault=false; diaFromInsights=null; if(mode==='vault'){ diaSel=null; diaEntrySel=null; } }
   tab(t);     // even from inside Journal, so it fades like every other tab
 }
 function navGo(g){ navOpen(navLast[g]||NAV[g].items[0][0]); }
@@ -8515,8 +8526,9 @@ checkJourneyEnds(); journeyTick();
 <script src="toad-companions.js?v=2"></script>
 <script src="toad-collection.js?v=5"></script>
 <script src="toad-lines.js?v=1"></script>
-<script src="toads.js?v=3"></script>
+<script src="toads.js?v=4"></script>
 <script src="daily-letter.js?v=1"></script>
+<script src="journal-insights.js?v=1"></script>
 <script src="task-finish.js?v=1"></script>
 <script src="pond-events-content.js?v=3"></script>
 <script src="pond-events-core.js?v=1"></script>
