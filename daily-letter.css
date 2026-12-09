@@ -72,6 +72,20 @@
 @keyframes dl-seal-away{to{opacity:0;transform:translateY(12px) rotate(18deg)}}
 @keyframes dl-envelope-away{0%,35%{opacity:1;transform:none}100%{opacity:0;transform:translateY(35px) rotate(2deg);visibility:hidden}}
 @keyframes dl-unfold{0%,20%{opacity:0;transform:translateY(30px) rotateX(-12deg)}100%{opacity:1;transform:none}}
+/* Tabi's postcard for the week (Sundays): a road-stone seal, the week's moods as seven pads */
+.dl-week .dl-seal{background:#4f8f86;border-color:#3b736b;color:#e8f3ef}
+.dl-week .dl-postmark{color:#7f8f74;border-color:#a3ad93}
+.dl-week-mood{display:flex;flex-direction:column;gap:10px;padding:16px 0 6px;border-bottom:1px solid #e5dccb}
+.dl-week-moods{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dl-week-moods>div{display:flex;flex-direction:column;align-items:center;gap:5px}
+.dl-week-moods small{font:600 9.5px/1 'Outfit',sans-serif;letter-spacing:.08em;color:#89917f}
+.dl-week-pad{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(from 200deg,transparent 0 26deg,#6fa57d 26deg 360deg);box-shadow:0 3px 6px #2f4a3a30}
+.dl-week-pad.none{background:transparent;border:1.5px dashed #cfc6b4;box-shadow:none}
+.dl-week .dl-little{margin:2px 0 4px}
+.dl-week .dl-tallies b{font-size:23px;white-space:nowrap}
+.dl-week-fish{padding:0 0 12px!important;max-height:260px;overflow:auto}
+.dl-signoff small{font-size:12px;color:#7b7b68}
 @media(max-width:480px){
   .daily-letter .dl-envelope{gap:16px;padding:20px 16px;min-height:150px}
   .dl-envelope-face{width:95px;height:76px}
@@ -83,6 +97,7 @@
   .dl-companion{grid-template-columns:76px minmax(0,1fr);gap:14px}.dl-stamp-art{width:68px;height:72px}
   .daily-letter .dl-stamp{font-size:6px}.dl-bubble{padding:11px 12px}.dl-message{font-size:12px}
   .dl-fieldguide{grid-template-columns:1fr}.dl-heading{gap:10px}
+  .dl-week-pad{width:30px;height:30px}.dl-week-pad svg{max-width:20px;max-height:20px}
 }
 @media(prefers-reduced-motion:reduce){.daily-letter *,.daily-letter *::before{animation:none!important;transition:none!important}.daily-letter .dl-envelope:hover{transform:none}}
 .daily-letter:not(.dl-motion) *,.daily-letter:not(.dl-motion) *::before{animation:none!important;transition:none!important}

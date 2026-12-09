@@ -60,7 +60,7 @@ It is meant for steady days, not heroic ones. There is no account to make and no
 2. **Choose.** On **Today**, pick what actually belongs in today. The plan for today stays separate from a task's real deadline, so choosing a lighter day never hides something that is due. Then give it a time: drag tasks onto **Your day**, around your classes and other commitments, or let **Plan my day** fit them in for you.
 3. **Focus.** Start a **Focus** session with one or more tasks. Choose a focus and break rhythm, count cycles, bank the rest you have earned, and let the rain fall if you like. Time spent counts toward your daily goal and opens the day's lotus.
 4. **Release.** Finish a task and a fish is released into your pond, sometimes a species you have not met yet. Tasks hint at what they will release ("a goldfish, or a surprise"), and the fish is decided by the task itself, so unticking and re-ticking never rerolls it.
-5. **Reflect.** End the day in the **Journal**: a mood, a few lines, a photo. The calendar fills with flowering lily pads, and the Vault threads related entries together.
+5. **Reflect.** End the day in the **Journal**: a mood, a few lines, a photo. The calendar fills with flowering lily pads, and the Vault threads related entries together. **Insights** shows what your good days had in common, and on Sunday evenings Tabi sends a postcard about your week.
 
 A few small mechanics keep the day honest:
 
