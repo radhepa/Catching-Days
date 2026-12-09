@@ -8,6 +8,7 @@ const vm = require('node:vm');
 
 const BASE = 'https://user.github.io/Focus/';
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+const CACHE = SRC.match(/const CACHE = '([^']+)'/)[1];
 
 function resp(body, { ok = true, type = 'basic' } = {}) {
   return { body, ok, type, clone() { return resp(body, { ok, type }); } };
@@ -77,17 +78,28 @@ test('install caches the shell and survives a missing file', async () => {
     fetchImpl: async u => (u.includes('sync.js') ? resp('', { ok: false }) : resp('ok:' + u)),
   });
   await fire('install').waited;
-  const cached = [...stores.get('catching-days-v2').keys()];
+  const cached = [...stores.get(CACHE).keys()];
   assert.ok(cached.some(u => u.endsWith('catching-days.html')));
   assert.ok(cached.some(u => u.endsWith('manifest.webmanifest')));
   assert.ok(!cached.some(u => u.endsWith('sync.js')), 'failed file is skipped, not fatal');
 });
 
+test('the shell lists every local script and stylesheet the app loads', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'catching-days.html'), 'utf8');
+  const shell = new Set([...SRC.matchAll(/'\.\/([^']*)'/g)].map(m => m[1]));
+  const wanted = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"|<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)]
+    .map(m => (m[1] || m[2]).split('?')[0])
+    .filter(u => !/^https?:/.test(u));
+  assert.ok(wanted.length > 20, 'found the app files');
+  const missing = wanted.filter(u => !shell.has(u));
+  assert.deepEqual(missing, [], 'add these to SHELL in sw.js and bump CACHE');
+});
+
 test('activate removes old cache versions', async () => {
   const { fire, stores, cacheApi } = boot();
-  await cacheApi.open('catching-days-v0'); await cacheApi.open('catching-days-v1'); await cacheApi.open('catching-days-v2');
+  await cacheApi.open('catching-days-v0'); await cacheApi.open('catching-days-v1'); await cacheApi.open(CACHE);
   await fire('activate').waited;
-  assert.deepEqual([...stores.keys()], ['catching-days-v2']);
+  assert.deepEqual([...stores.keys()], [CACHE]);
 });
 
 test('online: serves the network copy and refreshes the cache', async () => {

@@ -5,17 +5,54 @@
    when you're offline — or the connection is so slow that waiting is pointless —
    the last good copy is served. Fonts are cached on first use. Requests to other
    origins (the sync API in particular) are never touched. */
-const CACHE = 'catching-days-v2';
+/* Bump CACHE whenever SHELL changes, so installed copies pick up the new list.
+   Every script and stylesheet catching-days.html loads belongs here, so the
+   installed app opens whole the first time it's offline (test/sw.test.js checks). */
+const CACHE = 'catching-days-v3';
 const SHELL = [
   './',
   './catching-days.html',
-  './pond.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  // scripts
+  './pond-catalog.js',
+  './pond.js',
+  './pond-lore.js',
+  './reed-bugs.js',
+  './rain.js',
+  './addons/bio/bio.js',
   './sync-core.js',
   './sync.js',
+  './projects.js',
+  './planner-ical.js',
+  './planner.js',
+  './exam-checkoff.js',
+  './toad-art.js',
+  './toads-design/toad-art-cast.js',
+  './toad-companions.js',
+  './toad-collection.js',
+  './toad-lines.js',
+  './toads.js',
+  './daily-letter.js',
+  './task-finish.js',
+  './pond-events-content.js',
+  './pond-events-core.js',
+  './pond-events-stage.js',
+  './pond-events.js',
+  './desktop-pet-link.js',
+  // styles
+  './addons/bio/bio.css',
+  './daily-letter.css',
+  './exam-checkoff.css',
+  './planner.css',
+  './pond-events.css',
+  './projects.css',
+  './reed-bugs.css',
+  './task-finish.css',
+  './toad-collection.css',
+  './toads.css',
 ];
 const NETWORK_TIMEOUT_MS = 3500;
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];

@@ -11,3 +11,11 @@ node_modules/
 
 # an optional, separate add-on for the desktop toad (its own repo)
 desktop-pet/studymon/
+
+# also written by the app beside your data: pictures for Projects, the Bio
+# add-on's export, and notes for AI helpers (agent-context.md is a snapshot
+# of your tasks and journal)
+/project-images.json
+/bio.md
+/AGENTS.md
+/agent-context.md
