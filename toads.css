@@ -116,6 +116,8 @@
 @media (max-width:1099px){ .td-toad[data-toad="tabi"][data-home="road"]{width:76px;height:76px;top:auto;right:4px;bottom:0} }
 /* Sumi: the Journal calendar's water, bottom right, beside the legend (the widest of them, so the smallest room: see the phone sizes below) */
 .td-toad[data-toad="sumi"][data-home="calendar"]{width:130px;height:130px;right:8px;bottom:6px}
+/* Sumi in Insights: the pond's bottom right, beside the note's folded corner */
+.td-toad[data-toad="sumi"][data-home="insights"]{width:124px;height:124px;right:6px;bottom:4px}
 /* Hotaru: bottom right of the "next to find" water (a window of 1241px or more); on a phone beside the found counter, on paper (so a focus ring in the app's teal).
    Between the two the banner is too narrow to share with its text and the counter row has no room, so he is not shown. */
 .td-toad[data-toad="hotaru"][data-home="banner"]{width:120px;height:120px;right:30px;bottom:4px}
@@ -125,6 +127,7 @@
   .td-toad[data-toad="ame"][data-home="setup"]{width:96px;height:96px;right:6px;bottom:120px}
   .td-toad[data-toad="tabi"][data-home="road"]{width:92px;height:92px;bottom:2px}
   .td-toad[data-toad="sumi"][data-home="calendar"]{width:72px;height:72px;right:2px;bottom:2px}
+  .td-toad[data-toad="sumi"][data-home="insights"]{width:68px;height:68px;right:0;bottom:2px}
   #coll-body .co-n{position:relative}
   .td-toad[data-toad="hotaru"][data-home="counter"]{width:84px;height:84px;right:0;top:-34px}
 }
