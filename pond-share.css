@@ -1,0 +1,8 @@
+/* Share your pond: the preview in its dialog (pond-share.js) */
+.psh-frame{position:relative;margin-top:18px;aspect-ratio:3/2;border-radius:16px;overflow:hidden;
+  background:radial-gradient(ellipse at 60% 45%,#2a7d78 0%,#1a5c60 42%,#0f3b41 100%);box-shadow:inset 0 0 50px #07252a}
+.psh-frame img{display:block;width:100%;height:100%;object-fit:cover}
+.psh-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;
+  font:italic 400 16px/1.4 var(--serif);color:#cfe9e3}
+.psh-wait[hidden],.psh-frame img[hidden]{display:none}
+.co-share{margin-top:12px}

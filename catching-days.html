@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="toad-collection.css?v=2">
 <link rel="stylesheet" href="daily-letter.css?v=1">
 <link rel="stylesheet" href="task-finish.css?v=1">
+<link rel="stylesheet" href="pond-share.css?v=1">
 <link rel="stylesheet" href="pond-events.css?v=8">
 <link rel="stylesheet" href="planner.css?v=2">
 <link rel="stylesheet" href="exam-checkoff.css?v=2">
@@ -5883,7 +5884,8 @@ function paintCollection(){
   el.innerHTML=`<div class="co">${kindSw}
     <div class="phead">
       <div><h1 class="ptitle">Collection</h1>
-        <div class="psub" style="max-width:560px">Every class adopts a species. Keep your habits going and new ones find their way into the pond.</div></div>
+        <div class="psub" style="max-width:560px">Every class adopts a species. Keep your habits going and new ones find their way into the pond.</div>
+        ${window.PondShare?`<button class="pbtn sm co-share" onclick="sharePond()">Share your pond</button>`:''}</div>
       <div class="co-n"><div><b>${nF}</b><span>of ${st.total} found</span></div><div class="pbar"><i style="width:${pct}%"></i></div></div>
     </div>
     <div class="co-top">${feat}
@@ -6318,6 +6320,20 @@ function paintPondCard(){
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="s">${n} released today · ${st.lvTo-st.M.tasks} more task${st.lvTo-st.M.tasks===1?'':'s'} to Lv ${st.lv+1}</div>`;
   pathCheck();
+}
+
+/* Share your pond: a picture of the species you've found, your level and a
+   few numbers (pond-share.js draws it; this only gathers what goes in). */
+function sharePond(){
+  if(!window.PondShare) return;
+  const st=pondState(), ps=pathState(true);
+  const found=Object.keys(st.found);
+  const latest=found.filter(k=>st.found[k].how!=='adopt'&&st.found[k].at).sort((a,b)=>st.found[b].at-st.found[a].at)[0]||null;
+  const moods=(db.diary||[]).filter(e=>e.tagId==='daily'&&e.mood).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,3).map(e=>e.mood);
+  const t=today();
+  PondShare.open({name:helloName(),found,count:st.count,latest,moods,foundN:st.foundN,total:st.total,
+    lv:st.lv,lvName:st.lvName,tasks:st.M.tasks,focusH:st.M.focusH,path:ps.cur,date:t,
+    dateLabel:new Date(t+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})});
 }
 
 /* ═══════════════ the lotus path · a focus streak ═══════════════
@@ -8518,6 +8534,7 @@ checkJourneyEnds(); journeyTick();
 <script src="toads.js?v=3"></script>
 <script src="daily-letter.js?v=1"></script>
 <script src="task-finish.js?v=1"></script>
+<script src="pond-share.js?v=1"></script>
 <script src="pond-events-content.js?v=3"></script>
 <script src="pond-events-core.js?v=1"></script>
 <script src="pond-events-stage.js?v=6"></script>
