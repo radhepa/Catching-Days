@@ -18,18 +18,26 @@ An optional add-on for Catching Days: one of the pond's nine toads lives on your
 - **Smart replies, no internet and no AI service**: the toad reads what you wrote for what you actually did, not for single words. "Instead of doom scrolling, I hit the gym" is a good choice and gets praised; "I should be studying but I'm on TikTok" gets a nudge, not a scolding; "was going to study but I napped" counts the rest. It knows dozens of activities (study, work, exercise, chores, food, rest, people, scrolling, watching, gaming), "instead of", "but", "then", "not", "should", "about to", "finished", "trying", and how you say you feel, and each of the nine toads answers in its own way.
 - **Every toad has its own talk, and a lot of it**: about 600 check-up lines each, over 5,600 in all, and no two toads share a line. Each one asks differently in the morning, afternoon and evening, late at night, on weekends, at your first check-in of the day, when you're back from being away and on a focus break, and sometimes picks up from your last answer ("Last time it was TikTok. Where are you now?"). Two good answers in a row get noticed. Its answers often add a line about the thing itself: the gym, laundry, math, science, languages, history, music and art each get their own remarks, a line about the piano never answers the guitar, and putting the phone down gets a different one from picking it up. The toad won't repeat a line it said recently.
 - **Right-click the toad** for **New task…** and **New sticky note** straight away.
-- **Choose your toad**: Hasu, Ame, Sumi, Tabi, Hotaru, Neri, Oto, Kuri or Mame. Each one talks in its own voice. Right-click the toad (or use the tray icon) for the chooser, the size, and Start with Windows.
+- **Choose your toad**: Hasu, Ame, Sumi, Tabi, Hotaru, Neri, Oto, Kuri or Mame. Each one talks in its own voice. Right-click the toad (or use the tray icon) for the chooser, the size, and starting at login (Start with Windows, Open at login on a Mac, Start when I log in on Linux).
 
 ![The talk box's other places: a chat line, the day's timeline, and a focus session with its timer under the toad](../docs/images/desktop-toad-places.jpg)
 
 <sub>Captures use fictional sample data.</sub>
 
-## Install (Windows)
+## Install
 
-You need [Node.js](https://nodejs.org) and Catching Days running from its local server (`Start Catching Days.bat`).
+You need [Node.js](https://nodejs.org) and Catching Days running from its local server (`Start Catching Days.bat` on Windows, `start-catching-days.sh` or **Start Catching Days.command** on a Mac or Linux). Keep this `desktop-pet` folder inside your Catching Days folder.
 
-1. Keep this `desktop-pet` folder inside your Catching Days folder.
-2. Double-click **Install Desktop Toad.bat**. It downloads Electron (about 100 MB, once), adds a **Catching Days Toad** shortcut to your Start menu, starts the toad, and sets it to start with Windows. You can turn that off from the toad's settings.
+**Windows:** double-click **Install Desktop Toad.bat**. It downloads Electron (about 100 MB, once), adds a **Catching Days Toad** shortcut to your Start menu, starts the toad, and sets it to start with Windows. You can turn that off from the toad's settings.
+
+**macOS:** double-click **Install Desktop Toad.command** (the first time, right-click it and choose Open if macOS asks). It does the same: Electron once, a **Catching Days Toad** app in your `~/Applications` folder, the toad on your desktop, and a login item (`~/Library/LaunchAgents/days.catching.desktop-toad.plist`) so it opens when you log in. The toad stays out of the Dock; you'll find it in the menu bar.
+
+**Linux:** run `./install-desktop-toad.sh` in this folder. It adds **Catching Days Toad** to your app menu (`~/.local/share/applications`) and to `~/.config/autostart`. Some things to know:
+- On Wayland the toad runs through XWayland (`--ozone-platform=x11`), because Wayland doesn't let a window place itself. Dragging and edge peeking work, but over native Wayland windows the toad may notice the cursor a moment late.
+- Ubuntu 23.10 and later block Electron's sandbox through AppArmor. The installer then starts the toad with `--no-sandbox` and prints the two `sudo` commands that let you keep the sandbox instead.
+- The tray icon needs a desktop with a system tray (GNOME needs the AppIndicator extension). Without one, right-click the toad for the same menu.
+
+On any system, **Open Catching Days** in the toad's menu starts the app's server for you if it isn't running (on a Mac or Linux it runs `server.js` with the toad's own Electron, so nothing else needs installing) and opens the app in your browser.
 
 Or by hand, in a terminal in this folder:
 
@@ -53,6 +61,7 @@ The toad also listens on `127.0.0.1` (a port from 8771 up) so the open app can h
 
 ```text
 main.js          the toad's windows, dragging and edge peeking, the inbox, the bell, when to check up
+platform.js      what differs on Windows, macOS and Linux: login item, menu shortcut, starting the app
 core.js          reads the pond: today's list, the reeds, the do-score, the day, the session clock
 pet.js / .css    the toad on the desktop (art loaded from the app's own toad files)
 panel.js / .css  the talk box: chat, tasks, the day, focus, check-ups
@@ -62,7 +71,7 @@ pet-lines.js     what each of the nine toads says
 checkin.js       reads a check-up answer: what you did, what you skipped or put off, how you feel
 checkin-lines/   each toad's check-up questions, replies and topic lines, one file per toad
 preload.js       the bridge between the windows and the rest
-test/            node tests for core.js and checkin.js; voice-shape.js checks a toad's lines file
+test/            node tests for core.js, checkin.js and platform.js; voice-shape.js checks a toad's lines file
 studymon/        not part of Catching Days: an optional add-on of its own, loaded only if the folder is there
 ```
 
@@ -70,7 +79,7 @@ studymon/        not part of Catching Days: an optional add-on of its own, loade
 
 ## Input regression checks
 
-Run `npm run test:input -- --art-dir="C:\path\to\Catching Days"` to check dragging
+Run `npm run test:input -- --art-dir="C:\path\to\Catching Days"` (on Linux without a screen: `xvfb-run -a ./node_modules/.bin/electron test/desktop-input.cjs --art-dir=..`, adding `--no-sandbox` before `test/` when running as root) to check dragging
 for all nine toads at all three sizes, edge peeking, interrupted mouse presses,
 and returning from the focus prompt. This opens a separate Electron instance
 with disposable settings and sample data; it reads only the artwork from the

@@ -419,7 +419,7 @@ function settingsHTML(){
     <div class="seg">${[['s','Small'],['m','Medium'],['l','Large']].map(([k,l])=>`<button class="${SIZE===k?'on':''}" data-size="${k}">${l}</button>`).join('')}</div>
     <div class="sec"><b>Reminders</b><span>between sessions, 8 AM – 10 PM</span></div>
     <div class="seg">${REMIND_OPTS.map(m=>`<button class="${REMIND===m?'on':''}" data-remind="${m}">${m?m<60?m+'m':m/60+'h':'Off'}</button>`).join('')}</div>
-    <label class="row"><input type="checkbox" id="login" ${LOGIN?'checked':''}> Start with Windows</label>
+    <label class="row"><input type="checkbox" id="login" ${LOGIN?'checked':''}> ${esc(init.loginLabel||'Start with Windows')}</label>
     <button class="wide" data-act="open-app">Open Catching Days</button>
     <button class="wide quiet" data-act="quit">Put the toad away (quit)</button>`;
 }
