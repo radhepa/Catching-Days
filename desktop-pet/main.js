@@ -694,6 +694,7 @@ function blockCheck(){
   if(!blockPend) return;
   if(now>blockPend.until){ blockPend=null; return; }
   if(stageWin||drag||(panelOpen&&panelActive)||!toadWin.isVisible()) return;
+  if(!panelWin||panelWin.isDestroyed()||panelWin.webContents.isLoading()) return;   // just started: the talk box isn't ready to hear it yet
   const r=blockPend; blockPend=null;
   showBlock(r);
 }
