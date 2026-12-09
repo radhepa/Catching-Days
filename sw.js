@@ -8,7 +8,7 @@
 /* Bump CACHE whenever SHELL changes, so installed copies pick up the new list.
    Every script and stylesheet catching-days.html loads belongs here, so the
    installed app opens whole the first time it's offline (test/sw.test.js checks). */
-const CACHE = 'catching-days-v4';
+const CACHE = 'catching-days-v5';
 const SHELL = [
   './',
   './catching-days.html',
@@ -19,6 +19,7 @@ const SHELL = [
   // scripts
   './pond-catalog.js',
   './pond.js',
+  './pond-seasons.js',
   './pond-lore.js',
   './reed-bugs.js',
   './rain.js',
@@ -52,6 +53,7 @@ const SHELL = [
   './pond-events.css',
   './projects.css',
   './reed-bugs.css',
+  './pond-seasons.css',
   './task-finish.css',
   './toad-collection.css',
   './toads.css',

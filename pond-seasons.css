@@ -1,0 +1,49 @@
+/* pond-seasons.css · Catching Days
+   The water through the year (the app sets html[data-season] from the
+   date, or Settings › The pond › Seasons), and the moves the seasonal
+   visitors make (pond-seasons.js draws them). Summer is the pond as it has
+   always been, so it sets nothing. */
+
+/* ── the water ── (catching-days.html reads these with its own colours as the fallback) */
+html[data-season=winter]{--pw1:#4b7f89;--pw2:#2d5966;--pw3:#1a3a46;--pw3b:#1c3f4b;--pw4:#13303b;--pws:#0b2330;--pwh1:#2a4f5a;--pwh2:#1c3c47;--pwh3:#132d37}
+html[data-season=spring]{--pw1:#2f8b76;--pw2:#1c6557;--pw3:#103f3d;--pw3b:#12443f;--pw4:#0b3331;--pws:#06282a}
+html[data-season=autumn]{--pw1:#4a8068;--pw2:#2d5d4f;--pw3:#1a3d37;--pw3b:#1c423b;--pw4:#13322d;--pws:#0b2420;--pwh1:#2a5048;--pwh2:#1d3f38;--pwh3:#142f2a}
+
+/* winter: a frosted rim on every pond, thicker as the winter deepens
+   (--sn-ice, 0.35 to 1). The big scenes also draw their ice in SVG. */
+html[data-season=winter] .water:not(.dx-w)::after,html[data-season=winter] .pth-art::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:6;
+  box-shadow:inset 0 0 0 1.5px #eaf5f74d,inset 0 0 calc(8px + 18px*var(--sn-ice,.5)) calc(2px + 5px*var(--sn-ice,.5)) #dcecef4d}
+
+/* ── the reed bed ── winter leaves a little drift of snow at its foot */
+.reeds-bed .rb-snow{position:absolute;left:-8px;right:-8px;bottom:-4px;height:8px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 30%,#ffffff 0%,#f4f8f9 40%,#dce8eb 60%,#dce8eb00 72%)}
+
+/* ── the visitors ── */
+/* snow: falls into view, drifts with the wind, melts into the water */
+@keyframes sn-snow{0%{transform:translate(0,0);opacity:0}12%{opacity:.95}80%{opacity:.85}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+/* the chickadee: hop, hop, hop, look about, turn, and hop back */
+@keyframes sn-hop{
+  0%,8%{transform:translate(0,0) scaleX(1)}9.6%{transform:translate(7px,-7px) scaleX(1)}11.2%,24%{transform:translate(14px,0) scaleX(1)}
+  25.6%{transform:translate(21px,-7px) scaleX(1)}27.2%,40%{transform:translate(28px,0) scaleX(1)}41.6%{transform:translate(35px,-7px) scaleX(1)}
+  43.2%,50%{transform:translate(42px,0) scaleX(1)}51%,58%{transform:translate(42px,0) scaleX(-1)}
+  59.6%{transform:translate(35px,-7px) scaleX(-1)}61.2%,74%{transform:translate(28px,0) scaleX(-1)}75.6%{transform:translate(21px,-7px) scaleX(-1)}
+  77.2%,88%{transform:translate(14px,0) scaleX(-1)}89.6%{transform:translate(7px,-7px) scaleX(-1)}91.2%,99%{transform:translate(0,0) scaleX(-1)}100%{transform:translate(0,0) scaleX(1)}}
+@keyframes sn-peck{0%,14%,18%,20%,33%,37%,66%,70%,72%,100%{transform:rotate(0)}16%,35%,68%,71%{transform:rotate(26deg)}}
+/* the ducks: across the pond and away, then round again */
+@keyframes sn-cross{from{transform:translate(var(--x0),var(--y0))}to{transform:translate(var(--x1),var(--y1))}}
+/* the dragonfly: hover … dart … hover */
+@keyframes sn-dart{
+  0%,21%{transform:translate(var(--x0),var(--y0)) rotate(var(--a0))}25%,46%{transform:translate(var(--x1),var(--y1)) rotate(var(--a1))}
+  50%,71%{transform:translate(var(--x2),var(--y2)) rotate(var(--a2))}75%,96%{transform:translate(var(--x3),var(--y3)) rotate(var(--a3))}
+  100%{transform:translate(var(--x0),var(--y0)) rotate(var(--a4))}}
+.sn-wings.mv{animation:sn-buzz .11s linear infinite alternate}
+@keyframes sn-buzz{from{opacity:.45}to{opacity:.95}}
+/* the geese: a shadow sweeping over, then a long quiet */
+@keyframes sn-geese{0%{transform:translate(var(--x0),var(--y0));opacity:1}28%{transform:translate(var(--x1),var(--y1));opacity:1}28.1%,100%{transform:translate(var(--x1),var(--y1));opacity:0}}
+
+/* the visitors only move with motion on; pond.js already leaves them still
+   when it's off, and this keeps the CSS-only ones still too */
+@media (prefers-reduced-motion:reduce){
+  .sn-flake,.sn-bird *,.sn-ducks,.sn-ducks *,.sn-dfly,.sn-wings,.sn-geese{animation:none!important}
+  .sn-geese{opacity:0!important}
+}
