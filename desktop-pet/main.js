@@ -19,6 +19,9 @@
        land the next time it opens. The toad shows them on top of the file in
        the meantime, so nothing you tick flickers back.
 
+   Runs on Windows, macOS and Linux; what differs (starting at login, a menu
+   shortcut, starting the app's server) is worked out in platform.js.
+
    Windows: a small transparent window for the toad (clicks fall through
    everywhere except the toad itself), a second one for the talk box, and one
    for each sticky note you've put on the desktop. */
@@ -27,8 +30,13 @@ const {app,BrowserWindow,ipcMain,screen,Tray,Menu,nativeImage,shell,dialog,power
 const path=require('path'), fs=require('fs'), http=require('http'), crypto=require('crypto');
 const {spawn}=require('child_process');
 const core=require('./core');
+const plat=require('./platform');
+const os=require('os');
 
 app.setAppUserModelId('days.catching.desktop-toad');
+/* Linux on Wayland: a window can't place itself there, so the toad runs through XWayland
+   (the install script and the shortcuts also pass --ozone-platform=x11) */
+if(plat.wantsX11(process.platform,process.env,process.argv)) app.commandLine.appendSwitch('ozone-platform','x11');
 /* Software compositing: the toad's small see-through window animates all day, and on a
    laptop that's cheaper (and steadier) drawn by the CPU than by waking the graphics card.
    --gpu turns hardware acceleration back on. */
@@ -729,9 +737,16 @@ function serverUp(){
 }
 async function openApp(){
   if(await serverUp()){ shell.openExternal(appUrl()); return; }
-  const bat=fs.readdirSync(S.appDir).find(f=>/^start catching days\.bat$/i.test(f));
-  if(bat){ spawn('cmd.exe',['/c','start','""','/d',S.appDir,path.join(S.appDir,bat)],{detached:true,stdio:'ignore',windowsHide:true}).unref(); }
-  else shell.openPath(path.join(S.appDir,appPage()));
+  const files=fs.readdirSync(S.appDir);
+  const c=plat.serverCommand({platform:process.platform,appDir:S.appDir,port:S.port||8765,execPath:process.execPath,
+    bat:files.find(f=>/^start catching days\.bat$/i.test(f)),hasServerJs:files.includes('server.js')});
+  if(!c){ shell.openPath(path.join(S.appDir,appPage())); return; }
+  try{
+    spawn(c.cmd,c.args,{cwd:S.appDir,detached:true,stdio:'ignore',windowsHide:true,env:c.env?Object.assign({},process.env,c.env):process.env}).unref();
+  }catch(e){ shell.openPath(path.join(S.appDir,appPage())); return; }
+  if(c.env){                                    // our own server: open the page once it answers (the .bat opens it itself)
+    for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,300)); if(await serverUp()){ shell.openExternal(appUrl()); return; } }
+  }
 }
 
 /* ════════════════════ menus: right-click the toad, or the tray ════════════════════ */
@@ -744,15 +759,40 @@ function setToad(name){
 }
 function setSize(k){ if(!SIZES[k]||k===S.size) return; S.size=k; saveSettings(); resizeToad(); refresh(); rebuildTray(); }
 /* the toad starts again the way it was started this time (its folder, its settings folder, where the app is) */
-const keepArgs=()=>process.argv.filter(a=>/^--(profile|app-dir|page)=/.test(a));
+const keepArgs=()=>plat.keepArgs(process.argv);
 const launchArgs=()=>(app.isPackaged?[]:[app.getAppPath()]).concat(keepArgs());
+const launch=()=>({exec:process.execPath,args:launchArgs(),cwd:__dirname});
+const iconPng=()=>[path.join(__dirname,'assets','toad.png'),path.join(S.appDir,'icons','icon-192.png')].find(f=>fs.existsSync(f))||'';
+function writeFile(f,body,mode){ fs.mkdirSync(path.dirname(f),{recursive:true}); fs.writeFileSync(f,body,mode?{mode}:undefined); }
 function setLogin(on){
   S.startAtLogin=!!on; saveSettings();
-  try{ app.setLoginItemSettings({openAtLogin:!!on,path:process.execPath,args:launchArgs()}); }catch(e){}
+  try{
+    if(process.platform==='linux'){
+      const f=plat.linuxPaths(os.homedir()).autostart;
+      if(on) writeFile(f,plat.desktopEntry(Object.assign(launch(),{icon:iconPng(),autostart:true})));
+      else fs.rmSync(f,{force:true});
+    } else if(process.platform==='darwin'){
+      const f=plat.macPaths(os.homedir()).agent;
+      if(on) writeFile(f,plat.launchAgent(launch()));     // read at your next login
+      else fs.rmSync(f,{force:true});
+    } else app.setLoginItemSettings({openAtLogin:!!on,path:process.execPath,args:launchArgs()});
+  }catch(e){}
   rebuildTray();
 }
-/* --make-shortcut: a "Catching Days Toad" entry in the Start menu */
+/* --make-shortcut: a "Catching Days Toad" entry in the Start menu, the Linux app menu, or ~/Applications on a Mac */
 function makeShortcut(){
+  try{
+    if(process.platform==='linux'){
+      writeFile(plat.linuxPaths(os.homedir()).menu,plat.desktopEntry(Object.assign(launch(),{icon:iconPng()})));
+      return;
+    }
+    if(process.platform==='darwin'){
+      const dir=plat.macPaths(os.homedir()).app, m=plat.macLauncher(launch());
+      writeFile(path.join(dir,'Contents','Info.plist'),m.plist);
+      writeFile(path.join(dir,'Contents','MacOS','launch'),m.script,0o755);
+      return;
+    }
+  }catch(e){ return; }
   const icon=[path.join(S.appDir,'catching-days.ico'),path.join(__dirname,'assets','toad.ico')].find(f=>fs.existsSync(f));
   const q=a=>/\s/.test(a)?'"'+a+'"':a;
   try{
@@ -782,7 +822,7 @@ function menuTemplate(){
     {label:'Bring the toad back',click:()=>{ const d=defaultSpot(); place(d.x,d.y,true); remember(); showToad(); }},
     {type:'separator'},
     {label:'Open Catching Days',click:openApp},
-    {label:'Start with Windows',type:'checkbox',checked:!!S.startAtLogin,click:m=>setLogin(m.checked)},
+    {label:plat.loginLabel(process.platform),type:'checkbox',checked:!!S.startAtLogin,click:m=>setLogin(m.checked)},
     {type:'separator'},
     {label:'Quit the toad',click:()=>app.quit()}
   ];
@@ -798,7 +838,7 @@ function trayIcon(){
 ipcMain.handle('init',e=>{
   const nw=noteFor(e.sender);
   const who=e.sender===toadWin?.webContents?'toad':e.sender===stageWin?.webContents?'stage':nw?'note':'panel';
-  return {who, view:VIEW, note:nw?{id:nw.__note.id,draft:nw.__note.draft,color:nw.__note.color,top:!!(S.notes[nw.__note.id]&&S.notes[nw.__note.id].top),data:noteOf(nw.__note.id)}:null, ritual:who==='stage'&&ritual?ritual.params:null, toad:S.toad, size:S.size, geo:geo(), peek, mem:S.mem, login:!!S.startAtLogin, checkEvery:S.checkEvery, checkOpts:CHECK_EVERY, remind:S.remind, remindOpts:REMIND_OPTS, ext:EXT?EXT.panel:null,
+  return {who, view:VIEW, note:nw?{id:nw.__note.id,draft:nw.__note.draft,color:nw.__note.color,top:!!(S.notes[nw.__note.id]&&S.notes[nw.__note.id].top),data:noteOf(nw.__note.id)}:null, ritual:who==='stage'&&ritual?ritual.params:null, toad:S.toad, size:S.size, geo:geo(), peek, mem:S.mem, login:!!S.startAtLogin, loginLabel:plat.loginLabel(process.platform), checkEvery:S.checkEvery, checkOpts:CHECK_EVERY, remind:S.remind, remindOpts:REMIND_OPTS, ext:EXT?EXT.panel:null,
     artBase:require('url').pathToFileURL(S.appDir+path.sep).href, names:NAMES, toads:TOADS};
 });
 ipcMain.on('pet-ready',e=>{
@@ -903,12 +943,13 @@ ipcMain.handle('op',(e,o)=>{
 
 if(TEST) global.__toadTest={dragStart,dragEnd,dragTick,setCursor:(x,y)=>{ fakeCursor={x,y}; },
   state:()=>({virt,peek,ignoreNow,dragging:!!drag,pos:toadWin.getPosition(),size:toadWin.getSize(),geo:geo(),panelOpen,panelMode,ops:OPS,view:VIEW,clients:clients.size}),
-  place,showToad,keepToadOnTop,openPanel,closePanel,setToad,setSize,startRitual,remindCheck,setRemind,blockCheck,showBlock,touchAgo:ms=>{ lastTouch=Date.now()-ms; },stage:()=>stageWin,newNote,notes:()=>[...noteWins.keys()],noteWin:id=>noteWins.get(id),settings:()=>S};
+  place,showToad,keepToadOnTop,openPanel,closePanel,setToad,setSize,startRitual,remindCheck,setRemind,blockCheck,showBlock,openApp,serverUp,touchAgo:ms=>{ lastTouch=Date.now()-ms; },stage:()=>stageWin,newNote,notes:()=>[...noteWins.keys()],noteWin:id=>noteWins.get(id),settings:()=>S};
 
 /* ════════════════════ start up, shut down ════════════════════ */
 const wakeToad=()=>{ if(toadWin&&!toadWin.isDestroyed()){ showToad(); openPanel('chat'); } };
 app.on('second-instance',wakeToad);
 app.whenReady().then(async()=>{
+  if(process.platform==='darwin'&&app.dock) app.dock.hide();     // a desktop pet, not a Dock app: it lives in the menu bar
   loadSettings();
   if(process.argv.includes('--start-at-login')) S.startAtLogin=true;
   const dir=await resolveAppDir(); if(!dir){ app.quit(); return; }

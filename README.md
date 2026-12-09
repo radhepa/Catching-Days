@@ -266,7 +266,9 @@ cd catching-days
 
 **Windows:** double-click **Start Catching Days.bat** . The launcher finds Python or Node.js, starts the server, and opens the app. Keep the server window open while you use it.
 
-**macOS, Linux, or a terminal on Windows:** open a terminal in the app folder and run one of these commands:
+**macOS:** double-click **Start Catching Days.command** (the first time, right-click it and choose Open). **Linux:** run `./start-catching-days.sh`. Like the Windows launcher, it finds Python 3 or Node.js, starts the server, and opens the app.
+
+**Or by hand, in a terminal in the app folder**, run one of these commands:
 
 ```bash
 python3 server.py
@@ -303,11 +305,11 @@ The **addons/bio** folder adds a structured profile page under **You**: career, 
 
 ## A toad on your desktop (optional)
 
-The **desktop-pet** folder is an add-on: one of the nine toads sits on your Windows desktop, on top of your other windows. Tap it to tick off today's tasks, look at your day, or start a focus session: the toad comes to the middle of the screen, asks if you're ready, counts down 3, 2, 1, and slithers into a corner with your timer under it. No need to open the app. Drag it around, or push it against the edge of the screen and it hides with only its head peeking out.
+The **desktop-pet** folder is an add-on: one of the nine toads sits on your desktop (Windows, macOS or Linux), on top of your other windows. Tap it to tick off today's tasks, look at your day, or start a focus session: the toad comes to the middle of the screen, asks if you're ready, counts down 3, 2, 1, and slithers into a corner with your timer under it. No need to open the app. Drag it around, or push it against the edge of the screen and it hides with only its head peeking out.
 
 <a href="docs/images/desktop-toad.jpg"><img src="docs/images/desktop-toad.jpg" alt="Hasu at the corner of the screen, beside a browser, with today's tasks open next to her" width="100%"></a>
 
-It needs Node.js. Double-click **desktop-pet/Install Desktop Toad.bat**, or see [desktop-pet/README.md](desktop-pet/README.md). The toad never writes your save file; what you do on it is handed to the app, which applies it the moment it's open.
+It needs Node.js. Double-click **desktop-pet/Install Desktop Toad.bat** on Windows or **Install Desktop Toad.command** on a Mac, run `desktop-pet/install-desktop-toad.sh` on Linux, or see [desktop-pet/README.md](desktop-pet/README.md). The toad never writes your save file; what you do on it is handed to the app, which applies it the moment it's open.
 
 ## Your data
 
@@ -334,6 +336,7 @@ The interface runs in the browser, with a small Python or Node.js server for loc
 catching-days.html        App shell and core study tools
 server.py / server.js     Local file server and save endpoint
 Start Catching Days.bat   Windows launcher
+start-catching-days.sh    macOS / Linux launcher (Start Catching Days.command double-clicks it on a Mac)
 pond*.js / pond-events*   Pond artwork, collection, field guide and Pond Moments
 reed-bugs.js / .css       The bug of the day on Today's reeds
 rain.js                   Rain for a focus session
