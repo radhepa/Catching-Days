@@ -23,13 +23,21 @@
 
    Nothing here opens over a dialog you're using: if one is open, ops that
    would need the session's own dialogs wait until it closes. With two tabs
-   of the app open, only one of them takes ops in. */
+   of the app open, only one of them takes ops in.
+
+   The other way round, the toad brings up a block you planned in the Calendar
+   the moment it starts (desktop-pet/main.js blockCheck), with Focus one tap
+   away. While it's connected and says it does (blocks:true in the inbox), the
+   Calendar leaves out its own system notification for a hidden tab
+   (planner.js remindTick asks DesktopPet.nudgesBlocks()), so the same block
+   doesn't pop up twice. The in-app reminder stays. */
 (function(){
 'use strict';
 if(typeof SERVER==='undefined'||!SERVER) return;      // only the local-server build shares a folder with the toad
 const FILE='desktop-pet-inbox.json';
 const ID=Math.random().toString(36).slice(2,10);
-let es=null, port=0, busy=false, again=false, lastSeen=[], retryT=null, backoff=5000;
+let es=null, port=0, busy=false, again=false, lastSeen=[], retryT=null, backoff=5000, blocks=false;
+window.DesktopPet={nudgesBlocks:()=>!!es&&blocks};
 
 const upto=()=>+((db.desktopPet&&db.desktopPet.upto)||0);
 function at(t,fn){
@@ -171,6 +179,7 @@ async function readInbox(){
   if(txt==null) return null;
   let o=null; try{ o=JSON.parse(txt); }catch(e){ return null; }
   if(!o||typeof o!=='object') return null;
+  blocks=!!(o.running&&o.blocks);
   lastSeen=Array.isArray(o.ops)?o.ops:[];
   take(lastSeen);
   return o;

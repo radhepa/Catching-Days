@@ -44,12 +44,13 @@ const SETTINGS_FILE=()=>path.join(app.getPath('userData'),'settings.json');
 const CHECK_EVERY=[0,15,30,45,60,90,120];   // minutes between check-ups; 0 is off
 const REMIND_OPTS=[0,30,45,60,120];       // minutes between reminders; 0 is off
 const DEFAULTS={appDir:'',toad:'hasu',size:'m',pos:null,peek:null,startAtLogin:false,port:8765,page:'',checkEvery:30,remind:45,
-  mem:{said:{},recent:[],rung:{},reminded:{}},notes:{}};
+  mem:{said:{},recent:[],rung:{},reminded:{},blocks:{}},notes:{}};
 let S=null;
 function loadSettings(){
   try{ S=Object.assign({},DEFAULTS,JSON.parse(fs.readFileSync(SETTINGS_FILE(),'utf8'))); }catch(e){ S=Object.assign({},DEFAULTS); }
-  S.mem=Object.assign({said:{},recent:[],rung:{},reminded:{}},S.mem||{});
+  S.mem=Object.assign({said:{},recent:[],rung:{},reminded:{},blocks:{}},S.mem||{});
   if(!S.mem.reminded||typeof S.mem.reminded!=='object') S.mem.reminded={};
+  if(!S.mem.blocks||typeof S.mem.blocks!=='object') S.mem.blocks={};
   if(!REMIND_OPTS.includes(S.remind)) S.remind=DEFAULTS.remind;
   if(!TOADS.includes(S.toad)) S.toad='hasu';
   if(!SIZES[S.size]) S.size='m';
@@ -111,7 +112,7 @@ function readInbox(){
 let running=true;
 function writeInbox(){
   const body={v:1, note:'Written by the Catching Days desktop toad. The app applies these and records how far it got in focus-data.json (desktopPet.upto).',
-    running, port:PORT, pid:process.pid, at:Date.now(), ops:OPS};
+    running, port:PORT, pid:process.pid, at:Date.now(), blocks:true, ops:OPS};
   try{ writeAtomic(INBOX(),JSON.stringify(body,null,1)); }catch(e){}
 }
 /* an op leaves the inbox only once focus-data.json itself shows the app took it in */
@@ -193,7 +194,7 @@ function startServer(){
         });
         return;
       }
-      if(u.pathname==='/ping'){ res.writeHead(200,Object.assign({'Content-Type':'application/json'},cors)); res.end(JSON.stringify({ok:true,toad:S.toad})); return; }
+      if(u.pathname==='/ping'){ res.writeHead(200,Object.assign({'Content-Type':'application/json'},cors)); res.end(JSON.stringify({ok:true,toad:S.toad,blocks:true})); return; }
       res.writeHead(404,cors); res.end();
     });
     let port=8771;
@@ -274,6 +275,7 @@ let fakeCursor=null;
 const cursor=()=>TEST&&fakeCursor?fakeCursor:screen.getCursorScreenPoint();
 function dragStart(press){
   if(stageWin||drag||!toadWin||toadWin.isDestroyed()) return;
+  nudgeHome=null;                     // you're placing it yourself now
   closePanel();
   setIgnore(false);
   const c=cursor();
@@ -423,7 +425,7 @@ function openPanel(mode,opts){
   opts=opts||{};
   if(!panelWin||!VIEW) return;
   panelMode=mode||'chat'; panelReason=opts.reason||'tap';
-  send(panelWin,'open',{mode:panelMode,peeking:!!(peek.edge&&peek.p>.5),reason:panelReason,add:!!opts.add,away:!!opts.away,remind:opts.remind||null});
+  send(panelWin,'open',{mode:panelMode,peeking:!!(peek.edge&&peek.p>.5),reason:panelReason,add:!!opts.add,away:!!opts.away,remind:opts.remind||null,block:opts.block||null});
   placePanel();
   panelOpen=true;
   if(opts.quiet){ panelActive=false; panelWin.showInactive(); }
@@ -437,6 +439,7 @@ function closePanel(){
   try{ panelWin.hide(); }catch(e){}
   send(panelWin,'closed',{});
   send(toadWin,'panel',{open:false});
+  tuckBack();
 }
 
 /* ════════════════════ sticky notes on the desktop (note.js) ════════════════════
@@ -536,6 +539,7 @@ function startRitual(o){
   const fixed=o.f!=null;
   ritual={wa,corner,home:{x:virt.x,y:virt.y},
     params:{f:fixed?+o.f:+last[0]||25,b:fixed?+o.b:+last[1]||5,ids:Array.isArray(o.ids)?o.ids.slice(0,12):[],fixed,usual,
+      name:typeof o.name==='string'?o.name.slice(0,80):'',
       sound:VIEW.settings.sound,
       from:{x:box.x-wa.x,y:box.y-wa.y,s:box.s,fade:box.fade},
       to:{x:corner.x+(g.W-g.S)/2-wa.x,y:corner.y+g.H-g.PILL-g.S-wa.y}}};
@@ -663,6 +667,57 @@ function remindCheck(){
 }
 setInterval(remindCheck,20000);
 function setRemind(m){ m=+m; if(!REMIND_OPTS.includes(m)) return; S.remind=m; touch(); saveSettings(); rebuildTray(); }
+
+/* ════════════════════ a planned block starts: the toad hops out and offers Focus ════════════════════
+   The moment a task or busy block you planned in the app's Calendar starts
+   (core.blockStart: the same moment the app's own reminder picks), the toad
+   hops, pings softly, comes out from behind the screen's edge if it was hiding
+   there, and quietly opens its talk box on that block: Focus (the ritual, with
+   the task already brought in) or Not now. Unlike the reminders above it isn't
+   held back by quiet hours or the Reminders setting: you planned it. It follows
+   the Calendar's own "Remind me when a planned block starts" switch.
+   With the app on screen, its own reminder (with its own Focus button) is right
+   there, so the toad only hops. While you're dragging the toad, in the focus
+   ritual or using the talk box, it waits until you're done (up to 8 minutes).
+   Left alone, the box closes after 3 minutes and the toad tucks back in. */
+const BLOCK_HOLD=8*60000, BLOCK_SHOW=3*60000;
+let blockPend=null, blockT=null, nudgeHome=null;
+function blockCheck(){
+  if(!VIEW||!toadWin||toadWin.isDestroyed()) return;
+  const now=Date.now(), b=core.blockStart(VIEW,S.mem.blocks,now);
+  if(b){
+    b.keys.forEach(k=>{ S.mem.blocks[k]=now; });
+    const cut=now-2*core.DAY; Object.keys(S.mem.blocks).forEach(k=>{ if(S.mem.blocks[k]<cut) delete S.mem.blocks[k]; });
+    saveSettings();
+    blockPend=Object.assign(b,{until:now+BLOCK_HOLD});
+  }
+  if(!blockPend) return;
+  if(now>blockPend.until){ blockPend=null; return; }
+  if(stageWin||drag||(panelOpen&&panelActive)||!toadWin.isVisible()) return;
+  if(!panelWin||panelWin.isDestroyed()||panelWin.webContents.isLoading()) return;   // just started: the talk box isn't ready to hear it yet
+  const r=blockPend; blockPend=null;
+  showBlock(r);
+}
+setInterval(blockCheck,15000);
+function showBlock(r){
+  touch();
+  const appShowing=[...clients].some(c=>c.visible);
+  send(toadWin,'react',{kind:'remind',sound:!appShowing&&VIEW.settings.sound});
+  if(appShowing) return;
+  /* hiding at an edge: out it comes (and back in when the box closes) */
+  if(peek.edge&&peek.p>.5&&!nudgeHome){
+    nudgeHome={x:virt.x,y:virt.y};
+    const L=layout(virt.x,virt.y); place(L.x,L.y,true);
+  }
+  openPanel('block',{quiet:true,reason:'block',block:r});
+  clearTimeout(blockT);
+  blockT=setTimeout(()=>{ if(panelOpen&&!panelActive&&panelReason==='block') closePanel(); },BLOCK_SHOW);
+}
+function tuckBack(){
+  if(!nudgeHome||drag||!toadWin||toadWin.isDestroyed()) return;
+  const h=nudgeHome; nudgeHome=null;
+  place(h.x,h.y,true);
+}
 
 /* ════════════════════ opening the app itself ════════════════════ */
 function appUrl(){ return `http://127.0.0.1:${S.port||8765}/${encodeURI(appPage())}`; }
@@ -848,7 +903,7 @@ ipcMain.handle('op',(e,o)=>{
 
 if(TEST) global.__toadTest={dragStart,dragEnd,dragTick,setCursor:(x,y)=>{ fakeCursor={x,y}; },
   state:()=>({virt,peek,ignoreNow,dragging:!!drag,pos:toadWin.getPosition(),size:toadWin.getSize(),geo:geo(),panelOpen,panelMode,ops:OPS,view:VIEW,clients:clients.size}),
-  place,showToad,keepToadOnTop,openPanel,closePanel,setToad,setSize,startRitual,remindCheck,setRemind,touchAgo:ms=>{ lastTouch=Date.now()-ms; },stage:()=>stageWin,newNote,notes:()=>[...noteWins.keys()],noteWin:id=>noteWins.get(id),settings:()=>S};
+  place,showToad,keepToadOnTop,openPanel,closePanel,setToad,setSize,startRitual,remindCheck,setRemind,blockCheck,showBlock,touchAgo:ms=>{ lastTouch=Date.now()-ms; },stage:()=>stageWin,newNote,notes:()=>[...noteWins.keys()],noteWin:id=>noteWins.get(id),settings:()=>S};
 
 /* ════════════════════ start up, shut down ════════════════════ */
 const wakeToad=()=>{ if(toadWin&&!toadWin.isDestroyed()){ showToad(); openPanel('chat'); } };

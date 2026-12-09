@@ -99,6 +99,18 @@ function remindLine(r){
   const t=pick(l[k]); if(!t) return chatLine();
   return t.replace('{task}',short(r.title,28)).replace('{min}',String(r.left||0));
 }
+/* a planned block starting (main.js showBlock, core.blockStart): a task block
+   gets the toad's own blockTask line, a busy one (class, gym, work) its "starting
+   now" ctx line */
+function blockLine(b){
+  const l=lines(); if(!l||!b) return chatLine();
+  if(b.kind==='task'&&!(V&&V.session)){
+    const t=pick(l.blockTask); if(t) return t.replace('{task}',short(b.title,28)).replace('{min}',String(b.mins||0));
+  }
+  const c=(l.ctx||[]).find(x=>x.id==='next');
+  try{ if(c) return c.t(Object.assign(state(),{next:{title:b.title,inMin:0}})); }catch(e){}
+  return chatLine();
+}
 let sayT=null;
 function say(text){
   const el=$('say'); clearInterval(sayT);
@@ -359,6 +371,16 @@ function summ(s){ const c=s.cycles||[]; const f=c.reduce((x,y)=>x+(y.actual||0),
 function breakOverHTML(){
   return `<div class="btns" style="margin-top:10px"><button class="pri" data-act="break-end">Back to focus</button><button class="end" data-act="end">End session</button></div>`;
 }
+/* ── a planned block starting: Focus on it, or not now ── */
+let BLK=null;
+function blockHTML(){
+  const b=BLK; if(!b) return '<p class="empty">Nothing starting right now.</p>';
+  let h=`<div class="nowc"><i style="--c:${esc(b.color)}"></i><div><span>${b.kind==='task'?'Time for':'Starting now'} · ${esc(b.range)}</span><b>${esc(b.title)}</b></div></div>`;
+  if(b.focus&&!V.session) h+=`<button class="go" data-act="blk-focus">Focus on it</button>
+    <button class="lnk" data-act="blk-later" style="display:block;margin:2px auto 6px">Not now</button>`;
+  else h+=`<div class="btns"><button class="pri" data-act="blk-later">${V.session?'Back to it':'Okay'}</button>${V.session?'<button data-act="blk-run">See the timer</button>':''}</div>`;
+  return h;
+}
 /* ── check-ups: the toad asks what you're up to, reads the answer, answers back, keeps it in the Journal ── */
 let ckEvery=init.checkEvery, ckAway=false, ckSaid='', ckT=null;
 const CK_OPTS=init.checkOpts||[0,15,30,45,60,90,120];
@@ -415,6 +437,7 @@ function render(force){
   else if(mode==='break-over') h=V.session?breakOverHTML():'';
   else if(mode==='settings') h=settingsHTML();
   else if(mode==='checkup') h=checkupHTML();
+  else if(mode==='block') h=blockHTML();
   else if(EXT[mode]) h=EXT[mode]();
   /* redraw only when it changed (keeps your scroll, your hover, anything typed) */
   const sig=mode+'|'+h.replace(/id="(r-clk|r-sub|r-ph)"[^<]*/g,'');
@@ -521,6 +544,13 @@ $('body').addEventListener('click',async e=>{
     return;
   }
   if(act==='ck-send'){ checkupSend(); return; }
+  if(act==='blk-focus'){
+    const b=BLK; if(!b) return;
+    window.pet.send('focus-ritual',{ids:b.aid?[b.aid]:[],name:b.name||''});
+    return;
+  }
+  if(act==='blk-later'){ window.pet.send('panel-close'); return; }
+  if(act==='blk-run'){ go('focus'); return; }
   if(act==='ck-close'){ clearTimeout(ckT); window.pet.send('panel-close'); return; }
   const ckb=t.closest('[data-ck]');
   if(ckb){ ckEvery=+ckb.dataset.ck; window.pet.send('set-checkup',ckEvery); render(true); return; }
@@ -591,6 +621,7 @@ window.pet.on('toad',t=>{ NAME=t.name; paintWho(); say(line('choose')); if(mode=
 window.pet.on('open',o=>{
   peeking=!!o.peeking;
   const m=o.mode||'chat';
+  if(o.reason==='block') BLK=o.block||null;
   rateVal=0; barMode=''; addDue='today'; addCls=null; calOpen=false; ckSaid=''; ckAway=!!o.away; clearTimeout(ckT);
   go(m);
   if(m==='checkup'){
@@ -604,7 +635,8 @@ window.pet.on('open',o=>{
   }
   if(o.add&&$('add-t')) setTimeout(()=>{ const i=$('add-t'); if(i) i.focus(); },60);
   if(m==='notes'&&$('jot')) setTimeout(()=>{ const i=$('jot'); if(i) i.focus(); },60);
-  if(o.reason==='remind') say(remindLine(o.remind));
+  if(o.reason==='block') say(blockLine(BLK));
+  else if(o.reason==='remind') say(remindLine(o.remind));
   else if(o.reason==='bell') say(line('bell'));
   else if(o.reason==='breakOver') say(line('breakOver'));
   else if(m==='chat') say(chatLine());

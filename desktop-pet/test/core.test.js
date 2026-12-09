@@ -132,3 +132,71 @@ test('sticky notes: the toad\'s add, edit and settle on top of the file',()=>{
   assert.deepEqual(core.buildView(db,[],NOW).notes.map(n=>n.id),['s1']);
   assert.deepEqual(core.buildView(db,[],NOW).classes.map(c=>c.id),['c1']);
 });
+
+/* ── a planned block starting (core.blockStart, main.js blockCheck) ── */
+const AT=(h,m)=>Date.UTC(2026,9,10,h+4,m);          // New York wall clock on Oct 10 (EDT, UTC-4)
+const startOf=(db,now,seen)=>core.blockStart(core.buildView(db,[],now),seen||{},now);
+
+test('block start: a task block comes up in its first three minutes, with Focus',()=>{
+  const db=sample();
+  assert.equal(startOf(db,AT(13,59)),null);               // not yet
+  const b=startOf(db,AT(14,1));
+  assert.equal(b.kind,'task');
+  assert.equal(b.title,'Lab 4');
+  assert.equal(b.aid,'a1');
+  assert.equal(b.mins,60);
+  assert.equal(b.range,'2 – 3 PM');
+  assert.equal(b.focus,true);
+  assert.equal(startOf(db,AT(14,3)),null);                // the moment has passed
+});
+
+test('block start: each block comes up once',()=>{
+  const db=sample(), seen={};
+  const b=startOf(db,AT(14,0),seen);
+  b.keys.forEach(k=>{ seen[k]=AT(14,0); });
+  assert.equal(startOf(db,AT(14,1),seen),null);
+});
+
+test('block start: a busy block comes up too, without Focus',()=>{
+  const b=startOf(sample(),AT(9,0));
+  assert.equal(b.kind,'busy');
+  assert.equal(b.title,'Gym');
+  assert.equal(b.focus,false);
+});
+
+test('block start: a task block wins over a busy one starting with it, and both are marked seen',()=>{
+  const db=sample();
+  db.planner.blocks.push({id:'b3',day:'2026-10-10',start:14*60,dur:30,kind:'busy',title:'Walk'});
+  const b=startOf(db,AT(14,0));
+  assert.equal(b.title,'Lab 4');
+  assert.equal(b.keys.length,2);
+});
+
+test('block start: done tasks, the switch off, and a view from yesterday stay quiet',()=>{
+  const done=sample(); done.assignments.find(a=>a.id==='a1').done=true; done.assignments.find(a=>a.id==='a1').doneAt=AT(13,0);
+  assert.equal(startOf(done,AT(14,0)),null);
+  const off=sample(); off.planner.prefs={remind:false};
+  assert.equal(startOf(off,AT(14,0)),null);
+  assert.equal(core.buildView(off,[],AT(14,0)).blockRemind,false);
+  const v=core.buildView(sample(),[],AT(14,0));
+  assert.equal(core.blockStart(v,{},AT(14,0)+core.DAY),null);   // the view is a day old
+});
+
+test('block start: a study block for an exam names the session after it',()=>{
+  const db=sample();
+  db.planner.blocks.push({id:'b4',day:'2026-10-10',start:16*60,dur:45,kind:'task',eid:'x1'});
+  const b=startOf(db,AT(16,0));
+  assert.equal(b.title,'Study: Midterm 1');
+  assert.equal(b.eid,'x1');
+  assert.equal(b.name,'Study for Midterm 1');
+  assert.equal(b.focus,true);
+});
+
+test('every toad has three blockTask lines that fill in cleanly',()=>{
+  const L=require('../pet-lines');
+  for(const [k,v] of Object.entries(L)){
+    if(!v||typeof v!=='object'||!v.remindTask) continue;
+    assert.ok(Array.isArray(v.blockTask)&&v.blockTask.length>=3,`${k}: blockTask`);
+    v.blockTask.forEach(s=>assert.doesNotMatch(s.replace('{task}','x').replace('{min}','1'),/\{/,`${k}: ${s}`));
+  }
+});

@@ -9,6 +9,7 @@
      ready (4)  committed (4)  notYet (3)   the focus ritual, added below
      added (3)  noted (3)  settled (2)     made on the desktop, added below
      remindTask remindLate remindTomorrow remindFocus (2 each)   reminders, added below
+     blockTask (3)   a planned task block starting, added below
    s: hr, total, done, left, overdue, running, phase, paused, cycles, mins, goal,
       next {title,inMin}|null, now {title,untilMin}|null, exam {title,days}|null, peeking.
    In the pond: a finished task is a fish released, focus minutes open the lotus,
@@ -1115,7 +1116,51 @@ const REMIND={
     remindTomorrow:['Guess what! “{task}” is due TOMORROW! Can we start?','Tomorrow’s mission: “{task}”! A tiny bit now?'],
     remindFocus:['Only {min} more minutes to the goal! We can do it! One session!','{min} minutes! That’s nothing! Let’s focus! Together!']}
 };
+/* ── a planned block starting (main.js showBlock, core.blockStart): the toad hops
+   out with Focus one tap away. Busy blocks (a class, the gym) use the ctx 'next'
+   line instead, at 0 minutes.
+   blockTask (3)  a task block you planned starts now; {task} is its shortened
+                  title, {min} the block's length in minutes                        ── */
+const BLOCK={
+  hasu:{blockTask:[
+    'Hm. You set this hour aside for “{task}”. It’s here now. Shall we sit with it?',
+    'Time for “{task}”. You planned it, I only remembered it. Focus?',
+    'The pond kept {min} minutes for “{task}”. Don’t let the koi have them.']},
+  ame:{blockTask:[
+    '“{task}.” Now. Focus?',
+    'Your block. “{task}.” {min} minutes. Go.',
+    'Rain’s starting. So is “{task}.” Timer?']},
+  sumi:{blockTask:[
+    'Mm. The page you set aside for “{task}” has turned up. Shall we write on it?',
+    'It is time for “{task}”, as you planned. A first line is all I ask.',
+    '{min} minutes for “{task}”. You wrote it into the day; let us keep your word.']},
+  tabi:{blockTask:[
+    'This is the stop you picked, friend! “{task}”. Shall we walk it together?',
+    'Dango says it’s time for “{task}”! You planned it, so you’re already halfway there.',
+    'Next stretch of road: “{task}”, {min} minutes. Pack light. Ready?']},
+  hotaru:{blockTask:[
+    '…Mm. It’s time for “{task}”. You said so, earlier. Shall I light the lantern?',
+    '…The fireflies remembered. “{task}”, now. {min} minutes of light.',
+    '…“{task}” is starting. I’ll stay up with you, if you focus.']},
+  neri:{blockTask:[
+    'There you are, dear. It’s time for “{task}”. The clay’s ready when you are.',
+    'You set this time aside for “{task}”. Let’s put it on the wheel, shall we?',
+    '{min} minutes for “{task}”, dear. A good bowl starts with sitting down.']},
+  oto:{blockTask:[
+    'Um… sorry. It’s time for “{task}”. You planned it, so… Focus?',
+    '…“{task}” is starting. I could be very quiet while you do it.',
+    'Oh, um… {min} minutes for “{task}”. I’ll hum. Very quietly. If you want.']},
+  kuri:{blockTask:[
+    'Hm. “{task}.” Your row, now.',
+    'Time for “{task}.” {min} minutes. Dig in.',
+    '“{task}.” Planned it. Tend it.']},
+  mame:{blockTask:[
+    'It’s time! It’s time! “{task}” is starting! Can we focus? Please?',
+    'Mission alert! “{task}”, right now! You planned it and I remembered!',
+    '{min} minutes of “{task}”! That’s a big mission! Let’s go!']}
+};
 Object.keys(RITUAL).forEach(k=>{ if(L[k]) Object.assign(L[k],RITUAL[k]); });
+Object.keys(BLOCK).forEach(k=>{ if(L[k]) Object.assign(L[k],BLOCK[k]); });
 Object.keys(MAKE).forEach(k=>{ if(L[k]) Object.assign(L[k],MAKE[k]); });
 Object.keys(REMIND).forEach(k=>{ if(L[k]) Object.assign(L[k],REMIND[k]); });
 if(typeof window!=='undefined') window.PET_LINES=L;
