@@ -198,7 +198,9 @@ async function fontsReady(){
   try{ await Promise.race([Promise.all([`400 58px 'Young Serif'`,`500 21px 'Outfit'`,`400 16px 'Outfit'`].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))]); }catch(e){}
 }
 async function render(d){
-  const P=window.Pond, sc=scene(P,d);
+  const P=window.Pond;
+  if(P.whenArt) await P.whenArt();       // the real fish, not their placeholders
+  const sc=scene(P,d);
   const url=URL.createObjectURL(new Blob([sc.svg],{type:'image/svg+xml'}));
   try{
     const [img]=await Promise.all([loadImage(url),fontsReady()]);
