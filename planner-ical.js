@@ -306,9 +306,10 @@
   /* ── the whole thing ────────────────────────────────────────────────── */
   /* parse(text, {from:'YYYY-MM-DD', to:'YYYY-MM-DD', tz}) — `to` inclusive,
      `tz` is the zone for floating times (the app's zone). Returns
-     {name, events:[{uid,title,loc,start,end,allDay,d0,d1,free}]}: timed
+     {name, events:[{uid,title,loc,start,end,allDay,d0,d1,free,rep}]}: timed
      events carry start/end instants (ms); all-day ones d0..d1 as dates,
-     d1 exclusive, the way the format writes them. */
+     d1 exclusive, the way the format writes them. `rep` marks one occurrence
+     of a repeating event; `uid` is '' when the feed gave the event none. */
   function parse(text, opt) {
     opt = opt || {};
     var R = readEvents(text);
@@ -322,11 +323,12 @@
     var out = [];
     var groups = {};
     R.events.forEach(function (e) {
-      var uid = e.props.UID ? e.props.UID.value.trim() : 'x-' + Math.random().toString(36).slice(2);
+      /* an event without a UID gets a group of its own, and no uid in the output */
+      var uid = e.props.UID ? e.props.UID.value.trim() : '\u0000' + Math.random().toString(36).slice(2);
       (groups[uid] = groups[uid] || []).push(e);
     });
-    Object.keys(groups).forEach(function (uid) {
-      var list = groups[uid];
+    Object.keys(groups).forEach(function (gk) {
+      var list = groups[gk], uid = gk.charAt(0) === '\u0000' ? '' : gk;
       var masters = list.filter(function (e) { return !e.props['RECURRENCE-ID']; });
       var overrides = list.filter(function (e) { return !!e.props['RECURRENCE-ID']; });
       var overKeys = {};
@@ -335,7 +337,7 @@
         if (!rid) return;
         var ods = o.props.DTSTART && parseDT(o.props.DTSTART.value, o.props.DTSTART.params);
         overKeys[rid.date ? 'd' + dnOf(rid.y, rid.mo, rid.d) : 't' + dtEpoch(rid, (ods && ods.tz) || tz)] = 1;
-        emitSingle(o, uid);
+        emitSingle(o, uid, true);
       });
       masters.forEach(function (m) { emitMaster(m, uid, overKeys); });
     });
@@ -355,8 +357,9 @@
       };
     }
     /* one occurrence starting on civil date `dn` (or at the event's own start) */
-    function push(b, uid, dn) {
+    function push(b, uid, dn, rep) {
       var o = { uid: uid, title: b.title || '(busy)', loc: b.loc, free: b.free };
+      if (rep) o.rep = true;
       if (b.ds.date) {
         var s0 = dnOf(b.ds.y, b.ds.mo, b.ds.d);
         var span = b.de && b.de.date ? dnOf(b.de.y, b.de.mo, b.de.d) - s0
@@ -381,7 +384,7 @@
       }
       out.push(o);
     }
-    function emitSingle(e, uid) { var b = base(e); if (b) push(b, uid, null); }
+    function emitSingle(e, uid, rep) { var b = base(e); if (b) push(b, uid, null, rep); }
     function emitMaster(e, uid, overKeys) {
       var b = base(e);
       if (!b) return;
@@ -431,7 +434,7 @@
         }
         if (ex[key] || overKeys[key]) return;
         if (!b.ds.date && ex['d' + dn]) return;
-        push(b, uid, dn);
+        push(b, uid, dn, true);
       });
     }
 
@@ -442,7 +445,113 @@
     return { name: R.cal.name, tz: R.cal.tz, events: out };
   }
 
+  /* ── from a calendar event to a task ────────────────────────────────
+     Course calendars (Brightspace, Canvas, Gradescope, a class's Google
+     Calendar) put deadlines in as events: "HW 5 due", "Quiz 3 - Due",
+     "Lab report [CHM 11500]". These helpers decide whether an event reads
+     like work to hand in, and what the task made from it would be: a clean
+     title, the day it's due, the class it belongs to, and a key that stays
+     the same every time the feed is read again, so one event never becomes
+     two tasks. */
+  var DUE_WORDS = /\b(due|deadline|submit|submission|turn(?:ed)?[- ]?in|hand[- ]?in)\b/i;
+  var WORK_WORDS = new RegExp('\\b(' + [
+    'hw\\s?\\d*', 'homework', 'assignments?', 'problem ?sets?', 'psets?', 'ps\\s?\\d+', 'worksheets?',
+    'essays?', 'papers?', 'reports?', 'pre-?labs?', 'projects?', 'proposals?', 'drafts?', 'quiz(?:zes)?',
+    'responses?', 'reflections?', 'discussion posts?', 'write-?ups?', 'memos?', 'milestones?',
+    'deliverables?', 'exercises?', 'portfolios?', 'readings?', 'checkpoints?'
+  ].join('|') + ')\\b', 'i');
+  /* things on a course calendar that are not work to hand in */
+  var NOT_WORK = /\b(lectures?|recitations?|office hours?|seminars?|sections?|meetings?|review sessions?|tutoring|exams?|midterms?|finals? exam|class(?:es)?|availab\w*|opens?|starts?|begins?|released?|posted)\b/i;
+
+  /* true when an event title reads like a deadline */
+  function dueLike(title) {
+    var t = String(title || '');
+    if (!t.trim()) return false;
+    if (DUE_WORDS.test(t)) return !/\bavailab\w*\b/i.test(t) || /\bdue\b/i.test(t);
+    return WORK_WORDS.test(t) && !NOT_WORK.test(t);
+  }
+
+  /* "CS 180", "cs18000", "MA-16100" → [{s:'CS', n:'18000'}] (3- and 5-digit
+     numbers name the same course: 180 is 18000) */
+  var CODE_RE = /\b([A-Za-z]{2,5})\s*-?\s*(\d{3,5})(?!\d)/g;
+  function codesIn(text) {
+    var out = [], m;
+    CODE_RE.lastIndex = 0;
+    while ((m = CODE_RE.exec(String(text || '')))) {
+      var n = m[2];
+      if (n.length < 5) n = (n + '00000').slice(0, 5);
+      out.push({ s: m[1].toUpperCase(), n: n });
+    }
+    return out;
+  }
+  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+  /* the class a piece of text names: by course code first, then by the
+     class's full name. classes: [{id, name}]. Returns an id or null. */
+  function classIn(text, classes) {
+    if (!text || !classes || !classes.length) return null;
+    var codes = codesIn(text);
+    if (codes.length) {
+      for (var i = 0; i < classes.length; i++) {
+        var cc = codesIn(classes[i].name);
+        for (var j = 0; j < cc.length; j++)
+          for (var k = 0; k < codes.length; k++)
+            if (cc[j].s === codes[k].s && cc[j].n === codes[k].n) return classes[i].id;
+      }
+    }
+    var hay = ' ' + norm(text) + ' ', best = null, bestLen = 0;
+    classes.forEach(function (c) {
+      var n = norm(c.name);
+      if (n.length < 4 && !/\d/.test(n)) return;            // "Art" would match too much
+      if (hay.indexOf(' ' + n + ' ') >= 0 && n.length > bestLen) { best = c.id; bestLen = n.length; }
+    });
+    return best;
+  }
+
+  /* "HW 5 due" → "HW 5", "Quiz 3 - Due" → "Quiz 3", "Due: Essay 2" → "Essay 2",
+     "Lab 4 [CHM 11500]" → "Lab 4" */
+  function taskTitle(title) {
+    var t = String(title || '').replace(/\s+/g, ' ').trim(), orig = t;
+    t = t.replace(/^(?:due|deadline)\s*[:\-–—]\s*/i, '');
+    var cut = t.replace(/\s*[-–—:,(\[|]*\s*(?:is\s+|are\s+)?(?:due|deadline)\b.*$/i, '');
+    if (cut.trim()) t = cut;
+    t = t.replace(/\s*[\[(][^\])]*\b[A-Za-z]{2,5}\s*-?\s*\d{3,5}[^\])]*[\])]\s*$/, '');   // a trailing [CS 18000-001]
+    t = t.replace(/[\s\-–—:,|]+$/, '').trim();
+    return t || orig;
+  }
+
+  /* the event → {key, alt, title, due, time, classId, likely}.
+     ev: {uid, rep, title, loc, allDay, start, end, d0, d1} (parse()'s shape).
+     opt: {tz, classes:[{id,name}], calName}.
+       due    the day it's due on the app's clock. A deadline at exactly
+              midnight belongs to the day before (that's when the work is
+              done); an all-day event spanning days is due on its last day.
+       time   minutes after midnight for a timed deadline, else null
+       key    the same on every re-read: the UID (plus the date for one
+              occurrence of a repeating event)
+       alt    title + date, for feeds without UIDs and for tasks linked
+              before UIDs were kept */
+  function eventTask(ev, opt) {
+    opt = opt || {};
+    var tz = normZone(opt.tz) || 'UTC', due, time = null;
+    if (ev.allDay) {
+      var a = dnFromKey(ev.d0), b = dnFromKey(ev.d1);
+      due = keyOf(b != null && a != null && b - 1 > a ? b - 1 : a);
+    } else {
+      var w = wallOf(ev.start, tz), dn = dnOf(w.y, w.mo, w.d);
+      if (w.h === 0 && w.mi === 0) dn -= 1;
+      else time = w.h * 60 + w.mi;
+      due = keyOf(dn);
+    }
+    var title = taskTitle(ev.title);
+    var classId = classIn(ev.title, opt.classes) || classIn(ev.loc, opt.classes) || classIn(opt.calName, opt.classes);
+    var alt = 't:' + norm(title) + '@' + due;
+    var key = ev.uid ? (ev.rep ? ev.uid + '@' + due : ev.uid) : alt;
+    return { key: key, alt: alt, title: title, due: due, time: time, classId: classId, likely: dueLike(ev.title) };
+  }
+
   return {
+    dueLike: dueLike, taskTitle: taskTitle, classIn: classIn, eventTask: eventTask,
     parse: parse, parseDT: parseDT, parseRule: parseRule, expandDates: expandDates,
     zonedToEpoch: zonedToEpoch, wallOf: wallOf, normZone: normZone, unfold: unfold,
     dnOf: dnOf, keyOf: keyOf, dnFromKey: dnFromKey, wdOf: wdOf

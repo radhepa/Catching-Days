@@ -44,6 +44,13 @@
 .pl-ad-due{background:#fff;border:1px solid color-mix(in srgb,var(--c) 40%,#fff);border-left:3px solid var(--c)}
 .pl-ad-exam{background:color-mix(in srgb,var(--c) 22%,#fff);font-weight:600}
 .pl-ad.free{opacity:.7}
+/* a calendar event in the all-day row: tap for details, or to make it a task */
+button.pl-ad-event{width:100%;text-align:left;border:none;border-left:3px solid var(--c);cursor:pointer}
+button.pl-ad-event:hover{background:color-mix(in srgb,var(--c) 24%,#fff)}
+button.pl-ad-event:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.pl-ad.sel{box-shadow:0 0 0 2px var(--c)}
+.pl-ad .pl-plus{font-weight:700;color:var(--c);margin-right:4px}
+.pl-ad .pl-ck{margin-right:4px}
 .pl-ad.more{background:none;border:none;color:var(--focus);padding:1px 7px;text-align:left;font-weight:600;cursor:pointer}
 .pl-ad.more:hover{text-decoration:underline;background:none}
 .pl-tl.multi .pl-ad{font-size:11px;padding:2px 6px}
@@ -244,6 +251,17 @@ body.pl-dragging,body.pl-dragging *{cursor:grabbing!important;user-select:none!i
 .pl-pop-rep{display:flex;align-items:center;gap:7px;font:400 12.5px/1 'Outfit',sans-serif;color:var(--dim);cursor:pointer}
 .pl-pop-rep input{width:16px;height:16px}
 .pl-pop-new .pbtn{align-self:flex-start;padding:8px 14px;font-size:13px}
+/* a calendar event → task */
+.pl-pop-task{display:flex;flex-direction:column;gap:7px;padding:10px 11px;border-radius:12px;background:color-mix(in srgb,var(--focus) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--focus) 22%,var(--line))}
+.pl-pop-task b{color:var(--tx);font-weight:600}
+.pl-pop-task.on{flex-direction:row;align-items:center;gap:8px;font:400 13px/1.4 'Outfit',sans-serif;color:var(--focus)}
+.pl-pop-task.on span{flex:1;min-width:0}
+.pl-pop-task.quiet{padding:0;background:none;border:none}
+.pl-pop-task.quiet .pl-link{text-align:left;line-height:1.4}
+.pl-pop-cls{display:flex;align-items:center;gap:8px;font:400 12.5px/1 'Outfit',sans-serif;color:var(--dim)}
+.pl-pop-cls>span{min-width:44px}
+.pl-pop-cls select{flex:1;min-width:0;padding:6px 8px;border-radius:8px;font:400 13px/1.2 'Outfit',sans-serif}
+.pl-pop-task .pl-pop-b{margin-top:0}
 .pl-pop.sheet{left:8px!important;right:8px;top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom));width:auto;max-width:none;border-radius:22px;padding:18px}
 
 /* ── dialogs ── */

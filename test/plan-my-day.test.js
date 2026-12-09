@@ -4,39 +4,10 @@
 // date helpers and do-score.  node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const A = require('./helpers/app-code.js');
 
 const NOW = Date.UTC(2026, 9, 14, 12);            // Wed Oct 14 2026, 8 AM in New York
 const TODAY = '2026-10-14';
-const DEFAULT_W = Function('return ' + A.declaration('blank').match(/urgency:(\{[^}]*\})/)[1])();
-
-const noop = () => {};
-const ctx = A.load([...A.DATE_HELPERS, 'fix', 'DUE_HALF_LIFE_DAYS', 'duePressure', 'workloadPressure',
-  'IMP_URGENCY', 'importancePressure', 'procrastinationPressure', 'doScore', 'CONF_URGENCY', 'fixExam', 'examScore',
-  'MONTH_NAMES', 'ord', 'findHabit', 'findHabitJourney', 'journeyEndDate', 'journeyAssignmentIsActive', 'picksFor'], {
-  blank: { settings: { urgency: DEFAULT_W } },
-  document: { addEventListener: noop, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
-  localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
-  save: noop, toast: noop, cur: 'daily', addEventListener: noop, setInterval: noop, setTimeout: noop,
-});
-A.setNow(ctx, NOW);
-Object.assign(ctx, {
-  asg: id => ctx.db.assignments.find(a => a.id === id) || null,
-  cls: id => (ctx.db.classes || []).find(c => c.id === id) || null,
-  clsArchived: id => !!((ctx.db.classes || []).find(c => c.id === id) || {}).archived,
-  inArchivedCls: a => ctx.clsArchived(a.classId),
-  clsCol: () => '#2f7a74', clsShort: id => id, clsName: id => id,
-});
-A.runFile(ctx, 'planner-ical.js');
-A.runFile(ctx, 'planner.js');
-const Planner = ctx.Planner, addDays = ctx.get('addDays');
-
-function plan({ assignments = [], exams = [], blocks = [], prefs = {}, ev = [] } = {}) {
-  ctx.db = { savedAt: Math.random(), settings: { tz: 'America/New_York' }, classes: [], assignments, exams, journeys: [],
-    planner: { blocks, routines: [], feeds: [{ id: 'f1', name: 'Classes', on: true }], prefs: { dayStart: 9 * 60, dayEnd: 17 * 60, ...prefs },
-      cal: { at: 0, from: '', to: '', ev } } };
-  return ctx.db;
-}
+const { ctx, Planner, plan, addDays } = require('./helpers/planner-ctx.js').plannerCtx(NOW);
 let n = 0;
 const task = extra => Object.assign({ id: 't' + (++n), title: 'Task', classId: null, done: false, created: NOW - 86400000 }, extra);
 const at = (h, m = 0) => h * 60 + m;
