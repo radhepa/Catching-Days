@@ -3651,6 +3651,7 @@ function toggleAsg(id,on,sessionId,cycle,origin){
   if(on&&a.done) return;
   const finishSnapshot=on&&window.TaskFinish?TaskFinish.capture(a,origin):null;
   if(!on&&window.TaskFinish) TaskFinish.cancel(id);
+  if(!on) pondKeepRoll(a);
   if(a.habitId){ on?completeHabitAsg(id,sessionId,cycle):uncompleteHabitAsg(id); if(on) pondReleased(a,finishSnapshot); return; }
   a.done=on;
   a.doneAt=on?Date.now():null;
@@ -4055,6 +4056,7 @@ function completeHabitAsg(id,sessionId,cycle){
 }
 function uncompleteHabitAsg(id){
   const a=asg(id); if(!a) return;
+  pondKeepRoll(a);
   const h=findHabit(a.habitId);
   if(h){
     h.history=h.history.filter(e=>!(e.date===a.due&&e.outcome===a.habitOutcome));
@@ -6229,8 +6231,11 @@ function pondAdopt(){
    stamped the first time the pond is worked out after it arrives
    (pondState); a new one is a new row here plus its stamp there. */
 const POND_EDITIONS=[[385,'catalog385At'],[380,'catalog380At'],[376,'catalog376At'],[375,'catalog375At'],[275,'catalog275At']];
-const pondRoll=a=>PondArt.rollSpecies(a.id,db.pond.adopt[a.classId]||null,
-  (POND_EDITIONS.find(([,k])=>a.doneAt>(db.pond[k]||Infinity))||[250])[0]);
+const pondEdition=at=>(POND_EDITIONS.find(([,k])=>at>(db.pond[k]||Infinity))||[250])[0];
+/* pondEd: the catalog a task first rolled from, kept when it's unticked, so
+   ticking it again (a new doneAt, maybe after an expansion) can't reroll it */
+const pondRoll=a=>PondArt.rollSpecies(a.id,db.pond.adopt[a.classId]||null,a.pondEd||pondEdition(a.doneAt));
+function pondKeepRoll(a){ if(a&&a.done&&a.doneAt&&!a.pondEd) a.pondEd=pondEdition(a.doneAt); }
 
 /* The whole collection, worked out fresh — cached until the next save. */
 let _pondCache=null, _pondKey='';
