@@ -1525,7 +1525,9 @@ function remindTick(){
   try{ localStorage.setItem(LS_NOTE,JSON.stringify(seen)); }catch(e){}
   const i=due.find(x=>x.kind==='task')||due[0];
   nudge(i);
-  if(document.hidden&&window.Notification&&Notification.permission==='granted'){
+  /* the desktop toad, when it's running, brings the block up on the desktop itself (desktop-pet-link.js) */
+  const toad=window.DesktopPet&&window.DesktopPet.nudgesBlocks();
+  if(document.hidden&&!toad&&window.Notification&&Notification.permission==='granted'){
     try{ const n=new Notification(i.kind==='task'?'Time for: '+i.title:i.title,{body:`${range(i.s,i.e)} · ${durLong(i.e-i.s)}`,tag:'cd-plan'}); n.onclick=()=>{ window.focus(); if(i.kind==='task') focusOn(i); n.close(); }; }catch(e){}
   }
 }

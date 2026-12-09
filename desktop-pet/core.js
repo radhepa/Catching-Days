@@ -247,7 +247,7 @@ function dayModel(db,day,now,overlay){
     if(b.kind==='busy'){ items.push({kind:'busy',s:b.start,e:b.start+b.dur,title:b.title||'Busy',color:BUSY_C}); return; }
     if(b.eid){ const x=(db.exams||[]).find(e=>e.id===b.eid); if(!x) return;
       items.push({kind:'task',s:b.start,e:b.start+b.dur,title:'Study: '+x.title,color:x.classId&&C.classes.get(x.classId)?C.classes.get(x.classId).color:'#715c95',
-        sub:x.classId?clsShort(C,x.classId):'',done:!!x.done}); return; }
+        sub:x.classId?clsShort(C,x.classId):'',done:!!x.done,eid:x.id,study:x.title||''}); return; }
     let a=null;
     if(b.aid){ const t=asg(b.aid); if(t&&(!t.habitId||t.due===b.day)) a=t; }
     if(!a&&b.hid) a=occurrence(b.hid,b.day);
@@ -339,6 +339,7 @@ function buildView(db,ops,now){
     mins:Math.round(netFocusOn(db,today,tz)/MIN),
     settings:{focus:+st.focus||25, brk:+st.brk||5, goal:+st.goal||0, sound:st.sound!==false},
     pending:pend.length, upto:uptoOf(db),
+    blockRemind:blockRemindOn(db),
     hasData:Array.isArray(db.assignments)
   };
 }
@@ -382,5 +383,29 @@ function reminder(v,recent,now){
     ||out.slice().sort((a,b)=>recent[a.key]-recent[b.key])[0]||null;
 }
 
-module.exports={MIN,DAY,dayKey,wall,addDays,weekdayOf,daysBetween,hm,range,dueLabel,doScore,epochOf,
+/* ═══════════════ a planned block starting: the app's own reminder, on the desktop ═══════════════
+   The app's Calendar reminds you when a block you planned starts (planner.js
+   remindTick: a task or busy block, not done, that started in the last three
+   minutes). The toad looks for the same moment, so it can hop out and offer
+   Focus even while the app is closed. A task block wins over a busy one, as in
+   the app. seen: key → when it was brought up; each block comes up once.
+   Off when the Calendar's "Remind me when a planned block starts" is off. */
+const BLOCK_WINDOW=3;
+function blockRemindOn(db){ const p=db&&db.planner&&db.planner.prefs; return !(p&&p.remind===false); }
+function blockStart(v,seen,now){
+  if(!v||!v.day||!Array.isArray(v.day.items)||v.blockRemind===false) return null;
+  now=now||Date.now(); seen=seen||{};
+  if(dayKey(now,v.tz)!==v.today) return null;          // the view is from before midnight: wait for the next one
+  const w=wall(now,v.tz), nm=w.h*60+w.mi;
+  const keyOf=i=>'block|'+v.today+'|'+i.s+'|'+i.kind+'|'+i.title;
+  const due=v.day.items.filter(i=>(i.kind==='task'||i.kind==='busy')&&!i.done&&i.s<=nm&&i.s>nm-BLOCK_WINDOW&&!seen[keyOf(i)]);
+  const i=due.find(x=>x.kind==='task')||due[0];
+  if(!i) return null;
+  return {key:keyOf(i), keys:due.map(keyOf), kind:i.kind, title:i.title, range:i.range||range(i.s,i.e), mins:i.e-i.s,
+    color:i.color, sub:i.sub||'', aid:i.aid||null, eid:i.eid||null,
+    name:i.eid?'Study for '+(i.study||i.title.replace(/^Study: /,'')):'',
+    focus:i.kind==='task'&&!!(i.aid||i.eid)};
+}
+
+module.exports={blockStart,blockRemindOn,MIN,DAY,dayKey,wall,addDays,weekdayOf,daysBetween,hm,range,dueLabel,doScore,epochOf,
   pendingOps,taskOverlay,addOverlay,notesView,NOTE_COLORS,stepSession,sessionView,copySession,elapsed,summarize,dayModel,buildView,lineState,uptoOf,reminder};
