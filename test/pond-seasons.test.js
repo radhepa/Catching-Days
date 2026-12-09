@@ -113,3 +113,13 @@ test('the reed bed keeps every leaf and perch in every season, and only changes 
   const lib = load(false);
   assert.equal(lib.ctx.window.reedBedBuild().parts.map(q => q.p.svg).join(''), summer.parts.map(q => q.p.svg).join(''));
 });
+
+test('the water colours in pond-seasons.css match the ones the pond picture uses', () => {
+  const css = fs.readFileSync(path.join(root, 'pond-seasons.css'), 'utf8');
+  for (const [season, cols] of Object.entries(S.WATER)) {
+    const rule = new RegExp(`html\\[data-season=${season}\\]\\{([^}]*)\\}`).exec(css);
+    assert.ok(rule, season);
+    cols.forEach((c, i) => assert.match(rule[1], new RegExp(`--pw${i + 1}:${c}`), `${season} --pw${i + 1}`));
+  }
+  assert.doesNotMatch(css, /data-season=summer\]\{/);
+});

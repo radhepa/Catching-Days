@@ -50,7 +50,10 @@ const LABEL={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'};
 /* what drifts across the water, for the Settings toggle */
 const DRIFT={spring:['Drifting blossoms','cherry blossoms floating past'],summer:['Drifting petals','blossoms floating past'],
   autumn:['Drifting leaves','maple leaves floating past'],winter:['Falling snow','snow drifting down onto the water']};
-const API={SEASONS,hemisphere,seasonOf,iceDepth,resolve,LABEL,DRIFT};
+/* each season's water, centre to edge; pond-seasons.css carries the same
+   colours as --pw1..3 (a test keeps the two in step) and summer is unset */
+const WATER={winter:['#4b7f89','#2d5966','#1a3a46'],spring:['#2f8b76','#1c6557','#103f3d'],autumn:['#4a8068','#2d5d4f','#1a3d37']};
+const API={SEASONS,hemisphere,seasonOf,iceDepth,resolve,LABEL,DRIFT,WATER};
 if(typeof module!=='undefined'&&module.exports) module.exports=API;
 if(root) root.PondSeasons=API;
 
@@ -284,5 +287,55 @@ function season(W,H,o){
   else if(s==='autumn'){ k.push(restingLeaves(W,H,o.leaves??3)); if(vis) k.push(geese(W,H)); }
   return k.join('');
 }
-Object.assign(P,{pad,petals,season,seasons:API});
+/* ── the season in a still picture (pond-share.js) ──
+   The same art, as SVG with nothing moving, for a picture of the pond:
+   the water's colours, the pads' colour and what lies on them, what
+   drifts on the water, what lies under the pads (the ice, resting
+   leaves), and one visitor (with the spot it takes,
+   so the fish can keep clear of it). null with no season. Uses the seeded
+   rnd, so reseed first for the same picture every time. */
+function seasonStill(W,H,o){
+  o=o||{};
+  const s=PF.season; if(!s) return null;
+  const motion=PF.motion; PF.motion=false;
+  try{
+    const out={season:s,water:WATER[s]||null,padCol:col=>(PAD[s]&&PAD[s][col])||col,padTop:()=>'',drift:'',under:'',visitor:null,
+      defs:`<radialGradient id="sn-snowg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#f7fbfc"/><stop offset=".66" stop-color="#e2eef1"/><stop offset="1" stop-color="#c4d9df"/></radialGradient>
+        <radialGradient id="sn-rust"><stop offset="0" stop-color="#b8692e" stop-opacity=".8"/><stop offset=".55" stop-color="#b8692e" stop-opacity=".33"/><stop offset="1" stop-color="#b8692e" stop-opacity="0"/></radialGradient>
+        <filter id="sn-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>`};
+    const place=(svg,x,y,deg,sc,w,ht)=>`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(deg)}) scale(${sc}) translate(${f1(-w/2)} ${f1(-ht/2)})">${svg}</g>`;
+    const spread=(n,fn)=>Array.from({length:n},(_,i)=>fn(i,60+rnd()*(W-120),60+rnd()*(H-260))).join('');
+    if(s==='winter'){
+      /* pads: a lumpy heap of snow, clipped to the leaf (the caller's path d) */
+      out.padTop=(r,d,id)=>{ const a=rnd()*6.28, o=r*.1;
+        return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${P.loop(Math.cos(a)*o,Math.sin(a)*o,r*.66,r*.6,9,.22)}" fill="url(#sn-snowg)" stroke="#a9c4cb" stroke-opacity=".5" stroke-width=".8"/></g>`; };
+      out.drift=spread(48,(i,x,y)=>`<circle cx="${f1(x)}" cy="${f1(rnd()*(H-120))}" r="${f1(1.2+rnd()*2.6)}" fill="#ffffff" opacity="${f1(.45+rnd()*.45)}"/>`);
+      out.under=iceRim(W,H,PF.ice);
+      /* the chickadee, side on, perched on a snowy pad (o.perch: its centre) */
+      const [x,y]=o.perch||[W*.84,H*.22], sc=1.9;
+      const prints=[0,1].map(i=>PRINT(x-38+i*12,y-1.6,false)+PRINT(x-37+i*12,y+1.6,false)).join('');
+      out.visitor={x,y:y-18,r:44,svg:`<g stroke="#7fa4ad" stroke-width="1" stroke-linecap="round" fill="none" opacity=".8">${prints}</g>`+
+        `<g filter="url(#psh-bloom)">${place(CHICKADEE,x,y-11.5*sc+2,0,sc,30,25)}</g>`};
+    } else if(s==='spring'){
+      out.drift=spread(9,(i,x,y)=>place(BLOSSOM(i),x,y,rnd()*72,1.5,12,12));
+      const parts=[place(MALLARD,0,0,0,1,40,22)];
+      for(let i=0;i<5;i++) parts.push(place(DUCKLING,-46-i*15+9,Math.sin(i*1.7)*3.4,0,1,18,11));
+      const vee=(x,len,spread,op)=>`<path d="M${x} 0 Q${x-len*.45} ${-spread*.3} ${x-len} ${-spread} M${x} 0 Q${x-len*.45} ${spread*.3} ${x-len} ${spread}" stroke="#d8efe9" stroke-opacity="${op}" stroke-width="1.1" stroke-linecap="round" fill="none"/>`;
+      const x=W*.58, y=H*.34;
+      out.visitor={x:x-60,y,r:90,svg:`<g transform="translate(${f1(x)} ${f1(y)}) rotate(-8) scale(2)">${vee(16,86,22,.3)}${vee(10,46,10,.18)}${[0,1,2,3,4].map(i=>vee(-38-i*15,16,5,.2)).join('')}<g filter="url(#psh-shadow)">${parts.join('')}</g></g>`};
+    } else if(s==='summer'){
+      const x=W*.68, y=H*.26;
+      out.visitor={x,y,r:40,svg:`<g filter="url(#psh-pad)">${place(DRAGONFLY,x,y,-28,2.2,34,30)}</g>`};
+    } else if(s==='autumn'){
+      out.padTop=(r,d,id)=>{ const a=rnd()*6.28;
+        return `<clipPath id="${id}"><path d="${d}"/></clipPath><circle clip-path="url(#${id})" cx="${f1(Math.cos(a)*r*.84)}" cy="${f1(Math.sin(a)*r*.84)}" r="${f1(r*.55)}" fill="url(#sn-rust)"/>`; };
+      out.drift=spread(8,(i,x,y)=>place(leaf(i,15),x,y,rnd()*360,1.5,15,15));
+      out.under=spread(3,(i,x,y)=>place(leaf(i+1,17),x,y,rnd()*360,1.6,17,17));
+      const v=[[0,0]]; for(let i=1;i<=3;i++) v.push([-16*i,-12*i],[-16*i,12*i]);
+      out.visitor={x:W*.5,y:H*.3,r:0,svg:`<g transform="translate(${f1(W*.5)} ${f1(H*.3)}) rotate(-14) scale(3)" filter="url(#sn-blur)" fill="#04202a" fill-opacity=".5">${v.map(([x,y])=>`<g transform="translate(${x} ${y})">${GOOSE}</g>`).join('')}</g>`};
+    }
+    return out;
+  }finally{ PF.motion=motion; }
+}
+Object.assign(P,{pad,petals,season,seasonStill,seasons:API});
 })(typeof window!=='undefined'?window:null);
