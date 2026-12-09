@@ -20,6 +20,9 @@
      · repeating time you block off (gym, work), and "same time every day"
        for a habit
      · a reminder when a planned block starts, with Focus one tap away
+     · a deadline on a course calendar ("HW 5 due") becomes a task in one
+       tap, with its due date and class; it stays one task however often
+       the calendar is read again, and follows the deadline if it moves
      · Google Calendar (or any .ics feed) through its secret iCal address,
        read by the local server (server.py / server.js · /cal-feed) and
        kept in db so the phone copy sees it after a sync
@@ -32,7 +35,11 @@
      routines [{id, kind:'busy'|'habit', title?, hid?, start, dur,
                 days:[0-6], from, skip:[day]}]
      feeds    [{id, name, url, color, on}]   url is the secret address
-     cal      {at, from, to, ev:[{f, t, l, s, e} | {f, t, l, ad:1, d0, d1}]}
+     cal      {at, from, to, ev:[{f, t, l, u, rp, s, e} | {f, t, l, u, rp, ad:1, d0, d1}]}
+              u = the event's UID, rp:1 = one occurrence of a repeating event
+   A task made from a calendar event carries a.cal = {k, alt, due}: the
+   event's lasting key, a title@date key for feeds without UIDs, and the
+   due date the calendar gave it (so a moved deadline can follow).
      prefs    {dayStart, dayEnd, gap, maxWork, maxBlock, remind, weekStart}
 
    Self-contained like projects.js: it only CALLS the app's helpers and
@@ -281,6 +288,8 @@ async function refreshFeeds(force,extraDay){
       r.events.forEach(e=>{
         const o={f:f.id,t:e.title.slice(0,140)};
         if(e.loc) o.l=e.loc.slice(0,80);
+        if(e.uid) o.u=e.uid.slice(0,200);
+        if(e.rep) o.rp=1;
         if(e.free) o.fr=1;
         if(e.allDay){ o.ad=1; o.d0=e.d0; o.d1=e.d1; } else { o.s=e.start; o.e=e.end; }
         ev.push(o);
@@ -299,9 +308,77 @@ async function refreshFeeds(force,extraDay){
   const cur=JSON.stringify(P().cal.ev);
   if(anyOk&&(JSON.stringify(next)!==cur||P().cal.from!==rng.from||P().cal.to!==rng.to)){
     P().cal={at:Date.now(), from:rng.from, to:rng.to, ev:next};
+    followDeadlines();
     save();
   }
   rerender(); paintStatus();
+}
+
+/* ═══════════════ calendar deadlines → tasks ═══════════════ */
+/* what the task made from a cached event would be (see PlannerICal.eventTask) */
+function evTask(ev){
+  const f=feedById(ev.f);
+  return IC.eventTask({uid:ev.u||'', rep:!!ev.rp, title:ev.t, loc:ev.l||'', allDay:!!ev.ad, start:ev.s, end:ev.e, d0:ev.d0, d1:ev.d1},
+    {tz:TZ(), classes:activeClasses(), calName:f?f.name:''});
+}
+/* the task already made from this event, if there is one (done or not).
+   The title@date key only counts for a task that was linked by it (a feed
+   without UIDs, or a copy of the calendar read before UIDs were kept), so
+   two classes' "Homework 5" due the same day stay two tasks. */
+function linkedTask(info){
+  return db.assignments.find(a=>a.cal&&(a.cal.k===info.key||(a.cal.k===a.cal.alt&&a.cal.alt===info.alt)))||null;
+}
+/* an open task you typed or imported yourself that is plainly the same thing */
+function sameTask(info){
+  const n=info.title.toLowerCase().trim();
+  return db.assignments.find(a=>!a.done&&!a.cal&&!a.habitId&&a.title.toLowerCase().trim()===n&&(!a.due||a.due===info.due)
+    &&(!info.classId||!a.classId||a.classId===info.classId))||null;
+}
+function linkTask(a,info){ a.cal={k:info.key, alt:info.alt, due:info.due}; }
+/* one tap: the event becomes a task (or is tied to the one you already have) */
+function taskFromEvent(ev,classId){
+  const info=evTask(ev);
+  if(classId!==undefined) info.classId=classId||null;
+  let a=linkedTask(info);
+  if(a) return {a, made:false};
+  a=sameTask(info);
+  if(a){
+    linkTask(a,info);
+    if(!a.due) a.due=info.due;
+    if(!a.classId&&info.classId) a.classId=info.classId;
+    save(); return {a, made:false, joined:true};
+  }
+  a=newAsg({title:info.title.slice(0,140), classId:info.classId, due:info.due});
+  const f=feedById(ev.f);
+  a.notes=`From ${f?f.name:'your calendar'}${info.time!=null?`, due ${hm(info.time)}`:''}.`;
+  linkTask(a,info);
+  db.assignments.push(a);
+  save();
+  return {a, made:true};
+}
+/* after a re-read: a deadline the course moved takes its task along, unless
+   you'd already changed that task's date yourself or finished it */
+function followDeadlines(){
+  const byKey=new Map();
+  db.assignments.forEach(a=>{ if(a.cal&&a.cal.k) byKey.set(a.cal.k,a); });
+  if(!byKey.size) return 0;
+  let n=0;
+  P().cal.ev.forEach(ev=>{
+    if(!ev.u) return;
+    let a=byKey.get(ev.u);
+    const info=a||ev.rp?null:evTask(ev);
+    if(!a&&!ev.rp){                               // linked by title@date before the UID was known: take the UID now
+      a=byKey.get(info.alt);
+      if(a&&a.cal.k===a.cal.alt){ byKey.delete(info.alt); a.cal.k=info.key; byKey.set(info.key,a); }
+      return;
+    }
+    if(!a||a.done||ev.rp) return;                 // only a lasting key can say "same event, new date"
+    const now=evTask(ev);
+    if(now.due===a.cal.due) return;
+    if(a.due===a.cal.due) { a.due=now.due; n++; }
+    a.cal.due=now.due; a.cal.alt=now.alt;
+  });
+  return n;
 }
 
 /* ═══════════════ what's on a day ═══════════════ */
@@ -334,9 +411,17 @@ function routineOn(r,day){
 function dayModel(day){
   const t=today(), nm=nowMin(), out=[], all=[];
   const ev=eventsOn(day);
-  ev.timed.forEach((x,i)=>out.push({k:'e:'+day+':'+i, kind:'event', s:x.s, e:x.e, title:x.ev.t||'(busy)',
-    sub:x.ev.l||'', color:(feedById(x.ev.f)||{}).color||'#4f86b3', free:!!x.ev.fr, feed:x.ev.f, ev:x.ev}));
-  ev.all.forEach(e=>all.push({kind:'event', title:e.t, color:(feedById(e.f)||{}).color||'#4f86b3', free:!!e.fr}));
+  ev.timed.forEach((x,i)=>{
+    const lt=linkedTask(evTask(x.ev));
+    out.push({k:'e:'+day+':'+i, kind:'event', s:x.s, e:x.e, title:x.ev.t||'(busy)',
+      sub:[x.ev.l||'',lt?'✓ on your tasks':''].filter(Boolean).join(' · '), color:(feedById(x.ev.f)||{}).color||'#4f86b3', free:!!x.ev.fr, feed:x.ev.f, ev:x.ev, lt});
+  });
+  ev.all.forEach((e,i)=>{
+    const lt=linkedTask(evTask(e));
+    /* a deadline that's already a task shows once, as that task's "Due" */
+    if(lt&&!lt.done&&lt.due===day&&!inArchivedCls(lt)) return;
+    all.push({k:'ea:'+day+':'+i, kind:'event', title:e.t, color:(feedById(e.f)||{}).color||'#4f86b3', free:!!e.fr, feed:e.f, ev:e, lt, day});
+  });
   const placedHabits=new Set();
   P().blocks.filter(b=>b.day===day).forEach(b=>{
     if(b.kind==='busy'){ out.push({k:'b:'+b.id, kind:'busy', s:b.start, e:b.start+b.dur, title:b.title||'Busy', color:BUSY_C, b}); return; }
@@ -636,7 +721,11 @@ function allDayCell(m,mode,limit,multi){
   const rank={exam:0,event:1,due:2};
   list=list.slice().sort((a,b)=>rank[a.kind]-rank[b.kind]);
   const shown=list.length>limit?list.slice(0,limit-1):list, more=list.length-shown.length;
-  return shown.map(x=>`<span class="pl-ad pl-ad-${x.kind}${x.free?' free':''}" style="--c:${x.color}" title="${x.kind==='due'?'Due: ':''}${esc(x.title)}">${x.kind==='due'&&!multi?'<i>Due</i>':''}${esc(x.title)}</span>`).join('')
+  return shown.map(x=>{
+    if(x.kind==='event'&&x.k){ S.items.set(x.k,x);
+      return `<button class="pl-ad pl-ad-event${x.free?' free':''}${S.sel===x.k?' sel':''}" data-act="ev" data-k="${esc(x.k)}" style="--c:${x.color}" title="${esc(x.title)} · from your calendar">${x.lt?'<b class="pl-ck">✓</b>':''}${esc(x.title)}</button>`; }
+    return `<span class="pl-ad pl-ad-${x.kind}${x.free?' free':''}" style="--c:${x.color}" title="${x.kind==='due'?'Due: ':''}${esc(x.title)}">${x.kind==='due'&&!multi?'<i>Due</i>':''}${esc(x.title)}</span>`;
+  }).join('')
     +(more>0?`<button class="pl-ad more" data-act="day" data-day="${m.day}" title="${more} more · open ${esc(dayLabel(m.day))}">+${more}${multi&&limit<3?'':' more'}</button>`:'');
 }
 /* the timeline: hours down the side, one column per day */
@@ -925,7 +1014,7 @@ function positionPop(){
   const p=$('pl-pop'); if(!p||!S.pop) return;
   if(phone()){ p.classList.add('sheet'); return; }
   let r=null;
-  if(S.pop.k){ const el=document.querySelector(`.pl-it[data-k="${CSS.escape(S.pop.k)}"]`); if(el) r=el.getBoundingClientRect(); }
+  if(S.pop.k){ const k=CSS.escape(S.pop.k), el=document.querySelector(`.pl-it[data-k="${k}"],.pl-ad[data-k="${k}"]`); if(el) r=el.getBoundingClientRect(); }
   if(!r&&S.pop.at) r={left:S.pop.at.x,right:S.pop.at.x,top:S.pop.at.y,bottom:S.pop.at.y,width:0,height:0};
   if(!r){ closePop(); return; }
   const W=p.offsetWidth, H=p.offsetHeight, vw=innerWidth, vh=innerHeight;
@@ -939,10 +1028,13 @@ function popItem(it){
   let h='';
   const t=it.title;
   if(it.kind==='event'){
-    const f=feedById(it.feed);
+    const f=feedById(it.feed), ev=it.ev;
+    const when=ev&&ev.ad?(ev.d1&&addDays(ev.d0,1)<ev.d1?`${esc(dayLabel(ev.d0,true))} – ${esc(dayLabel(addDays(ev.d1,-1),true))} · all day`:`${esc(dayLabel(it.day))}<br>All day`)
+      :`${esc(dayLabel(it.day))}<br>${range(it.s,it.e)}`;
     h=`<div class="pl-pop-h" style="--c:${it.color}"><i></i><b>${esc(t)}</b></div>
-      <p class="pl-pop-m">${esc(dayLabel(it.day))}<br>${range(it.s,it.e)}${it.free?' · shows as free':''}</p>
-      ${it.sub?`<p class="pl-pop-m">📍 ${esc(it.sub)}</p>`:''}
+      <p class="pl-pop-m">${when}${it.free?' · shows as free':''}</p>
+      ${ev&&ev.l?`<p class="pl-pop-m">📍 ${esc(ev.l)}</p>`:''}
+      ${ev?evTaskHTML(it):''}
       <p class="pl-pop-n">From ${esc(f?f.name:'your calendar')}. Change it in Google Calendar; it updates here.</p>`;
   } else if(it.kind==='ghost'){
     const si=srcInfo(it.g.src);
@@ -979,6 +1071,23 @@ function popItem(it){
   openPop(h,it.k);
   rerenderSel();
 }
+/* the "make it a task" part of a calendar event's popover */
+function evTaskHTML(it){
+  const info=evTask(it.ev), lt=linkedTask(info);
+  if(lt){
+    const where=lt.done?'Done ✓':lt.due?`Due ${esc(dRel(lt.due).toLowerCase())}`:'No date';
+    return `<div class="pl-pop-task on"><span>✓ On your tasks as <b>${esc(lt.title)}</b> · ${where}</span>
+      ${lt.habitId?'':`<button class="pl-link" data-act="ev-open" data-id="${lt.id}">Open</button>`}</div>`;
+  }
+  const opts=activeClasses().map(c=>`<option value="${c.id}"${c.id===info.classId?' selected':''}>${esc(c.name)}</option>`).join('');
+  const due=`due ${esc(dMini(info.due))}${info.time!=null?' at '+hm(info.time):''}`;
+  if(!info.likely) return `<div class="pl-pop-task quiet"><button class="pl-link" data-act="ev-task" data-k="${esc(it.k)}">Track “${esc(info.title)}” as a task, ${due}</button></div>`;
+  return `<div class="pl-pop-task">
+      <p class="pl-pop-m">Looks like a deadline: <b>${esc(info.title)}</b>, ${due}.</p>
+      ${opts?`<label class="pl-pop-cls"><span>Class</span><select id="pl-ev-cls" aria-label="Class for the task"><option value="">No class</option>${opts}</select></label>`:''}
+      <div class="pl-pop-b"><button class="pbtn go sm" data-act="ev-task" data-k="${esc(it.k)}">Add to my tasks</button></div>
+    </div>`;
+}
 function whyLine(a){
   const d=a.due?dDelta(a.due):null;
   if(a.habitId) return 'A habit due today.';
@@ -1000,7 +1109,8 @@ function daysTxt(days){
 }
 function rerenderSel(){
   document.querySelectorAll('.pl-it.sel').forEach(e=>e.classList.remove('sel'));
-  if(S.sel){ const el=document.querySelector(`.pl-it[data-k="${CSS.escape(S.sel)}"]`); if(el) el.classList.add('sel'); }
+  document.querySelectorAll('.pl-ad.sel').forEach(e=>e.classList.remove('sel'));
+  if(S.sel){ const k=CSS.escape(S.sel), el=document.querySelector(`.pl-it[data-k="${k}"],.pl-ad[data-k="${k}"]`); if(el) el.classList.add('sel'); }
 }
 /* tapping an empty time: plan a task there, or block the time off */
 function popNew(day,s,e,at){
@@ -1225,6 +1335,11 @@ function act(a,el){
     case 'hint-x': try{ localStorage.setItem(LS_HINT,'1'); }catch(e){} rerender(); break;
     case 'grp': { S.open[el.dataset.g]=!S.open[el.dataset.g]; const l=$('pl-tray-l'); if(l) l.innerHTML=trayListHTML(); S.calSig=''; break; }
     case 'focus': if(it) focusOn(it); break;
+    case 'ev': if(it){ if(S.pop&&S.pop.k===it.k){ closePop(); S.sel=null; rerenderSel(); } else popItem(it); } break;
+    case 'ev-task': if(it&&it.ev){ const sel=$('pl-ev-cls'), r=taskFromEvent(it.ev,sel?sel.value:undefined);
+        closePop(); S.sel=null; repaint(); rerender();
+        toast(r.made?`Added “${r.a.title}” to your tasks, due ${dMini(r.a.due)}.`:r.joined?`“${r.a.title}” was already on your list. Linked it to the calendar.`:`“${r.a.title}” is already on your tasks.`); } break;
+    case 'ev-open': closePop(); S.sel=null; rerenderSel(); asgModal(el.dataset.id); break;
     case 'done': if(it&&it.a){ const was=it.a.done; closePop(); toggleAsg(it.a.id,!was); repaint(); rerender(); } break;
     case 'remove': if(it) removeItem(it); break;
     case 'len': if(it){ const d=+el.dataset.d, len=clamp((it.e-it.s)+d,MINB,DAYMIN-it.s);
@@ -1475,7 +1590,7 @@ document.addEventListener('click',e=>{
 /* outside the popover closes it */
 document.addEventListener('pointerdown',e=>{
   if(!S.pop) return;
-  if(e.target.closest('#pl-pop,.pl-it,#modals')) return;
+  if(e.target.closest('#pl-pop,.pl-it,.pl-ad[data-k],#modals')) return;
   if(e.target.closest('.pl-col')) return;                  // tap() decides
   closePop(); S.sel=null; rerenderSel();
 },true);
@@ -1590,6 +1705,6 @@ window.Planner={
      with that exam ready to drop onto a time */
   planStudy(id){ if(!examById(id)) return; closePop(); S.day=today(); S.followToday=true; S.view='day'; S.ghosts=null; S.placing={src:'x:'+id}; tab('cal'); },
   /* for tests and the console */
-  _S:S, _dayModel:dayModel, _suggest:suggest, _guessEst:guessEst, _place:place, _tick:tick, _slipped:slippedBlocks,
+  _S:S, _dayModel:dayModel, _taskFromEvent:taskFromEvent, _followDeadlines:followDeadlines, _suggest:suggest, _guessEst:guessEst, _place:place, _tick:tick, _slipped:slippedBlocks,
 };
 })();
