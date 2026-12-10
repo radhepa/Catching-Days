@@ -44,6 +44,9 @@ test('macOS: the login agent and the launcher carry the toad\'s folder, escaped'
   assert.match(m.script,/^#!\/bin\/sh\n/);
   assert.ok(m.script.includes("exec '/Apps/Electron.app/Contents/MacOS/Electron' '/Users/me/Catching Days & co/desktop-pet' '--app-dir=/Users/me/it'\\''s here'"));
   assert.equal(plat.macPaths('/Users/me').app,'/Users/me/Applications/Catching Days Toad.app');
+  assert.ok(!m.plist.includes('CFBundleIconFile'));
+  const withIcon=plat.macLauncher(Object.assign({},o,{icon:'toad.icns'})).plist;
+  assert.match(withIcon,/<key>CFBundleIconFile<\/key><string>toad\.icns<\/string>\n<\/dict>/);
 });
 
 test('the launcher script really starts with those arguments',()=>{

@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "test": "node --test \"test/*.test.js\" \"desktop-pet/test/*.test.js\"",
-    "icons": "python tools/make-icons.py"
+    "icons": "node tools/make-icons.cjs"
   },
   "license": "UNLICENSED"
 }

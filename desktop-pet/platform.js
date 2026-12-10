@@ -78,7 +78,8 @@ function macLauncher(o){
  <key>CFBundleExecutable</key><string>launch</string>
  <key>CFBundlePackageType</key><string>APPL</string>
  <key>CFBundleVersion</key><string>1</string>
- <key>LSUIElement</key><true/>
+ <key>LSUIElement</key><true/>${o.icon?`
+ <key>CFBundleIconFile</key><string>${xml(o.icon)}</string>`:''}
 </dict>
 </plist>
 `,

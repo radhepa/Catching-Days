@@ -787,7 +787,9 @@ function makeShortcut(){
       return;
     }
     if(process.platform==='darwin'){
-      const dir=plat.macPaths(os.homedir()).app, m=plat.macLauncher(launch());
+      const dir=plat.macPaths(os.homedir()).app, icns=path.join(__dirname,'assets','toad.icns');
+      const hasIcon=fs.existsSync(icns), m=plat.macLauncher(Object.assign(launch(),hasIcon?{icon:'toad.icns'}:{}));
+      if(hasIcon) writeFile(path.join(dir,'Contents','Resources','toad.icns'),fs.readFileSync(icns));
       writeFile(path.join(dir,'Contents','Info.plist'),m.plist);
       writeFile(path.join(dir,'Contents','MacOS','launch'),m.script,0o755);
       return;
