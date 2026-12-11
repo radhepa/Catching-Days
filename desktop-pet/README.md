@@ -71,7 +71,7 @@ pet-lines.js     what each of the nine toads says
 checkin.js       reads a check-up answer: what you did, what you skipped or put off, how you feel
 checkin-lines/   each toad's check-up questions, replies and topic lines, one file per toad
 preload.js       the bridge between the windows and the rest
-assets/          the toad's icons: toad.icns (Mac launcher), toad.png (Linux menu), tray.png (tray, until your toad draws its own face). The Start-menu shortcut uses the app's catching-days.ico. All made by `npm run icons` in the app folder
+assets/          the toad's icons: toad.icns (Mac launcher), toad.png (Linux menu), tray.png (tray, until your chosen toad draws its own face), all of them Hasu. The Start-menu shortcut uses the app's catching-days.ico. All made by `npm run icons` in the app folder
 test/            node tests for core.js, checkin.js and platform.js; voice-shape.js checks a toad's lines file
 studymon/        not part of Catching Days: an optional add-on of its own, loaded only if the folder is there
 ```

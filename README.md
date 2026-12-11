@@ -354,7 +354,7 @@ sw.js                     Service worker, so the installed app opens offline
 addons/                   Optional add-ons switched on in Settings (Bio)
 desktop-pet/              Optional desktop toad (Electron); desktop-pet-link.js is its way in
 manifest.webmanifest      App name, icons, and display metadata
-icons/ / sprites/         App icons (drawn from icons/toad-icon.svg by `npm run icons`) and supporting artwork
+icons/ / sprites/         App icons (Hasu from toad-art.js, drawn by `npm run icons`) and supporting artwork
 docs/images/              README art: pond banner, fish, bugs, toads, screenshots
 test/                     Tests: npm test
 ```
