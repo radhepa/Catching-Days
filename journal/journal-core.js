@@ -158,6 +158,7 @@
       if (f.photos && !(e.photos && e.photos.length)) return false;
       if (f.year && String(e.date || '').slice(0, 4) !== String(f.year)) return false;
       if (f.hashtag && hashtags((e.title || '') + ' ' + (e.body || '')).indexOf(f.hashtag) < 0) return false;
+      if (f.person && personKeys(e).indexOf(f.person) < 0) return false;
       var extra = (tagName ? tagName(e.tagId) || '' : '') + ' ' + ((mood(e.mood) || {}).label || '');
       return matches(e, toks, extra);
     }).sort(newestFirst);
@@ -259,7 +260,8 @@
       .replace(/(^|[^*\w])\*(\S(?:[^*\n]*\S)?)\*(?!\w)/g, '$1<em>$2</em>')
       .replace(/(^|[^_\w])_(\S(?:[^_\n]*\S)?)_(?!\w)/g, '$1<em>$2</em>')
       .replace(/~~([^~\n]+)~~/g, '<s>$1</s>')
-      .replace(TAG_RE, '$1<span class="ht">#$2</span>');
+      .replace(TAG_RE, '$1<span class="ht">#$2</span>')
+      .replace(PERSON_RE, function (all, pre, name) { return name ? pre + '<span class="pp">@' + name + '</span>' : all; });
   }
   function renderText(text) {
     var lines = esc(text).split('\n'), html = [], list = null, para = [];
@@ -324,6 +326,7 @@
     (entries || []).forEach(function (e) {
       if (!written(e)) return;
       var text = String(e.body || '').split('\n').filter(function (l) { return !/^\s*>/.test(l); }).join(' ') + ' ' + (e.title || '');
+      text = text.replace(TAG_RE, '$1').replace(PERSON_RE, '$1'); /* tags and @people have their own lists */
       var m = text.toLowerCase().replace(/[’']/g, '').match(/[\p{L}][\p{L}\-]{2,}/gu) || [];
       m.forEach(function (w) { w = w.replace(/^-+|-+$/g, ''); if (w.length > 2 && !STOP[w]) c[w] = (c[w] || 0) + 1; });
     });
@@ -344,6 +347,32 @@
     var c = {};
     (entries || []).forEach(function (e) { if (written(e)) hashtags((e.title || '') + ' ' + (e.body || '')).forEach(function (t) { c[t] = (c[t] || 0) + 1; }); });
     return Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); }).slice(0, n || 10).map(function (t) { return { tag: t, n: c[t] }; });
+  }
+
+  /* ── @people: name someone and find every page they're in. Not inside an
+     email address (a@b.com) or a link; Sam and sam are the same person, shown
+     as you last wrote them ── */
+  var PERSON_RE = /(^|[^\p{L}\p{N}_.@/&])@([\p{L}][\p{L}\p{N}_\-]*[\p{L}\p{N}])?/gu;
+  function people(text) {
+    var out = [], seen = {}, m;
+    PERSON_RE.lastIndex = 0;
+    while ((m = PERSON_RE.exec(String(text || '')))) {
+      var name = m[2] || ''; if (!name) continue;
+      var k = name.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push({ key: k, name: name }); }
+    }
+    return out;
+  }
+  function personKeys(e) { return people((e.title || '') + ' ' + (e.body || '')).map(function (p) { return p.key; }); }
+  function topPeople(entries, n) {
+    var c = {};
+    (entries || []).filter(written).sort(function (a, b) { return newestFirst(b, a); }).forEach(function (e) {
+      people((e.title || '') + ' ' + (e.body || '')).forEach(function (p) {
+        var x = c[p.key] || (c[p.key] = { key: p.key, name: p.name, n: 0, last: '' });
+        x.n++; x.name = p.name; if ((e.date || '') > x.last) x.last = e.date || '';
+      });
+    });
+    return Object.keys(c).map(function (k) { return c[k]; })
+      .sort(function (a, b) { return b.n - a.n || (b.last > a.last ? 1 : b.last < a.last ? -1 : 0) || a.key.localeCompare(b.key); }).slice(0, n || 12);
   }
 
   /* ── letters to your future self ──
@@ -416,7 +445,7 @@
       start: start, end: end, label: weekLabel(start), days: days, pages: list.length, words: total, photos: photos,
       daysWritten: days.filter(function (d) { return d.wrote; }).length, prevWords: prevWords,
       longest: longest, line: weekLine(list, start), moods: moodDays(list).filter(function (m) { return m.n; }),
-      topWords: topWords(list, 8), tags: topHashtags(list, 6)
+      topWords: topWords(list, 8), tags: topHashtags(list, 6), people: topPeople(list, 6)
     };
   }
 
@@ -435,7 +464,7 @@
     onThisDay: onThisDay, tokens: tokens, search: search, newestFirst: newestFirst, groupByMonth: groupByMonth,
     plain: plain, snippet: snippet, stats: stats,
     since: since, weeklyWords: weeklyWords, timeOfDay: timeOfDay, byWeekday: byWeekday, moodDays: moodDays, topWords: topWords,
-    hashtags: hashtags, topHashtags: topHashtags, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
+    hashtags: hashtags, topHashtags: topHashtags, people: people, topPeople: topPeople, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
     esc: esc, renderText: renderText, greeting: greeting
   };
 });

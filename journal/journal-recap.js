@@ -84,7 +84,8 @@
       ${r.pages ? `<div class="rc-more">
         ${r.longest && r.pages > 1 ? `<button class="group rc-long" data-open="${r.longest.id}"><span class="eyebrow">Longest page</span>
           <b>${esc(r.longest.title || C.snippet(A.byId(r.longest.id) || {}, '', 48) || 'Untitled')}</b><span>${esc(C.WEEKDAYS[C.weekday(r.longest.date)])} · ${plural(r.longest.words, 'word')}</span></button>` : ''}
-        ${r.topWords.length || r.tags.length ? `<div class="group rc-words"><span class="eyebrow">What came up</span><div>
+        ${r.topWords.length || r.tags.length || r.people.length ? `<div class="group rc-words"><span class="eyebrow">What came up</span><div>
+          ${r.people.map(x => `<button class="chip pp-chip" data-person="${esc(x.key)}">@${esc(x.name)}</button>`).join('')}
           ${r.tags.map(x => `<button class="chip ht-chip" data-q="#${esc(x.tag)}">#${esc(x.tag)}</button>`).join('')}
           ${r.topWords.map(x => `<button class="chip" data-q="${esc(x.w)}" title="${plural(x.n, 'time')}">${esc(x.w)}</button>`).join('')}</div></div>` : ''}
       </div>` : ''}
@@ -107,10 +108,11 @@
       A.applyTemplate('tpl-week');
     };
     $('view').querySelector('.recap').onclick = ev => {
-      const o = ev.target.closest('[data-open]'), d = ev.target.closest('[data-day]'), q = ev.target.closest('[data-q]');
+      const o = ev.target.closest('[data-open]'), d = ev.target.closest('[data-day]'), q = ev.target.closest('[data-q]'), pp = ev.target.closest('[data-person]');
       if (o) A.openEntry(o.dataset.open, true);
       else if (d) { const es = A.entries().filter(e => e.date === d.dataset.day && A.written(e)); if (es.length) A.openEntry(es[es.length - 1].id, true); }
       else if (q) { S.q = q.dataset.q; S.f = {}; A.go('entries'); }
+      else if (pp) { S.q = ''; S.f = { person: pp.dataset.person }; A.go('entries'); }
     };
     const bq = $('view').querySelector('.rc-line');
     if (bq) bq.onkeydown = e => { if (e.key === 'Enter') bq.click(); };

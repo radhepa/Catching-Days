@@ -224,3 +224,19 @@ test('sentences skip prompts, headings, list stubs and fragments', () => {
   assert.deepEqual(C.sentences('> A quoted prompt that is long enough to count.\n# A heading that is also long enough\n- milk\nOk.\nI finally called my grandmother back today. She laughed.'),
     ['I finally called my grandmother back today.']);
 });
+
+test('@people: found in text, not in emails, the same person whatever the case', () => {
+  assert.deepEqual(C.people('Lunch with @Sam and @lin. Mail a@b.com, @sam again, @ alone, (@Mo-Li)'),
+    [{ key: 'sam', name: 'Sam' }, { key: 'lin', name: 'lin' }, { key: 'mo-li', name: 'Mo-Li' }]);
+  assert.deepEqual(C.people('@x and x@y and https://a.b/@handle'), [], 'one letter, emails and links are left alone');
+  const list = [E('2026-12-01', 'Coffee with @sam'), E('2026-12-03', '@Sam and @Lin at the river'), E('2026-12-04', 'alone')];
+  assert.deepEqual(C.topPeople(list), [{ key: 'sam', name: 'Sam', n: 2, last: '2026-12-03' }, { key: 'lin', name: 'Lin', n: 1, last: '2026-12-03' }]);
+  assert.deepEqual(C.search(list, { person: 'sam' }).map(e => e.date), ['2026-12-03', '2026-12-01']);
+  assert.match(C.renderText('Met @Sam at #cafe, a@b.com'), /Met <span class="pp">@Sam<\/span> at <span class="ht">#cafe<\/span>, a@b\.com/);
+  assert.deepEqual(C.weekRecap(list, '2026-11-29').people.map(p => p.key), ['sam', 'lin']);
+});
+
+test('topWords leaves #tags and @people to their own lists', () => {
+  const tw = C.topWords([E('2026-12-13', 'river with @Sam #walks'), E('2026-12-14', 'river again @sam #walks')]);
+  assert.deepEqual(tw.map(x => x.w), ['river']);
+});

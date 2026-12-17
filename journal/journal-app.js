@@ -624,7 +624,8 @@
     const all = entries().filter(written);
     const usedTags = tags().filter(t => all.some(e => e.tagId === t.id));
     const years = [...new Set(all.map(e => (e.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
-    const hts = C.topHashtags(all, 8);
+    const hts = C.topHashtags(all, 8), pps = C.topPeople(all, 10);
+    if (S.f.person && !pps.some(x => x.key === S.f.person)) { const x = C.topPeople(all, 1e4).find(x => x.key === S.f.person); if (x) pps.push(x); }
     $('view').innerHTML = `<section class="lib">
       <div class="lib-head"><h1 class="h1">Entries</h1><span class="count" id="lib-count"></span><span class="grow"></span>
         ${all.length > 3 ? `<button class="btn ghost" id="lib-random" title="Open a page you wrote a while ago">${icon('shuffle')}Surprise me</button>` : ''}
@@ -638,6 +639,7 @@
         ${usedTags.length ? '<span class="sep"></span>' + usedTags.map(t => `<button class="chip ${S.f.tagId === t.id ? 'on' : ''}" data-ft="${t.id}"><span class="dot" style="--c:${t.hex}"></span>${esc(t.name)}</button>`).join('') : ''}
         ${years.length > 1 ? '<span class="sep"></span>' + years.map(y => `<button class="chip ${S.f.year === y ? 'on' : ''}" data-fy="${y}">${y}</button>`).join('') : ''}
         ${hts.length ? '<span class="sep"></span>' + hts.map(h => `<button class="chip ht-chip ${S.f.hashtag === h.tag ? 'on' : ''}" data-fh="${esc(h.tag)}" title="${plural(h.n, 'page')}">#${esc(h.tag)}</button>`).join('') : ''}
+        ${pps.length ? '<span class="sep"></span>' + pps.map(x => `<button class="chip pp-chip ${S.f.person === x.key ? 'on' : ''}" data-fp="${esc(x.key)}" title="${plural(x.n, 'page')}">@${esc(x.name)}</button>`).join('') : ''}
       </div>
       <div id="lib-list"></div></section>`;
     let qt = null;
@@ -656,6 +658,7 @@
       if (b.dataset.ft) S.f.tagId = S.f.tagId === b.dataset.ft ? null : b.dataset.ft;
       if (b.dataset.fy) S.f.year = S.f.year === b.dataset.fy ? null : b.dataset.fy;
       if (b.dataset.fh) S.f.hashtag = S.f.hashtag === b.dataset.fh ? null : b.dataset.fh;
+      if (b.dataset.fp) S.f.person = S.f.person === b.dataset.fp ? null : b.dataset.fp;
       paintEntries();
     };
     $('lib-list').onclick = ev => { const c = ev.target.closest('[data-open]'); if (c) openEntry(c.dataset.open); };
@@ -728,6 +731,8 @@
       else if (ev.target.closest('#cal-today')) { S.calYm = t.slice(0, 7); S.year = +t.slice(0, 4); S.calSel = t; paintCalendar(); }
     };
     $('cal-body').onclick = ev => {
+      const bk = ev.target.closest('[data-book]');
+      if (bk) { S.bookYear = +bk.dataset.book; go('book'); return; }
       const d = ev.target.closest('[data-day]'); if (!d) return;
       S.calSel = d.dataset.day;
       if (S.calMode === 'year') { S.calMode = 'month'; S.calYm = S.calSel.slice(0, 7); paintCalendar(); return; }
@@ -774,6 +779,7 @@
       <div><b>${fmtN(inYear.reduce((a, k) => a + bd[k].length, 0))}</b><span>pages</span></div>
       <div><b>${fmtN(words)}</b><span>words</span></div>
       ${top ? `<div><b style="color:${moodHex(top)}">${C.mood(top).label}</b><span>most common mood</span></div>` : ''}
+      ${inYear.length && JApp.views.book ? `<button class="btn soft yb-btn" data-book="${y}">${icon('book')}Make ${y}'s book</button>` : ''}
     </div>${html}`;
   }
   function paintCalDay() {
@@ -831,8 +837,9 @@
       </div>
       ${(JApp.hooks.settings || []).map(fn => fn()).join('')}
       <div class="group"><h2>Saving and sync</h2>${syncHTML()}</div>
-      <div class="group"><h2>Keep a copy</h2><p class="sub">Every page as one Markdown file: readable anywhere, forever. Photos stay in the app.</p>
+      <div class="group"><h2>Keep a copy</h2><p class="sub">Every page as one Markdown file: readable anywhere, forever. Photos stay in the app. Or make a book of a year's pages, with its photos, to print or save as a PDF.</p>
         <div class="row"><button class="btn soft" id="export-md">${icon('down')}Download as Markdown</button>
+        ${JApp.views.book ? `<button class="btn soft" id="export-book">${icon('book')}Make a year book</button>` : ''}
         <a class="btn ghost" href="../catching-days.html">Open Catching Days</a></div></div>
       <div class="group"><h2>Shortcuts</h2>
         <div class="keys"><kbd>Ctrl K</kbd><span>Search your pages</span><kbd>Ctrl .</kbd><span>Focus mode on or off</span>
@@ -846,6 +853,7 @@
     v.querySelector('#goals').onclick = ev => { const b = ev.target.closest('[data-goal]'); if (b) { J().goal = +b.dataset.goal; ST.save(); paintSettings(); } };
     v.querySelectorAll('[data-pref]').forEach(el => el.onclick = () => { const k = el.dataset.pref; ST.setPrefs({ [k]: pref(k, true) === false }); paintSettings(); });
     $('export-md').onclick = exportMd;
+    if ($('export-book')) $('export-book').onclick = () => { S.bookYear = null; go('book'); };
     v.onclick = ev => { const a = ev.target.closest('[data-open]'); if (a) { ev.preventDefault(); openEntry(a.dataset.open); } };
     bindSync();
     (JApp.hooks.bindSettings || []).forEach(fn => fn());
@@ -991,7 +999,7 @@
   /* ── start ── */
   applyLook();
   const hashView = (location.hash || '').slice(1);
-  if (['entries', 'calendar', 'settings', 'write', 'letters', 'recap'].indexOf(hashView) >= 0) S.view = hashView;
+  if (['entries', 'calendar', 'settings', 'write', 'letters', 'recap', 'book'].indexOf(hashView) >= 0) S.view = hashView;
   if (hashView === 'insights') { S.view = 'calendar'; S.calMode = 'insights'; }
   document.addEventListener('DOMContentLoaded', () => ST.ready.then(() => {
     lastDay = today();

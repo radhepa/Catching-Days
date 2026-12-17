@@ -21,7 +21,7 @@
     const st = C.stats(list, t), best = C.streak(all, t).best;
     const weeks = C.weeklyWords(all, t, 12);
     const tod = C.timeOfDay(list, A.tz()), wd = C.byWeekday(list), moods = C.moodDays(list), words = C.topWords(list, 24);
-    const days = Object.keys(C.byDay(list)).length;
+    const days = Object.keys(C.byDay(list)).length, people = C.topPeople(list, 8);
     $('view').innerHTML = `<section class="cal ins">
       <div class="cal-head"><h1 class="h1">Insights</h1><span class="grow"></span>
         <div class="seg" id="ins-mode"><button data-mode="month">Month</button><button data-mode="year">Year in pixels</button><button data-mode="insights" class="on">Insights</button></div></div>
@@ -44,6 +44,8 @@
       </div>
       <div class="group"><h2>How the days felt</h2><p class="sub">Each day's mood, as on the calendar</p>
         ${moods.some(m => m.n) ? rows(moods.map(m => ({ label: m.label, n: m.n, color: m.hex, dot: m.hex, tip: `${m.label}: ${plural(m.n, 'day')}` })), true) : '<p class="count">Pick a mood on a page and it shows up here.</p>'}</div>
+      ${people.length ? `<div class="group"><h2>People in your pages</h2><p class="sub">Everyone you @mention, by the pages they're in. Tap a name to read them</p>
+        <div id="ins-people">${rows(people.map(x => ({ label: '@' + x.name, n: x.n, person: x.key, tip: `@${x.name}: ${plural(x.n, 'page')}, last on ${A.shortDate(x.last)}` })))}</div></div>` : ''}
       <div class="group"><h2>Words you come back to</h2><p class="sub">Leaving out the small ones, and the prompts you answered</p>
         ${words.length ? `<div class="cloud">${cloud(words)}</div>` : '<p class="count">Not enough writing yet.</p>'}</div>`}
     </section>`;
@@ -52,6 +54,11 @@
     const wk = $('view').querySelector('.cols:not(.wk7)');
     if (wk && A.recap) wk.onclick = ev => { const c = ev.target.closest('[data-week]'); if (c) A.recap.open(c.dataset.week); };
     if ($('ins-week')) $('ins-week').onclick = () => A.recap.open(null);
+    if ($('ins-people')) {
+      const open = r => { if (r) { S.q = ''; S.f = { person: r.dataset.person }; A.go('entries'); } };
+      $('ins-people').onclick = ev => open(ev.target.closest('[data-person]'));
+      $('ins-people').onkeydown = ev => { if (ev.key === 'Enter') open(ev.target.closest('[data-person]')); };
+    }
     const cl = $('view').querySelector('.cloud');
     if (cl) cl.onclick = ev => { const b = ev.target.closest('[data-w]'); if (b) { S.q = b.dataset.w; S.f = {}; A.go('entries'); } };
   }
@@ -76,7 +83,7 @@
   /* labelled horizontal bars: the row's name carries identity, the number sits at the tip */
   function rows(items, pct) {
     const max = Math.max(1, ...items.map(x => x.n)), tot = items.reduce((a, x) => a + x.n, 0) || 1;
-    return `<div class="hrows">${items.map(x => `<div class="hrow" data-tip="${esc(x.tip)}">
+    return `<div class="hrows">${items.map(x => `<div class="hrow" data-tip="${esc(x.tip)}"${x.person ? ` data-person="${esc(x.person)}" role="link" tabindex="0"` : ''}>
       <span class="hl">${x.dot ? `<i style="background:${x.dot}"></i>` : ''}${esc(x.label)}</span>
       <span class="ht-track"><i style="width:${(x.n / max) * 100}%;${x.color ? `background:${x.color}` : ''}"></i></span>
       <span class="hv">${fmtN(x.n)}${pct && x.n ? ` <small>${Math.round((x.n / tot) * 100)}%</small>` : ''}</span></div>`).join('')}</div>`;
