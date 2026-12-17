@@ -157,6 +157,7 @@
       if (f.starred && !e.star) return false;
       if (f.photos && !(e.photos && e.photos.length)) return false;
       if (f.year && String(e.date || '').slice(0, 4) !== String(f.year)) return false;
+      if (f.hashtag && hashtags((e.title || '') + ' ' + (e.body || '')).indexOf(f.hashtag) < 0) return false;
       var extra = (tagName ? tagName(e.tagId) || '' : '') + ' ' + ((mood(e.mood) || {}).label || '');
       return matches(e, toks, extra);
     }).sort(newestFirst);
@@ -257,7 +258,8 @@
       .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[^*\w])\*(\S(?:[^*\n]*\S)?)\*(?!\w)/g, '$1<em>$2</em>')
       .replace(/(^|[^_\w])_(\S(?:[^_\n]*\S)?)_(?!\w)/g, '$1<em>$2</em>')
-      .replace(/~~([^~\n]+)~~/g, '<s>$1</s>');
+      .replace(/~~([^~\n]+)~~/g, '<s>$1</s>')
+      .replace(TAG_RE, '$1<span class="ht">#$2</span>');
   }
   function renderText(text) {
     var lines = esc(text).split('\n'), html = [], list = null, para = [];
@@ -280,6 +282,92 @@
     return html.join('');
   }
 
+  /* ── insights ── what the writing looks like over time */
+  function since(entries, from) { return (entries || []).filter(function (e) { return written(e) && (!from || (e.date || '') >= from); }); }
+  /* Sunday-start weeks ending with this one: [{start, end, words, pages}] */
+  function weeklyWords(entries, today, n) {
+    n = n || 12;
+    var thisWeek = addDays(today, -weekday(today)), out = [];
+    for (var i = n - 1; i >= 0; i--) out.push({ start: addDays(thisWeek, -7 * i), end: addDays(thisWeek, -7 * i + 6), words: 0, pages: 0 });
+    var first = out[0].start;
+    (entries || []).forEach(function (e) {
+      if (!written(e) || !e.date || e.date < first || e.date > out[n - 1].end) return;
+      var w = out[Math.floor(daysBetween(first, e.date) / 7)];
+      if (w) { w.words += entryWords(e); w.pages++; }
+    });
+    return out;
+  }
+  var PARTS = ['morning', 'afternoon', 'evening', 'night'];
+  /* when pages were started, by the clock in your timezone */
+  function timeOfDay(entries, tz) {
+    var c = { morning: 0, afternoon: 0, evening: 0, night: 0 };
+    (entries || []).forEach(function (e) { if (written(e) && e.createdAt) c[partOfDay(hourIn(e.createdAt, tz))]++; });
+    return PARTS.map(function (k) { return { k: k, n: c[k] }; });
+  }
+  function byWeekday(entries) {
+    var c = [0, 0, 0, 0, 0, 0, 0], seen = {};
+    (entries || []).forEach(function (e) { if (written(e) && e.date && !seen[e.date]) { seen[e.date] = 1; c[weekday(e.date)]++; } });
+    return c;
+  }
+  /* how many days felt each way (a day's mood, as on the calendar) */
+  function moodDays(entries) {
+    var bd = byDay((entries || []).filter(written)), c = {};
+    MOODS.forEach(function (m) { c[m.k] = 0; });
+    Object.keys(bd).forEach(function (d) { var m = dayMood(bd[d]); if (m) c[m]++; });
+    return MOODS.map(function (m) { return { k: m.k, label: m.label, hex: m.hex, n: c[m.k] }; });
+  }
+  var STOP = ('a,about,above,after,again,against,all,also,am,an,and,any,are,as,at,back,be,because,been,before,being,below,between,both,but,by,can,could,did,do,does,doing,done,down,during,each,even,ever,every,few,for,from,further,get,got,had,has,have,having,he,her,here,hers,herself,him,himself,his,how,i,if,in,into,is,it,its,itself,just,know,like,lot,made,make,many,me,more,most,much,must,my,myself,need,never,no,nor,not,now,of,off,on,once,one,only,or,other,our,ours,ourselves,out,over,own,really,said,same,see,she,should,so,some,still,such,than,that,the,their,theirs,them,themselves,then,there,these,they,thing,things,think,this,those,through,to,today,too,under,until,up,us,very,want,was,way,we,well,went,were,what,when,where,which,while,who,whom,why,will,with,would,yet,you,your,yours,yourself,yourselves,day,feel,felt,going,little,maybe,also,around,again,tomorrow,yesterday,time,good,dont,didnt,im,ive,its,thats,cant,wasnt,isnt,lot,bit,kind,pretty,actually,something,anything,everything,nothing,someone,first,last,next,new,two,three')
+    .split(',').reduce(function (o, w) { o[w] = 1; return o; }, {});
+  /* the words you come back to; quoted prompt lines don't count */
+  function topWords(entries, n) {
+    var c = {};
+    (entries || []).forEach(function (e) {
+      if (!written(e)) return;
+      var text = String(e.body || '').split('\n').filter(function (l) { return !/^\s*>/.test(l); }).join(' ') + ' ' + (e.title || '');
+      var m = text.toLowerCase().replace(/[’']/g, '').match(/[\p{L}][\p{L}\-]{2,}/gu) || [];
+      m.forEach(function (w) { w = w.replace(/^-+|-+$/g, ''); if (w.length > 2 && !STOP[w]) c[w] = (c[w] || 0) + 1; });
+    });
+    return Object.keys(c).filter(function (w) { return c[w] > 1; })
+      .sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); }).slice(0, n || 24)
+      .map(function (w) { return { w: w, n: c[w] }; });
+  }
+
+  /* ── #hashtags in the text, a light way to tag a page as you write ── */
+  var TAG_RE = /(^|[^\p{L}\p{N}&#/])#([\p{L}][\p{L}\p{N}_\-]*)/gu;
+  function hashtags(text) {
+    var out = [], seen = {}, m;
+    TAG_RE.lastIndex = 0;
+    while ((m = TAG_RE.exec(String(text || '')))) { var t = m[2].toLowerCase(); if (!seen[t]) { seen[t] = 1; out.push(t); } }
+    return out;
+  }
+  function topHashtags(entries, n) {
+    var c = {};
+    (entries || []).forEach(function (e) { if (written(e)) hashtags((e.title || '') + ' ' + (e.body || '')).forEach(function (t) { c[t] = (c[t] || 0) + 1; }); });
+    return Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); }).slice(0, n || 10).map(function (t) { return { tag: t, n: c[t] }; });
+  }
+
+  /* ── letters to your future self ──
+     {id, title, body, writtenOn, openOn, createdAt, openedOn} — sealed until openOn */
+  function letterState(l, today) { return l.openedOn ? 'opened' : (l.openOn || '') <= today ? 'ready' : 'sealed'; }
+  function untilLabel(today, d) {
+    var n = daysBetween(today, d);
+    if (n <= 0) return 'today';
+    if (n === 1) return 'tomorrow';
+    if (n < 14) return 'in ' + n + ' days';
+    if (n < 60) return 'in ' + Math.round(n / 7) + ' weeks';
+    if (n < 700) return 'in ' + Math.round(n / 30.44) + ' months';
+    return 'in ' + Math.round(n / 365.25) + ' years';
+  }
+  function agoLabel(from, today) {
+    var n = daysBetween(from, today);
+    if (n <= 0) return 'today';
+    if (n === 1) return 'yesterday';
+    if (n < 14) return n + ' days ago';
+    if (n < 60) return Math.round(n / 7) + ' weeks ago';
+    if (n < 700) return Math.round(n / 30.44) + ' months ago';
+    return Math.round(n / 365.25) + ' years ago';
+  }
+
   /* ── greeting ── */
   function greeting(h, name) {
     var g = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late night';
@@ -293,7 +381,9 @@
     words: words, entryWords: entryWords, readMinutes: readMinutes, written: written,
     byDay: byDay, streak: streak, isMilestone: isMilestone, recentDays: recentDays, dayMood: dayMood,
     onThisDay: onThisDay, tokens: tokens, search: search, newestFirst: newestFirst, groupByMonth: groupByMonth,
-    plain: plain, snippet: snippet, stats: stats, promptFor: promptFor, toMarkdown: toMarkdown,
+    plain: plain, snippet: snippet, stats: stats,
+    since: since, weeklyWords: weeklyWords, timeOfDay: timeOfDay, byWeekday: byWeekday, moodDays: moodDays, topWords: topWords,
+    hashtags: hashtags, topHashtags: topHashtags, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
     esc: esc, renderText: renderText, greeting: greeting
   };
 });

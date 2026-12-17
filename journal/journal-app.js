@@ -122,7 +122,8 @@
   }
   function render() {
     paintRail();
-    if (S.view === 'entries') paintEntries();
+    if (JApp.views[S.view]) JApp.views[S.view]();
+    else if (S.view === 'entries') paintEntries();
     else if (S.view === 'calendar') paintCalendar();
     else if (S.view === 'settings') paintSettings();
     else paintWrite();
@@ -135,6 +136,7 @@
     el.title = s.current ? `${plural(s.current, 'day')} in a row${s.wroteToday ? '' : '. Write today to keep it going'}. Best: ${plural(s.best, 'day')}.` : 'Write today to start a streak';
     el.innerHTML = `${lotus()}<b>${s.current}</b><small>day streak</small>
       <div class="wk">${wk.map(d => `<i class="${d.wrote ? 'on' : ''} ${d.date === t ? 'today' : ''}"></i>`).join('')}</div>`;
+    JApp.hooks.rail.forEach(fn => fn());
   }
 
   /* ═════════════ Write ═════════════ */
@@ -172,7 +174,9 @@
             ${reading ? '' : `<button class="chip" id="w-tpl" title="Start from a template">${icon('layers')}Template</button>
             <button class="chip" id="w-spark" title="A prompt to write about">${icon('spark')}Prompt</button>`}
             <button class="chip" id="w-photo" title="Add photos">${icon('image')}Photo</button>
+            ${reading ? '' : JApp.hooks.tools.map(fn => fn()).join('')}
           </div>
+          <div id="w-live"></div>
           ${reading
             ? `<div class="pg-read" id="w-read-body">${(p.body || '').trim() ? C.renderText(p.body) : '<p class="empty">Nothing written on this page.</p>'}</div>`
             : `<textarea class="pg-body" id="w-body" placeholder="${esc(placeholder(isToday))}" spellcheck="true">${esc(p.body || '')}</textarea>`}
@@ -231,6 +235,7 @@
     return `<div class="spark chrome" id="spark">
       <p class="hello">${esc(C.greeting(hour(), name))}</p>
       <p class="hello-sub">${esc(sub)}</p>
+      ${JApp.hooks.spark.map(fn => fn()).join('')}
       ${pr ? `<div class="prompt-card">
         <span class="eyebrow">Today's spark · ${esc(P.THEMES[pr.theme] || '')}</span>
         <p class="prompt" id="sp-text">${esc(pr.text)}</p>
@@ -276,9 +281,11 @@
       else if (im) lightbox(im.getAttribute('src'));
     };
     bindFoot();
+    JApp.hooks.bindWrite.forEach(fn => fn());
     if ($('spark')) {
       $('spark').onclick = ev => {
-        const o = ev.target.closest('[data-open]'), tp = ev.target.closest('[data-tpl]');
+        const o = ev.target.closest('[data-open]'), tp = ev.target.closest('[data-tpl]'), lt = ev.target.closest('[data-letter]');
+        if (lt) { S.letter = lt.dataset.letter; go('letters'); return; }
         if (o) openEntry(o.dataset.open, true);
         else if (tp) applyTemplate(tp.dataset.tpl);
       };
@@ -617,8 +624,10 @@
     const all = entries().filter(written);
     const usedTags = tags().filter(t => all.some(e => e.tagId === t.id));
     const years = [...new Set(all.map(e => (e.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+    const hts = C.topHashtags(all, 8);
     $('view').innerHTML = `<section class="lib">
       <div class="lib-head"><h1 class="h1">Entries</h1><span class="count" id="lib-count"></span><span class="grow"></span>
+        ${all.length > 3 ? `<button class="btn ghost" id="lib-random" title="Open a page you wrote a while ago">${icon('shuffle')}Surprise me</button>` : ''}
         <button class="btn soft" id="lib-new">${icon('plus')}New page</button></div>
       <div class="search">${icon('search')}<input id="q" type="search" placeholder="Search every page" value="${esc(S.q)}" autocomplete="off"><kbd>Ctrl K</kbd></div>
       <div class="filters" id="filters">
@@ -628,17 +637,25 @@
         ${C.MOODS.map(m => `<button class="mood ${S.f.mood === m.k ? 'on' : ''}" data-fm="${m.k}" style="--m:${m.hex}" title="${m.label}"></button>`).join('')}
         ${usedTags.length ? '<span class="sep"></span>' + usedTags.map(t => `<button class="chip ${S.f.tagId === t.id ? 'on' : ''}" data-ft="${t.id}"><span class="dot" style="--c:${t.hex}"></span>${esc(t.name)}</button>`).join('') : ''}
         ${years.length > 1 ? '<span class="sep"></span>' + years.map(y => `<button class="chip ${S.f.year === y ? 'on' : ''}" data-fy="${y}">${y}</button>`).join('') : ''}
+        ${hts.length ? '<span class="sep"></span>' + hts.map(h => `<button class="chip ht-chip ${S.f.hashtag === h.tag ? 'on' : ''}" data-fh="${esc(h.tag)}" title="${plural(h.n, 'page')}">#${esc(h.tag)}</button>`).join('') : ''}
       </div>
       <div id="lib-list"></div></section>`;
     let qt = null;
     $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { S.q = $('q').value; paintList(); }, 110); });
     $('lib-new').onclick = () => { newDraft(today()); go('write'); };
+    if ($('lib-random')) $('lib-random').onclick = () => {
+      const old = all.filter(e => e.date < C.addDays(today(), -7));
+      const pick = (old.length ? old : all)[Math.floor(Math.random() * (old.length || all.length))];
+      openEntry(pick.id, true);
+      toast('From ' + C.agoLabel(pick.date, today()));
+    };
     $('filters').onclick = ev => {
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.f) S.f[b.dataset.f] = !S.f[b.dataset.f];
       if (b.dataset.fm) S.f.mood = S.f.mood === b.dataset.fm ? null : b.dataset.fm;
       if (b.dataset.ft) S.f.tagId = S.f.tagId === b.dataset.ft ? null : b.dataset.ft;
       if (b.dataset.fy) S.f.year = S.f.year === b.dataset.fy ? null : b.dataset.fy;
+      if (b.dataset.fh) S.f.hashtag = S.f.hashtag === b.dataset.fh ? null : b.dataset.fh;
       paintEntries();
     };
     $('lib-list').onclick = ev => { const c = ev.target.closest('[data-open]'); if (c) openEntry(c.dataset.open); };
@@ -685,6 +702,7 @@
   /* ═════════════ Calendar ═════════════ */
   function paintCalendar() {
     const t = today();
+    if (S.calMode === 'insights' && JApp.views.insights) { JApp.views.insights(); return; }
     if (!S.calYm) S.calYm = t.slice(0, 7);
     if (!S.year) S.year = +t.slice(0, 4);
     if (!S.calSel && S.calYm === t.slice(0, 7)) S.calSel = t;
@@ -695,7 +713,7 @@
     $('view').innerHTML = `<section class="cal">
       <div class="cal-head">${head}<span class="grow"></span>
         <button class="btn ghost" id="cal-today">Today</button>
-        <div class="seg"><button data-mode="month" class="${S.calMode === 'month' ? 'on' : ''}">Month</button><button data-mode="year" class="${S.calMode === 'year' ? 'on' : ''}">Year in pixels</button></div></div>
+        <div class="seg"><button data-mode="month" class="${S.calMode === 'month' ? 'on' : ''}">Month</button><button data-mode="year" class="${S.calMode === 'year' ? 'on' : ''}">Year in pixels</button><button data-mode="insights" class="${S.calMode === 'insights' ? 'on' : ''}">Insights</button></div></div>
       <div class="cal-cols cal-${S.calMode}"><div>
       <div id="cal-body">${S.calMode === 'year' ? yearHTML(bd, t) : monthHTML(bd, t)}</div>
       <div class="legend">${C.MOODS.map(m => `<span><i style="--c:${m.hex}"></i>${m.label}</span>`).join('')}<span><i style="--c:var(--pad)"></i>Wrote, no mood</span></div></div>
@@ -811,6 +829,7 @@
         ${toggle('fade', 'Quiet while typing', 'Menus fade away as you write and come back when you move the mouse', pref('fade', true) !== false)}
         ${toggle('fullscreen', 'Focus mode goes full screen', 'On computers', pref('fullscreen', true) !== false)}
       </div>
+      ${(JApp.hooks.settings || []).map(fn => fn()).join('')}
       <div class="group"><h2>Saving and sync</h2>${syncHTML()}</div>
       <div class="group"><h2>Keep a copy</h2><p class="sub">Every page as one Markdown file: readable anywhere, forever. Photos stay in the app.</p>
         <div class="row"><button class="btn soft" id="export-md">${icon('down')}Download as Markdown</button>
@@ -829,6 +848,7 @@
     $('export-md').onclick = exportMd;
     v.onclick = ev => { const a = ev.target.closest('[data-open]'); if (a) { ev.preventDefault(); openEntry(a.dataset.open); } };
     bindSync();
+    (JApp.hooks.bindSettings || []).forEach(fn => fn());
   }
   function toggle(k, title, sub, on) {
     return `<div class="toggle" data-pref="${k}" role="switch" aria-checked="${on}" tabindex="0"><div><b>${esc(title)}</b><span>${esc(sub)}</span></div><span class="switch ${on ? 'on' : ''}"></span></div>`;
@@ -960,15 +980,25 @@
     lastDay = t;
   }, 30000);
 
+  /* ── for the other journal files (letters, insights, lock, voice) ── */
+  const JApp = window.JApp = {
+    S, C, P, ST, $, esc, db, today, tz, hour, uid, icon, lotus, toast, sheet, closeSheet, go, render, paintRail,
+    plural, fmtN, shortDate, moodHex, tags, tag, entries, byId, written, openEntry, newDraft, page, edit, focusEnd, grow,
+    afterType: () => afterType(), updateCount: () => updateCount(), bloom, ripple, emptyState, pref,
+    views: {}, hooks: { rail: [], spark: [], tools: [], bindWrite: [], start: [], settings: [], bindSettings: [] }
+  };
+
   /* ── start ── */
   applyLook();
   const hashView = (location.hash || '').slice(1);
-  if (['entries', 'calendar', 'settings', 'write'].indexOf(hashView) >= 0) S.view = hashView;
-  ST.ready.then(() => {
+  if (['entries', 'calendar', 'settings', 'write', 'letters'].indexOf(hashView) >= 0) S.view = hashView;
+  if (hashView === 'insights') { S.view = 'calendar'; S.calMode = 'insights'; }
+  document.addEventListener('DOMContentLoaded', () => ST.ready.then(() => {
     lastDay = today();
     openToday();
     render();
-  });
+    JApp.hooks.start.forEach(fn => fn());
+  }));
   if (ST.MODE === 'hosted' && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('../sw.js').catch(() => {}); });
   }

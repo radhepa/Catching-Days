@@ -309,6 +309,11 @@ For your first day, add a class and a few tasks in **Plan**, choose what belongs
 - **Entries** searches every page, with filters for starred pages, photos, moods, types and years. **Calendar** shows the month as mood-coloured lily pads and the whole year in pixels.
 - **Focus mode** (Ctrl+.) leaves only the words, full screen. Menus fade while you type. Three looks (paper, dusk, night) and three writing faces (book, clean, typewriter).
 - **Read mode** shows a past page as a clean, printable page, with light formatting: `**bold**`, `*italic*`, `# headings`, `> quotes`, `- lists` and `- [ ] checkboxes`.
+- **Letters to future you.** Write a letter, seal it for a month, a year, five years or any date, and it stays shut until then. On the day, it arrives on your writing page with a wax seal to break. Keep it in your journal, or write back.
+- **Insights** (Calendar → Insights) show your words week by week, when and on which days you write, how your moods add up, and the words you use most. Tap a word to find every page with it, or open **See the numbers** for the plain table.
+- **#hashtags** anywhere in a page become filters in Entries. **Surprise me** opens a random old page.
+- **Speak** turns your voice into text where the browser supports it (Chrome, Edge, Safari). Say "new paragraph", "period" or "question mark" as you go.
+- **Lock with a passcode** (Settings → Privacy) hides the journal behind a keypad on this device, and locks again after a few minutes away. It keeps the screen private; it does not encrypt your data.
 - **Download as Markdown** in its Settings saves every page as one file.
 
 It shares everything with Catching Days: an entry written in one is in the other, both can be open at the same time without overwriting each other, the local server writes the same **focus-data.json**, and the installed app syncs through the same private repository (paste the setup code from **Settings → Cloud sync**).
