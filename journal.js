@@ -507,6 +507,7 @@ function diaHeader(){
       :`<button class="pbtn" onclick="tagsModal()">Tags</button>
         <button class="pbtn" onclick="catsModal()">Categories</button>
         <button class="pbtn" onclick="templatesModal()">Templates</button>
+        <a class="pbtn" href="journal/" target="_blank" rel="noopener" title="The Journal app: a quiet page just for writing, with the same entries" style="text-decoration:none;color:inherit">Writing app ↗</a>
         <button class="pbtn go" onclick="diaryModal()">+ New entry</button>`}</div>
   </div>`;
 }

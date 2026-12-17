@@ -160,3 +160,27 @@ test('fonts are cached on first use and then served from cache', async () => {
   assert.equal(again.body, 'font');
   assert.equal(calls, 1, 'second request came from the cache');
 });
+
+test('the shell lists every local file the Journal app loads', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'journal', 'index.html'), 'utf8');
+  const shell = new Set([...SRC.matchAll(/'\.\/([^']*)'/g)].map(m => m[1]));
+  const wanted = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"|<link[^>]*rel="(?:stylesheet|manifest|icon|apple-touch-icon)"[^>]*href="([^"]+)"|<img[^>]*\ssrc="([^"]+)"/g)]
+    .map(m => (m[1] || m[2] || m[3]).split('?')[0])
+    .filter(u => !/^https?:/.test(u))
+    .map(u => new URL(u, 'https://x/journal/').pathname.slice(1));
+  assert.ok(wanted.length > 8, 'found the journal files');
+  assert.ok(shell.has('journal/') && shell.has('journal/index.html'));
+  const missing = wanted.filter(u => !shell.has(u));
+  assert.deepEqual(missing, [], 'add these to SHELL in sw.js and bump CACHE');
+});
+
+test('offline navigation inside journal/ falls back to the Journal, not the main app', async () => {
+  let online = true;
+  const { fire } = boot({ fetchImpl: async u => { if (!online) throw new TypeError('offline'); return resp('page:' + (u.url || u)); } });
+  await fire('install').waited;
+  online = false;
+  const r = await fire('fetch', get('journal/somewhere')).responded;
+  assert.match(r.body, /journal\/index\.html/);
+  const main = await fire('fetch', get('elsewhere')).responded;
+  assert.match(main.body, /catching-days\.html/);
+});

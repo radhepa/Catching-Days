@@ -1397,10 +1397,11 @@ button.set-row:hover{background:#ebe3d4}
 <!-- optional add-on: loaded before the app so its saved data is shaped on the first read; Settings switches it on -->
 <script src="addons/bio/bio.js?v=1"></script>
 <!-- the Journal, its Vault, Focus and Stats share the app's globals the same way, so they load before it too -->
-<script src="journal.js?v=1"></script>
+<script src="journal.js?v=2"></script>
 <script src="journal-vault.js?v=1"></script>
 <script src="focus.js?v=1"></script>
 <script src="stats.js?v=1"></script>
+<script src="tab-merge.js?v=1"></script>
 <script>
 /* ═══════════════ store ═══════════════ */
 /* One-time move from the old storage names (radhelabs.*) to catchingdays.*.
@@ -1601,6 +1602,7 @@ const MODE=(()=>{
 const SERVER=MODE==='server';
 document.documentElement.dataset.mode=MODE;
 let CACHE_HIT=false;          // did the browser actually hand us a saved database? (declared before boot() runs)
+let lastStored=null;          // the text this tab last read from or wrote to storage (see storeDb)
 let db=boot();
 if(!db.onboarded && (db.classes.length||db.assignments.length||db.sessions.length)) db.onboarded=true;
 
@@ -1628,6 +1630,7 @@ function boot(){
   let raw=null;
   try{
     raw=localStorage.getItem(KEY);
+    lastStored=raw;
     if(raw){ CACHE_HIT=true; return ensureSettings(Object.assign(clone(blank),JSON.parse(raw))); }
     const old=localStorage.getItem('focus.pomodoro.v1');   // migrate v1
     if(old){
@@ -1655,7 +1658,7 @@ function save(){
   if(window.RLSync) RLSync.dirty();
 }
 function cacheSave(){
-  try{ localStorage.setItem(KEY,JSON.stringify(db)); return true; }
+  try{ storeDb(); return true; }
   catch(e){
     if(HEALTH.file||!HEALTH.write) return false;    // already surfaced in the banner
     if(!saveWarned){ saveWarned=true;
@@ -1663,6 +1666,42 @@ function cacheSave(){
     return false;
   }
 }
+
+/* ── other tabs ──
+   The Journal app (journal/) and any second copy of this page keep the same
+   database in this browser's storage. Writing ours over the top would undo
+   whatever they saved since we last looked, so a write first merges in
+   anything new (record by record, like cloud sync; see tab-merge.js), and a
+   save from another tab is merged in the moment it lands. */
+function storeDb(){
+  const now=localStorage.getItem(KEY);
+  if(now!==null&&now!==lastStored) absorbStored(now);
+  const txt=JSON.stringify(db);
+  localStorage.setItem(KEY,txt);
+  lastStored=txt;
+}
+function absorbStored(txt){
+  if(!window.CDTabMerge) return null;
+  const r=CDTabMerge.absorb(lastStored,db,txt,{keep:['active','loads']});
+  if(!r) return null;
+  db=ensureSettings(Object.assign(clone(blank),r.db));
+  if(!db.onboarded && (db.classes.length||db.assignments.length||db.sessions.length)) db.onboarded=true;
+  return r;
+}
+window.addEventListener('storage',e=>{
+  if(e.key!==KEY||e.newValue==null||e.newValue===lastStored) return;
+  let r=null;
+  try{ r=absorbStored(e.newValue); }catch(err){ return; }
+  if(!r) return;
+  lastStored=e.newValue;
+  if(!r.same){ clearTimeout(saveT); saveT=setTimeout(cacheSave,60); }   // our own unsaved edits go back out
+  if(window.RLSync) RLSync.dirty();
+  try{
+    if($('modals').innerHTML.trim()) return;      // never pull a form out from under someone mid-edit
+    if(!db.onboarded||$('shell').classList.contains('hide')) return;
+    if(cur==='set') tab('set'); else repaint();
+  }catch(err){}
+});
 
 /* ═══════════════ util ═══════════════ */
 const $=id=>document.getElementById(id);
@@ -5940,7 +5979,7 @@ document.addEventListener('mousedown',e=>{
 });
 window.addEventListener('beforeunload',()=>{
   clearTimeout(saveT); clearTimeout(fileT);
-  try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){}
+  try{ storeDb(); }catch(e){}
   // fetch() can get cancelled mid-flight when the tab closes; sendBeacon is
   // built for exactly this — it's queued by the browser and survives unload.
   if(SERVER){ try{ navigator.sendBeacon('/focus-data.json', new Blob([JSON.stringify(db)],{type:'text/plain'})); }catch(e){} }
@@ -5979,7 +6018,7 @@ setInterval(()=>{ if(!document.hidden) peek(); },45000);
 /* ── load counter: the honest test of whether anything is persisting ── */
 db.loads=(db.loads||0)+1;
 if(!db.firstRun) db.firstRun=Date.now();
-try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){}
+try{ storeDb(); }catch(e){}
 
 function paintWarn(){
   const el=$('warn'); if(!el) return;

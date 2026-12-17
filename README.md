@@ -299,6 +299,20 @@ For your first day, add a class and a few tasks in **Plan**, choose what belongs
 | Artwork or styles are missing | Extract the whole download and keep the supporting folders beside the HTML file. |
 | The Calendar says to restart Catching Days | The server window was started before calendars could be read. Close it and start the app again. |
 
+## The Journal app
+
+**journal/** is a second app made only for writing: no pond, no tasks, no timers. Open it from **Journal → Writing app ↗**, or go to `http://127.0.0.1:8765/journal/` while the server runs (on a hosted copy, add `journal/` to the address). Install it to your home screen or desktop like the main app; it has its own icon, Hasu on ink blue.
+
+- **Today's page** opens ready to write and saves as you type. A daily spark (a prompt), your pages from a week, a month and years ago on this date, and a few templates sit on an empty page and step aside once you start.
+- **Mood and type** work as they do in the main Journal: the first mood of the day makes that page the Daily, which colours the day.
+- **A daily word goal** fills a ring and an ink line across the top, and a lotus opens when you reach it. Your writing streak lives in the sidebar, with a moment at 3, 7, 14, 30, 100 and 365 days.
+- **Entries** searches every page, with filters for starred pages, photos, moods, types and years. **Calendar** shows the month as mood-coloured lily pads and the whole year in pixels.
+- **Focus mode** (Ctrl+.) leaves only the words, full screen. Menus fade while you type. Three looks (paper, dusk, night) and three writing faces (book, clean, typewriter).
+- **Read mode** shows a past page as a clean, printable page, with light formatting: `**bold**`, `*italic*`, `# headings`, `> quotes`, `- lists` and `- [ ] checkboxes`.
+- **Download as Markdown** in its Settings saves every page as one file.
+
+It shares everything with Catching Days: an entry written in one is in the other, both can be open at the same time without overwriting each other, the local server writes the same **focus-data.json**, and the installed app syncs through the same private repository (paste the setup code from **Settings → Cloud sync**).
+
 ## Bio (optional)
 
 The **addons/bio** folder adds a structured profile page under **You**: career, projects, skills, hobbies and the people in your life, ready to export for applications. It is off by default. Turn it on in **Settings → Add-ons**, then switch off any sections you don't want, such as People. Delete the folder and the app runs without it.
