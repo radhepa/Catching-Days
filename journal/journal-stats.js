@@ -44,6 +44,7 @@
       </div>
       <div class="group"><h2>How the days felt</h2><p class="sub">Each day's mood, as on the calendar</p>
         ${moods.some(m => m.n) ? rows(moods.map(m => ({ label: m.label, n: m.n, color: m.hex, dot: m.hex, tip: `${m.label}: ${plural(m.n, 'day')}` })), true) : '<p class="count">Pick a mood on a page and it shows up here.</p>'}</div>
+      ${moodTrend(t)}
       ${A.acts ? A.acts.insightsHTML(list) : ''}
       ${people.length ? `<div class="group"><h2>People in your pages</h2><p class="sub">Everyone you @mention, by the pages they're in. Tap a name to read them</p>
         <div id="ins-people">${rows(people.map(x => ({ label: '@' + x.name, n: x.n, person: x.key, tip: `@${x.name}: ${plural(x.n, 'page')}, last on ${A.shortDate(x.last)}` })))}</div></div>` : ''}
@@ -63,6 +64,32 @@
     if (A.acts) A.acts.bindInsights();
     const cl = $('view').querySelector('.cloud');
     if (cl) cl.onclick = ev => { const b = ev.target.closest('[data-w]'); if (b) { S.q = b.dataset.w; S.f = {}; A.go('entries'); } };
+  }
+
+  /* how the days felt over time: one line, weekly (monthly over long spans), gaps where no moods */
+  function moodTrend(t) {
+    const fromD = from(t) || (A.entries().map(e => e.date).filter(Boolean).sort()[0]) || t;
+    const s = C.moodSeries(A.entries(), fromD, t), pts = s.points, have = pts.filter(p => p.avg != null);
+    if (have.length < 2) return '';
+    const W = 640, H = 220, L = 58, R = 34, T = 16, B = 30, n = pts.length;
+    const x = i => L + (n === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (n - 1)), y = v => T + ((5 - v) / 4) * (H - T - B);
+    const lab = p => s.unit === 'week' ? A.shortDate(p.key).replace(/(st|nd|rd|th)(,.*)?$/, '') : C.MONTHS[+p.key.slice(5, 7) - 1].slice(0, 3) + ' ’' + p.key.slice(2, 4);
+    const long = p => s.unit === 'week' ? 'Week of ' + A.shortDate(p.key) : C.monthLabel(p.key);
+    let d = '', run = false;
+    pts.forEach((p, i) => { if (p.avg == null) { run = false; return; } d += (run ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.avg).toFixed(1); run = true; });
+    const every = Math.max(1, Math.ceil(n / 7)), lastI = pts.map(p => p.avg != null).lastIndexOf(true);
+    const step = n > 1 ? (W - L - R) / (n - 1) : W - L - R;
+    const svg = `<svg class="mood-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="Average mood by ${s.unit}">
+      ${C.MOODS.map((m, i) => { const yy = y(5 - i); return `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" class="gl"/><circle cx="${L - 46}" cy="${yy}" r="4" fill="${m.hex}"/><text x="${L - 38}" y="${yy + 4}" class="yl">${m.label}</text>`; }).join('')}
+      <path d="${d}" class="ln"/>
+      ${pts.map((p, i) => p.avg == null ? '' : `<circle cx="${x(i).toFixed(1)}" cy="${y(p.avg).toFixed(1)}" r="${i === lastI ? 4.5 : 3}" class="pt${i === lastI ? ' last' : ''}"/>`).join('')}
+      ${lastI >= 0 ? `<text x="${(x(lastI) + 8).toFixed(1)}" y="${(y(pts[lastI].avg) + 4).toFixed(1)}" class="vl">${pts[lastI].avg.toFixed(1)}</text>` : ''}
+      ${pts.map((p, i) => (i % every === (n - 1) % every) ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="xl">${esc(lab(p))}</text>` : '').join('')}
+      ${pts.map((p, i) => `<rect x="${(x(i) - step / 2).toFixed(1)}" y="${T - 6}" width="${Math.max(6, step).toFixed(1)}" height="${H - T - B + 12}" class="hit"
+        data-tip="${esc(long(p) + ': ' + (p.avg == null ? 'no moods' : `${p.avg.toFixed(1)} of 5, ${C.MOODS[Math.max(0, Math.min(4, 5 - Math.round(p.avg)))].label.toLowerCase()} on average over ${plural(p.n, 'day')}`))}"/>`).join('')}
+    </svg>`;
+    return `<div class="group"><h2>How your mood moved</h2><p class="sub">Each day's mood, averaged by ${s.unit}: Great is 5, Bad is 1. Gaps are ${s.unit}s without a mood</p>${svg}
+      ${table([s.unit === 'week' ? 'Week of' : 'Month', 'Average mood', 'Days'], pts.filter(p => p.avg != null).map(p => [s.unit === 'week' ? A.shortDate(p.key) : C.monthLabel(p.key), p.avg.toFixed(1), p.n]))}</div>`;
   }
 
   /* week columns: thin bars from one baseline, the busiest week and this week labelled */
