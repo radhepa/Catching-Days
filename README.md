@@ -319,7 +319,9 @@ For your first day, add a class and a few tasks in **Plan**, choose what belongs
 - **Voice memos.** Tap **Memo** to record up to three minutes on a page and play it back later, with its waveform. Memos are saved with the page (about 250 KB a minute), so they sync like everything else.
 - **Speak** turns your voice into text where the browser supports it (Chrome, Edge, Safari). Say "new paragraph", "period" or "question mark" as you go.
 - **Lock with a passcode** (Settings → Privacy) hides the journal behind a keypad on this device, and locks again after a few minutes away. It keeps the screen private; it does not encrypt your data.
-- **Download as Markdown** in its Settings saves every page as one file.
+- **Sounds to write to.** The speaker button beside Focus plays rain, a storm, a crackling fire, waves or a low hum, with its own volume. It keeps playing in focus mode, and remembers your choice on this device.
+- **Sketch** (in the tools under a page) opens a small canvas with six inks, an eraser and undo. Pen pressure works on a tablet. **Add to page** puts the drawing with the page's photos.
+- **Download as Markdown** in its Settings saves every page as one file. **Import pages** reads that file back, or any Markdown or text file: pages with a date heading land on that date, a file named with a date becomes that day's page, and pages you already have are skipped. You see the list before anything is added.
 
 It shares everything with Catching Days: an entry written in one is in the other, both can be open at the same time without overwriting each other, the local server writes the same **focus-data.json**, and the installed app syncs through the same private repository (paste the setup code from **Settings → Cloud sync**).
 

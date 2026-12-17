@@ -773,3 +773,41 @@ button.rc-pad:hover i{transform:scale(1.08) rotate(-6deg)}
 @media (max-width:760px){.rec-meter{width:80px}.memo{max-width:none}.memo-wave{gap:1px}}
 @media (prefers-reduced-motion:reduce){.rec-dot{animation:none}}
 @media print{.memos,.rec-panel{display:none}}
+
+/* ═══════════ Round 6: sounds, sketch, import ═══════════ */
+#w-sound.on{color:var(--accent);background:var(--accent2)}
+.amb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin:6px 0 18px}
+.amb{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 8px 12px;border-radius:16px;background:var(--chip);font-size:13.5px;font-weight:500;color:var(--ink2);transition:background .2s,transform .15s}
+.amb:active{transform:scale(.96)}
+.amb.on{background:var(--accent2);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.amb-ic{width:44px;height:44px;border-radius:50%;position:relative;overflow:hidden;background:color-mix(in srgb,var(--accent) 14%,var(--page))}
+.amb-ic::before,.amb-ic::after{content:'';position:absolute;inset:0}
+.amb-rain::before{background:repeating-linear-gradient(105deg,transparent 0 6px,color-mix(in srgb,var(--accent) 55%,transparent) 6px 7px);opacity:.8}
+.amb-storm{background:color-mix(in srgb,#2c3e50 40%,var(--page))}
+.amb-storm::before{background:repeating-linear-gradient(110deg,transparent 0 4px,rgba(255,255,255,.55) 4px 5px)}
+.amb-storm::after{background:linear-gradient(160deg,transparent 45%,#f6d365 46% 52%,transparent 53%)}
+.amb-fire{background:radial-gradient(circle at 50% 85%,#f6b04a 0,#d4672f 38%,color-mix(in srgb,#d4672f 20%,var(--page)) 70%)}
+.amb-waves::before{background:radial-gradient(circle at 50% 120%,transparent 50%,color-mix(in srgb,var(--accent) 60%,transparent) 51% 56%,transparent 57%),radial-gradient(circle at 50% 150%,transparent 50%,color-mix(in srgb,var(--accent) 40%,transparent) 51% 56%,transparent 57%)}
+.amb-hum::before{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 45%,transparent) 0 18%,transparent 19% 34%,color-mix(in srgb,var(--accent) 25%,transparent) 35% 40%,transparent 41%)}
+.amb.on .amb-ic{animation:amb 2.4s ease-in-out infinite}
+@keyframes amb{50%{transform:scale(1.07)}}
+.amb-vol{display:flex;align-items:center;gap:14px;margin:0 0 18px;font-size:13.5px;color:var(--dim)}
+.amb-vol input{flex:1;accent-color:var(--accent)}
+.sheet.sk-sheet .box{max-width:860px;width:calc(100vw - 32px)}
+.sk-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sk-head h2{margin:0}
+.sk-cv{display:block;width:100%;aspect-ratio:4/3;max-height:62vh;border-radius:14px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line);touch-action:none;cursor:crosshair}
+.sk-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
+.sk-inks,.sk-sizes{display:flex;align-items:center;gap:7px}
+.sk-ink{width:26px;height:26px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--page),0 0 0 3px transparent;transition:box-shadow .15s}
+.sk-ink.on{box-shadow:0 0 0 2px var(--page),0 0 0 4px var(--ink2)}
+.sk-eraser{background:repeating-linear-gradient(45deg,var(--chip) 0 4px,var(--line) 4px 8px)}
+.sk-size{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--chip)}
+.sk-size i{border-radius:50%;background:var(--ink2)}
+.sk-size.on{background:var(--accent2)}
+.imp-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 18px;max-height:240px;overflow:auto}
+.imp-list div{display:flex;gap:12px;font-size:13.5px;color:var(--dim)}
+.imp-list b{font-weight:500;color:var(--ink2);min-width:88px}
+.imp-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imp-list .more{font-style:italic}
+@media (prefers-reduced-motion:reduce){.amb.on .amb-ic{animation:none}}

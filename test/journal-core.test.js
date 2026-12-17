@@ -252,3 +252,20 @@ test('memory nudge: the same day six months or years back, never last week', () 
   assert.equal(C.memoryNudge([E('2026-12-10', 'last week')], '2026-12-17'), null);
   assert.match(C.memoryNudge([E('2026-06-17', 'Summer started with a long swim at the lake')], '2026-12-17').text, /^Six months ago today, you wrote “Summer started/);
 });
+
+test('import: the Markdown export comes back as the same pages', () => {
+  const src = [E('2026-11-30', 'Last of November.'), E('2026-12-16', 'Finished it.\n\n- a', { title: 'Done!', mood: 'good', tagId: 'daily', star: true })];
+  const md = C.toMarkdown(src, { title: 'Journal', exportedOn: '2026-12-17', tagName: id => (id === 'daily' ? 'Daily' : '') });
+  assert.deepEqual(C.parseImport(md, { today: '2026-12-17' }), [
+    { date: '2026-11-30', title: '', body: 'Last of November.', mood: null, star: false, tagName: '' },
+    { date: '2026-12-16', title: 'Done!', body: 'Finished it.\n\n- a', mood: 'good', star: true, tagName: 'Daily' }
+  ]);
+});
+
+test('import: date headings, dated file names, and plain files', () => {
+  assert.deepEqual(C.parseImport('## 2024-03-05 Lake\nA\n## 2024-03-06\nB').map(p => [p.date, p.title, p.body]), [['2024-03-05', 'Lake', 'A'], ['2024-03-06', '', 'B']]);
+  assert.deepEqual(C.parseImport('# Trip\nWe went.', { name: '2024-03-05 Lake trip.md', today: '2026-12-17' })[0], { date: '2024-03-05', title: 'Trip', body: 'We went.', mood: null, star: false, tagName: '' });
+  const plain = C.parseImport('Just words.\r\nMore.', { name: 'notes_from_camp.txt', today: '2026-12-17', fileDate: '2025-07-01' })[0];
+  assert.deepEqual([plain.date, plain.title, plain.body], ['2025-07-01', 'notes from camp', 'Just words.\nMore.']);
+  assert.equal(C.parseImport('   ', { name: 'empty.md', today: '2026-12-17' }).length, 0, 'an empty file brings nothing');
+});

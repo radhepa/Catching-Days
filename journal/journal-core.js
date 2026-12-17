@@ -457,6 +457,62 @@
     return { date: m.date, id: e.id, text: m.label + ' today, you wrote “' + what + '”.' };
   }
 
+  /* ── bringing pages in ── from Markdown or plain text: this app's own
+     export (### Wednesday, December 16th, 2026 · Title, then _Mood: … _),
+     headings that start with a date (## 2024-03-05 Title), a file named by
+     its date (2024-03-05 Trip.md), or failing all that, one page dated by
+     the file. Returns [{date, title, body, mood, star, tagName}]. */
+  var MONTH_RE = MONTHS.join('|');
+  var LONG_HEAD = new RegExp('^#{1,4}\\s+(?:[A-Z][a-z]+,\\s+)?(' + MONTH_RE + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})(?:\\s*[·—–:-]\\s*(.*))?\\s*$');
+  var MONTH_HEAD = new RegExp('^#{1,3}\\s+(' + MONTH_RE + ')\\s+\\d{4}\\s*$');
+  var ISO_HEAD = /^#{1,4}\s+(\d{4}-\d{2}-\d{2})(?:\s*[·—–:-]?\s*(.*))?\s*$/;
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function headDate(line) {
+    var m = LONG_HEAD.exec(line);
+    if (m) return { date: m[3] + '-' + pad2(MONTHS.indexOf(m[1]) + 1) + '-' + pad2(+m[2]), title: (m[4] || '').trim() };
+    m = ISO_HEAD.exec(line);
+    if (m && parts(m[1])) return { date: m[1], title: (m[2] || '').trim() };
+    return null;
+  }
+  function readMeta(body, page) {
+    var m = /^\s*_([^_\n]*(?:Mood|Type|Starred)[^_\n]*)_\s*(\n|$)/.exec(body);
+    if (!m) return body;
+    m[1].split(' · ').forEach(function (bit) {
+      var mm;
+      if ((mm = /^Mood:\s*(.+)$/.exec(bit))) { MOODS.forEach(function (x) { if (x.label.toLowerCase() === mm[1].trim().toLowerCase()) page.mood = x.k; }); }
+      else if ((mm = /^Type:\s*(.+)$/.exec(bit))) page.tagName = mm[1].trim();
+      else if (/Starred/.test(bit)) page.star = true;
+    });
+    return body.slice(m[0].length);
+  }
+  function parseImport(text, opts) {
+    opts = opts || {};
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n'), pages = [], cur = null;
+    lines.forEach(function (line) {
+      if (MONTH_HEAD.test(line)) return; /* the export's month dividers */
+      var h = headDate(line);
+      if (h) { cur = { date: h.date, title: h.title, body: [], mood: null, star: false, tagName: '' }; pages.push(cur); return; }
+      if (cur) cur.body.push(line);
+    });
+    if (pages.length) {
+      return pages.map(function (p) {
+        var body = p.body.join('\n').replace(/^\s*\n/, '');
+        body = readMeta(body, p).replace(/^\s+|\s+$/g, '');
+        p.body = body; return p;
+      }).filter(function (p) { return p.body || p.title; });
+    }
+    /* one page for the whole file */
+    var name = String(opts.name || '').replace(/\.(md|markdown|txt)$/i, ''), date = opts.today || '', title = '';
+    var dm = /^(\d{4}-\d{2}-\d{2})[\s_\-·]*(.*)$/.exec(name);
+    if (dm && parts(dm[1])) { date = dm[1]; title = dm[2].replace(/[_]+/g, ' ').trim(); }
+    else if (opts.fileDate) { date = opts.fileDate; title = name.replace(/[_]+/g, ' ').trim(); }
+    else title = name.replace(/[_]+/g, ' ').trim();
+    var body = lines.join('\n'), t1 = /^\s*#\s+(.+)\n/.exec(body);
+    if (t1) { title = t1[1].trim(); body = body.slice(t1[0].length); }
+    body = body.replace(/^\s+|\s+$/g, '');
+    return body ? [{ date: date, title: title, body: body, mood: null, star: false, tagName: '' }] : []; /* an empty file brings nothing */
+  }
+
   /* ── greeting ── */
   function greeting(h, name) {
     var g = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late night';
@@ -473,6 +529,6 @@
     plain: plain, snippet: snippet, stats: stats,
     since: since, weeklyWords: weeklyWords, timeOfDay: timeOfDay, byWeekday: byWeekday, moodDays: moodDays, topWords: topWords,
     hashtags: hashtags, topHashtags: topHashtags, people: people, topPeople: topPeople, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
-    esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge
+    esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge, parseImport: parseImport
   };
 });
