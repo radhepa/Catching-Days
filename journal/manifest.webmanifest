@@ -1,0 +1,21 @@
+{
+  "name": "Catching Days Journal",
+  "short_name": "Journal",
+  "description": "A quiet place to write. Your Catching Days journal, and nothing else.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4efe6",
+  "theme_color": "#f4efe6",
+  "categories": ["lifestyle", "productivity"],
+  "icons": [
+    { "src": "../icons/journal-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/journal-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/journal-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Write today's page", "short_name": "Write", "url": "./#write" },
+    { "name": "Search your pages", "short_name": "Entries", "url": "./#entries" },
+    { "name": "Calendar", "url": "./#calendar" }
+  ]
+}

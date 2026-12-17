@@ -7,8 +7,10 @@
    origins (the sync API in particular) are never touched. */
 /* Bump CACHE whenever SHELL changes, so installed copies pick up the new list.
    Every script and stylesheet catching-days.html loads belongs here, so the
-   installed app opens whole the first time it's offline (test/sw.test.js checks). */
-const CACHE = 'catching-days-v11';
+   installed app opens whole the first time it's offline (test/sw.test.js checks).
+   The Journal app (journal/) lives under the same worker, so its files are
+   listed here too. */
+const CACHE = 'catching-days-v12';
 const SHELL = [
   './',
   './catching-days.html',
@@ -68,6 +70,20 @@ const SHELL = [
   './stats.css',
   './toad-collection.css',
   './toads.css',
+  './tab-merge.js',
+  // the Journal app
+  './journal/',
+  './journal/index.html',
+  './journal/manifest.webmanifest',
+  './journal/journal-app.css',
+  './journal/journal-core.js',
+  './journal/journal-prompts.js',
+  './journal/journal-store.js',
+  './journal/journal-app.js',
+  './icons/journal-192.png',
+  './icons/journal-512.png',
+  './icons/journal-apple-touch-icon.png',
+  './icons/journal-favicon-32.png',
 ];
 const NETWORK_TIMEOUT_MS = 3500;
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -89,10 +105,15 @@ self.addEventListener('activate', e => {
   );
 });
 
+/* an unknown page offline opens the app it belongs to: the Journal under journal/, Catching Days elsewhere */
+function homeFor(req) {
+  return /\/journal(\/|$)/.test(new URL(req.url).pathname) ? './journal/index.html' : './catching-days.html';
+}
+
 function networkFirst(req) {
   return new Promise(resolve => {
     let settled = false;
-    const fallback = () => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./catching-days.html'));
+    const fallback = () => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match(homeFor(req)));
     const timer = setTimeout(() => {
       fallback().then(hit => { if (hit && !settled) { settled = true; resolve(hit); } });
     }, NETWORK_TIMEOUT_MS);

@@ -15,6 +15,8 @@
                show the icon as-is: the Windows .ico, the Mac .icns (inset on
                Apple's grid, with a soft shadow) and the Linux app-menu .png
      tray      her face in the teal circle the desktop toad's tray uses
+   The Journal app (journal/) gets the same full, maskable and face framings
+   on ink blue instead of cream, so the two sit apart on a home screen.
    .ico and .icns are written here directly; both just hold PNGs. */
 const fs=require('fs'), path=require('path');
 const {chromium}=require('playwright');
@@ -23,6 +25,7 @@ const ROOT=path.join(__dirname,'..');
 const TOAD_ART=fs.readFileSync(path.join(ROOT,'toad-art.js'),'utf8');
 const PAPER='#f4f0e7';              // the app's background (manifest background_color)
 const TEAL='#1a5c60';               // the tray's circle, as in desktop-pet/pet.js
+const INK='#1d2f45';                // the Journal app's icons
 const FACE='-38 -88 76 76';         // Hasu's face, as in desktop-pet/pet.js
 
 /* runs in the page (added beside toad-art.js): Hasu's svg at a share of the box, or just her face */
@@ -32,6 +35,7 @@ function hasu(px,share,face){
   return s;
 }
 function frame(kind,px){
+  if(kind.startsWith('journal-')) return Object.assign(frame(kind.slice(8),px),{bg:INK});
   const face=kind==='face'||kind==='tile-face'||kind==='tray';
   const share={full:.86,maskable:.62,tile:.84,mac:.84}[kind]||1;
   let box=`position:absolute;inset:0`, bg=PAPER, inner=px;
@@ -39,7 +43,7 @@ function frame(kind,px){
   if(kind==='tile-face') box=`position:absolute;inset:0;border-radius:${px*.2}px`;
   if(kind==='tray') { box=`position:absolute;inset:0;border-radius:50%`; bg=TEAL; }
   if(kind==='mac') { inner=px*.8047; box=`position:absolute;left:${px*.0977}px;top:${px*.0879}px;width:${inner}px;height:${inner}px;border-radius:${px*.18}px;box-shadow:0 ${px*.01}px ${px*.025}px rgba(0,0,0,.3)`; }
-  return {box:box+`;background:${bg};overflow:hidden;display:flex;align-items:center;justify-content:center`,inner,share,face};
+  return {box,bg,inner,share,face};
 }
 
 async function main(){
@@ -51,7 +55,8 @@ async function main(){
     const k=Math.max(1,Math.ceil(1024/px));
     await pg.setViewportSize({width:px*k,height:px*k});
     const f=frame(kind,px*k);
-    await pg.setContent(`<!doctype html><html><body style="margin:0;background:transparent"><div style="position:relative;width:${px*k}px;height:${px*k}px"><div id="b" style="${f.box}"></div></div></body></html>`);
+    const box=f.box+`;background:${f.bg};overflow:hidden;display:flex;align-items:center;justify-content:center`;
+    await pg.setContent(`<!doctype html><html><body style="margin:0;background:transparent"><div style="position:relative;width:${px*k}px;height:${px*k}px"><div id="b" style="${box}"></div></div></body></html>`);
     await pg.addScriptTag({content:TOAD_ART+'\n'+hasu});
     await pg.evaluate(([inner,share,face])=>{ document.getElementById('b').innerHTML=window.hasu(inner,share,face); },[f.inner,f.share,f.face?FACE:null]);
     const big=await pg.screenshot({omitBackground:true,clip:{x:0,y:0,width:px*k,height:px*k}});
@@ -68,6 +73,13 @@ async function main(){
   out('icons/icon-192.png',await png('full',192));
   out('icons/apple-touch-icon.png',await png('full',180));
   out('icons/favicon-32.png',await png('face',32));
+
+  /* the Journal app */
+  out('icons/journal-512.png',await png('journal-full',512));
+  out('icons/journal-maskable-512.png',await png('journal-maskable',512));
+  out('icons/journal-192.png',await png('journal-full',192));
+  out('icons/journal-apple-touch-icon.png',await png('journal-full',180));
+  out('icons/journal-favicon-32.png',await png('journal-face',32));
 
   /* Windows: the app's .ico, which the toad's Start-menu shortcut uses too */
   const icoSizes=[16,20,24,32,40,48,64,96,128,256];

@@ -1,0 +1,147 @@
+'use strict';
+// The Journal app's page-free logic: dates, words, streaks, memories, search, export, prompts.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../journal/journal-core.js');
+const P = require('../journal/journal-prompts.js');
+
+const E = (date, body, o) => Object.assign({ id: date + ':' + (body || '').slice(0, 6), date, body, title: '', createdAt: Date.parse(date + 'T12:00:00Z') }, o || {});
+
+test('dates: adding days and months stays on the calendar', () => {
+  assert.equal(C.addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(C.addDays('2024-03-01', -1), '2024-02-29');
+  assert.equal(C.addMonths('2026-03-31', -1), '2026-02-28');
+  assert.equal(C.addMonths('2024-03-31', -1), '2024-02-29');
+  assert.equal(C.addMonths('2026-12-17', -12), '2025-12-17');
+  assert.equal(C.daysBetween('2026-12-01', '2026-12-17'), 16);
+  assert.equal(C.longDate('2026-12-17'), 'Thursday, December 17th');
+  assert.equal(C.longDate('2026-12-22', true), 'Tuesday, December 22nd, 2026');
+});
+
+test('dayKey follows the timezone, not the machine', () => {
+  const ts = Date.parse('2026-12-17T03:30:00Z');
+  assert.equal(C.dayKey(ts, 'America/New_York'), '2026-12-16');
+  assert.equal(C.dayKey(ts, 'Asia/Tokyo'), '2026-12-17');
+});
+
+test('words: counts words, not spaces or punctuation', () => {
+  assert.equal(C.words(''), 0);
+  assert.equal(C.words('  Hello,   world!  '), 2);
+  assert.equal(C.words("It's a well-known café — très bien."), 6);
+  assert.equal(C.words('- [ ] one\n- [x] two'), 3);
+  assert.equal(C.entryWords({ title: 'A day', body: 'went well' }), 4);
+});
+
+test('streak: today or yesterday keeps it alive; a gap ends it; best is remembered', () => {
+  const list = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-10', '2026-12-15', '2026-12-16'].map(d => E(d, 'x'));
+  let s = C.streak(list, '2026-12-17');
+  assert.deepEqual([s.current, s.best, s.wroteToday, s.days], [2, 3, false, 6]);
+  s = C.streak(list.concat([E('2026-12-17', 'y')]), '2026-12-17');
+  assert.deepEqual([s.current, s.wroteToday], [3, true]);
+  s = C.streak(list, '2026-12-18');
+  assert.equal(s.current, 0, 'two days without a page ends the run');
+  s = C.streak([E('2026-12-17', '   ')], '2026-12-17');
+  assert.equal(s.current, 0, 'an empty page does not count');
+  s = C.streak([E('2026-12-17', '', { photos: ['data:x'] })], '2026-12-17');
+  assert.equal(s.current, 1, 'a photo-only page counts');
+});
+
+test('milestones', () => {
+  assert.ok(C.isMilestone(7) && C.isMilestone(100) && C.isMilestone(1200));
+  assert.ok(!C.isMilestone(8) && !C.isMilestone(1250));
+});
+
+test('day mood: the Daily entry wins, otherwise the newest mood', () => {
+  assert.equal(C.dayMood([E('2026-12-17', 'a', { mood: 'bad', createdAt: 5 }), E('2026-12-17', 'b', { mood: 'great', createdAt: 1, tagId: 'daily' })]), 'great');
+  assert.equal(C.dayMood([E('2026-12-17', 'a', { mood: 'bad', createdAt: 5 }), E('2026-12-17', 'b', { mood: 'good', createdAt: 9 })]), 'good');
+  assert.equal(C.dayMood([E('2026-12-17', 'a')]), null);
+});
+
+test('on this day: a week, a month, six months and years back, only where you wrote', () => {
+  const list = [E('2026-12-10', 'week'), E('2026-11-17', 'month'), E('2026-06-17', 'half'), E('2025-12-17', 'year'), E('2023-12-17', 'three'), E('2026-12-16', 'yesterday')];
+  const got = C.onThisDay(list, '2026-12-17').map(m => m.label);
+  assert.deepEqual(got, ['A week ago', 'A month ago', 'Six months ago', 'A year ago', '3 years ago']);
+  assert.deepEqual(C.onThisDay([], '2026-12-17'), []);
+});
+
+test('search: every word must match, quotes keep phrases, filters narrow, newest first', () => {
+  const list = [
+    E('2026-12-01', 'Walked by the river with Sam', { mood: 'great', tagId: 'daily' }),
+    E('2026-12-05', 'The river was frozen', { star: true }),
+    E('2026-12-07', 'Rain all day', { photos: ['p'], tagId: 'rant' }),
+    E('2026-12-08', '   ')
+  ];
+  assert.deepEqual(C.search(list, { q: 'river' }).map(e => e.date), ['2026-12-05', '2026-12-01']);
+  assert.deepEqual(C.search(list, { q: 'river sam' }).map(e => e.date), ['2026-12-01']);
+  assert.deepEqual(C.search(list, { q: '"river with"' }).map(e => e.date), ['2026-12-01']);
+  assert.deepEqual(C.search(list, { starred: true }).map(e => e.date), ['2026-12-05']);
+  assert.deepEqual(C.search(list, { photos: true }).map(e => e.date), ['2026-12-07']);
+  assert.deepEqual(C.search(list, { mood: 'great' }).map(e => e.date), ['2026-12-01']);
+  assert.deepEqual(C.search(list, { q: 'rant' }, id => (id === 'rant' ? 'Rant' : '')).map(e => e.date), ['2026-12-07'], 'the type name is searchable');
+  assert.deepEqual(C.search(list, { q: 'great' }).map(e => e.date), ['2026-12-01'], 'the mood name is searchable');
+  assert.equal(C.search(list, {}).length, 3, 'empty pages are left out');
+});
+
+test('snippet starts near the first match', () => {
+  const e = { body: 'a '.repeat(80) + 'the lighthouse at the end of the pier was lit' };
+  assert.match(C.snippet(e, 'lighthouse'), /^…/);
+  assert.match(C.snippet(e, 'lighthouse'), /lighthouse/);
+  assert.equal(C.snippet({ body: 'short' }, ''), 'short');
+});
+
+test('groupByMonth keeps order and labels months', () => {
+  const g = C.groupByMonth([E('2026-12-05', 'a'), E('2026-12-01', 'b'), E('2026-11-30', 'c')]);
+  assert.deepEqual(g.map(x => [x.label, x.entries.length]), [['December 2026', 2], ['November 2026', 1]]);
+});
+
+test('renderText escapes everything and adds light formatting', () => {
+  const h = C.renderText('# Big day\nHello **bold** and *soft* <script>x</script>\n\n> a quote\n- one\n- two\n- [x] done\n- [ ] todo\n1. first\n2. second');
+  assert.ok(!/<script>/.test(h), 'no raw markup gets through');
+  assert.match(h, /&lt;script&gt;/);
+  assert.match(h, /<h3>Big day<\/h3>/);
+  assert.match(h, /<strong>bold<\/strong>/);
+  assert.match(h, /<em>soft<\/em>/);
+  assert.match(h, /<blockquote>a quote<\/blockquote>/);
+  assert.match(h, /<ul><li>one<\/li><li>two<\/li><\/ul><ul class="checks"><li class="done">done<\/li><li class="todo">todo<\/li><\/ul>/);
+  assert.match(h, /<ol><li>first<\/li><li>second<\/li><\/ol>/);
+  assert.ok(!/<em>/.test(C.renderText('2 * 3 * 4')), 'arithmetic is not italics');
+  assert.match(C.renderText('" onerror="x'), /&quot; onerror=&quot;x/);
+});
+
+test('toMarkdown: oldest first, grouped by month, with mood, type and star', () => {
+  const md = C.toMarkdown([
+    E('2026-12-05', 'Second', { title: 'Snow', mood: 'good', tagId: 'daily', star: true }),
+    E('2026-11-30', 'First'),
+    E('2026-12-06', '  ')
+  ], { title: 'Journal', exportedOn: '2026-12-17', tagName: id => (id === 'daily' ? 'Daily' : '') });
+  assert.match(md, /^# Journal\n\n_Exported Thursday, December 17th, 2026 · 2 entries_/);
+  assert.ok(md.indexOf('## November 2026') < md.indexOf('## December 2026'));
+  assert.match(md, /### Saturday, December 5th, 2026 · Snow\n\n_Mood: Good · Type: Daily · ★ Starred_\n\nSecond/);
+  assert.ok(!/December 6th/.test(md), 'empty pages are not exported');
+});
+
+test('prompts: same all day, different across days, skips ones you answered, ids unique', () => {
+  const ids = new Set(P.PROMPTS.map(p => p.id));
+  assert.equal(ids.size, P.PROMPTS.length);
+  assert.ok(P.PROMPTS.length >= 100);
+  P.PROMPTS.forEach(p => assert.ok(P.THEMES[p.theme], 'every prompt has a known theme: ' + p.id));
+  const a = C.promptFor(P.PROMPTS, '2026-12-17', 0, {});
+  assert.equal(C.promptFor(P.PROMPTS, '2026-12-17', 0, {}).id, a.id);
+  const week = new Set(['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21'].map(d => C.promptFor(P.PROMPTS, d, 0, {}).id));
+  assert.ok(week.size >= 4, 'days get different prompts');
+  assert.notEqual(C.promptFor(P.PROMPTS, '2026-12-17', 1, {}).id, a.id, 'Another moves on');
+  assert.notEqual(C.promptFor(P.PROMPTS, '2026-12-17', 0, { [a.id]: '2026-12-01' }).id, a.id, 'an answered prompt is skipped');
+  const all = {}; P.PROMPTS.forEach(p => { all[p.id] = 1; });
+  assert.ok(C.promptFor(P.PROMPTS, '2026-12-17', 0, all), 'when every prompt is used, they come round again');
+});
+
+test('templates have unique ids and bodies', () => {
+  assert.equal(new Set(P.TEMPLATES.map(t => t.id)).size, P.TEMPLATES.length);
+  P.TEMPLATES.forEach(t => assert.ok(t.name && t.body));
+});
+
+test('stats add up', () => {
+  const s = C.stats([E('2026-12-16', 'one two three'), E('2026-12-17', 'four five', { title: 'six' }), E('2025-01-01', 'old')], '2026-12-17');
+  assert.deepEqual([s.entries, s.words, s.month, s.year, s.current, s.days], [3, 7, 6, 6, 2, 3]);
+  assert.equal(s.longest.words, 3);
+});

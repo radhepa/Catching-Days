@@ -89,9 +89,13 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const file = name === '' ? 'catching-days.html' : name;
+  const file = name === '' ? 'catching-days.html' : name.endsWith('/') ? name + 'index.html' : name;
   const full = path.join(ROOT, file);
   if (!full.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+  // a folder (the Journal app at journal/) opens its index.html, as server.py does
+  if (!name.endsWith('/') && name && fs.existsSync(path.join(full, 'index.html'))) {
+    res.writeHead(301, { Location: pathname + '/' + (url.parse(req.url).search || '') }); res.end(); return;
+  }
   // Author previews live on the separate local preview server, never in the app.
   if (/^(pond-moments-library|pond-expressions-library)\./i.test(path.basename(full))) {
     res.writeHead(404); res.end('Not found'); return;
