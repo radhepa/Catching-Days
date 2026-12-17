@@ -708,18 +708,35 @@
       toks.forEach(t => { const re = new RegExp('(' + esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'); h = h.replace(re, '<mark>$1</mark>'); });
       return h;
     };
-    const groups = C.groupByMonth(list.slice(0, 400));
-    el.innerHTML = hit + groups.map(g => {
-      const w = g.entries.reduce((a, e) => a + C.entryWords(e), 0);
-      return `<div class="month"><h2>${esc(g.label)}</h2><span>${plural(g.entries.length, 'page')} · ${fmtN(w)} words</span></div>` +
-        g.entries.map(e => card(e, mark)).join('');
-    }).join('') + (list.length > 400 ? `<p class="count" style="text-align:center">Showing the newest 400. Search to find older pages.</p>` : '');
+    /* months carry their totals from the whole list; cards come in as you scroll */
+    const months = {};
+    list.forEach(e => { const ym = (e.date || '').slice(0, 7), m = months[ym] || (months[ym] = { n: 0, w: 0 }); m.n++; m.w += C.entryWords(e); });
+    let shown = 0, lastYm = '';
+    const chunk = n => list.slice(shown, shown + n).map(e => {
+      shown++;
+      const ym = (e.date || '').slice(0, 7);
+      let h = '';
+      if (ym !== lastYm) { lastYm = ym; h = `<div class="month"><h2>${esc(C.monthLabel(ym))}</h2><span>${plural(months[ym].n, 'page')} · ${fmtN(months[ym].w)} words</span></div>`; }
+      return h + card(e, mark, ai);
+    }).join('');
+    el.innerHTML = hit + chunk(120) + (shown < list.length ? '<div class="lib-more" id="lib-more" aria-hidden="true"></div>' : '');
+    const more = $('lib-more');
+    if (more) {
+      const io = new IntersectionObserver(es => {
+        if (!more.isConnected) { io.disconnect(); return; }
+        if (!es.some(x => x.isIntersecting)) return;
+        more.insertAdjacentHTML('beforebegin', chunk(200));
+        if (shown >= list.length) { io.disconnect(); more.remove(); }
+      }, { rootMargin: '900px 0px' });
+      io.observe(more);
+    }
   }
-  function card(e, mark) {
+  function card(e, mark, ai) {
     mark = mark || esc;
     const t = tag(e.tagId), m = C.mood(e.mood), w = C.entryWords(e);
     const day = +e.date.slice(8, 10), wd = C.WEEKDAYS[C.weekday(e.date)].slice(0, 3);
-    const ai = C.actIndex(C.cats(db())), an = (e.acts || []).map(a => (ai[a] || {}).name).filter(Boolean);
+    ai = ai || C.actIndex(C.cats(db()));
+    const an = (e.acts || []).map(a => (ai[a] || {}).name).filter(Boolean);
     const title = e.title || C.snippet(e, '', 60) || (an.length ? an.slice(0, 4).join(', ') : 'Untitled');
     return `<button class="card" data-open="${e.id}" style="--c:${m ? m.hex : t ? t.hex : 'transparent'}">
       <div class="card-date"><b>${day}</b><span>${wd}</span></div>
@@ -872,10 +889,6 @@
         <div class="row"><button class="btn soft" id="export-md">${icon('down')}Download as Markdown</button>
         ${JApp.views.book ? `<button class="btn soft" id="export-book">${icon('book')}Make a year book</button>` : ''}
         <a class="btn ghost" href="../catching-days.html">Open Catching Days</a></div></div>
-      <div class="group"><h2>Shortcuts</h2>
-        <div class="keys"><kbd>Ctrl K</kbd><span>Search your pages</span><kbd>Ctrl .</kbd><span>Focus mode on or off</span>
-        <kbd>Ctrl E</kbd><span>Read or edit this page</span><kbd>Alt N</kbd><span>Another page for today</span><kbd>Esc</kbd><span>Leave focus mode or close a window</span>
-        <kbd>- item</kbd><span>Lists continue when you press Enter; <code>- [ ]</code> makes a checkbox</span></div></div>
     </section>`;
     const v = $('view');
     v.querySelector('#themes').onclick = ev => { const b = ev.target.closest('[data-theme]'); if (b) { ST.setPrefs({ theme: b.dataset.theme }); applyLook(); paintSettings(); } };
@@ -1024,7 +1037,7 @@
   const JApp = window.JApp = {
     S, C, P, ST, $, esc, db, today, tz, hour, uid, icon, lotus, toast, sheet, closeSheet, go, render, paintRail,
     plural, fmtN, shortDate, moodHex, tags, tag, entries, byId, written, openEntry, newDraft, page, edit, focusEnd, grow,
-    afterType: () => afterType(), updateCount: () => updateCount(), libSeg, bindLibSeg, cur, bloom, ripple, emptyState, pref, applyTemplate,
+    afterType: () => afterType(), updateCount: () => updateCount(), libSeg, bindLibSeg, cur, applyLook, bloom, ripple, emptyState, pref, applyTemplate,
     views: {}, hooks: { rail: [], spark: [], tools: [], bindWrite: [], start: [], settings: [], bindSettings: [] }
   };
 
