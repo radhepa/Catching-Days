@@ -88,9 +88,11 @@
     const d = S.draft;
     const before = C.streak(entries(), today());
     const e = { id: uid(), mood: d.mood, tagId: d.tagId, title: d.title, body: d.body, date: d.date,
-      createdAt: Date.now(), photos: d.photos, sessionId: null, bioEntryId: null, acts: [] };
+      createdAt: Date.now(), photos: d.photos, sessionId: null, bioEntryId: null, acts: d.acts || [] };
     if (d.star) e.star = true;
     if (d.audio && d.audio.length) e.audio = d.audio;
+    if (d.weather) e.weather = d.weather;
+    if (d.place) e.place = d.place;
     entries().push(e);
     S.entryId = e.id; S.draft = null; S.made.add(e.id);
     const after = C.streak(entries(), today());
@@ -177,6 +179,7 @@
             <button class="chip" id="w-photo" title="Add photos">${icon('image')}Photo</button>
             ${reading ? '' : JApp.hooks.tools.map(fn => fn()).join('')}
           </div>
+          <div class="pg-meta" id="w-meta"><span id="w-meta-wx"></span><span id="w-meta-acts"></span></div>
           <div id="w-live"></div>
           ${reading
             ? `<div class="pg-read" id="w-read-body">${(p.body || '').trim() ? C.renderText(p.body) : '<p class="empty">Nothing written on this page.</p>'}</div>`
@@ -627,6 +630,8 @@
     const usedTags = tags().filter(t => all.some(e => e.tagId === t.id));
     const years = [...new Set(all.map(e => (e.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
     const hts = C.topHashtags(all, 8), pps = C.topPeople(all, 10);
+    const acts = C.topActs(all, C.cats(db()), 8);
+    if (S.f.act && !acts.some(x => x.id === S.f.act)) { const x = C.topActs(all, C.cats(db()), 1e4).find(x => x.id === S.f.act); if (x) acts.push(x); }
     if (S.f.person && !pps.some(x => x.key === S.f.person)) { const x = C.topPeople(all, 1e4).find(x => x.key === S.f.person); if (x) pps.push(x); }
     $('view').innerHTML = `<section class="lib">
       <div class="lib-head"><h1 class="h1">Entries</h1><span class="count" id="lib-count"></span><span class="grow"></span>
@@ -642,6 +647,7 @@
         ${years.length > 1 ? '<span class="sep"></span>' + years.map(y => `<button class="chip ${S.f.year === y ? 'on' : ''}" data-fy="${y}">${y}</button>`).join('') : ''}
         ${hts.length ? '<span class="sep"></span>' + hts.map(h => `<button class="chip ht-chip ${S.f.hashtag === h.tag ? 'on' : ''}" data-fh="${esc(h.tag)}" title="${plural(h.n, 'page')}">#${esc(h.tag)}</button>`).join('') : ''}
         ${pps.length ? '<span class="sep"></span>' + pps.map(x => `<button class="chip pp-chip ${S.f.person === x.key ? 'on' : ''}" data-fp="${esc(x.key)}" title="${plural(x.n, 'page')}">@${esc(x.name)}</button>`).join('') : ''}
+        ${acts.length ? '<span class="sep"></span>' + acts.map(x => `<button class="chip act-chip ${S.f.act === x.id ? 'on' : ''}" data-fa="${esc(x.id)}" title="${esc(x.cat)} · ${plural(x.n, 'day')}">${esc(x.name)}</button>`).join('') : ''}
       </div>
       <div id="lib-list"></div></section>`;
     let qt = null;
@@ -661,6 +667,7 @@
       if (b.dataset.fy) S.f.year = S.f.year === b.dataset.fy ? null : b.dataset.fy;
       if (b.dataset.fh) S.f.hashtag = S.f.hashtag === b.dataset.fh ? null : b.dataset.fh;
       if (b.dataset.fp) S.f.person = S.f.person === b.dataset.fp ? null : b.dataset.fp;
+      if (b.dataset.fa) S.f.act = S.f.act === b.dataset.fa ? null : b.dataset.fa;
       paintEntries();
     };
     $('lib-list').onclick = ev => {
@@ -670,7 +677,8 @@
     paintList();
   }
   function paintList() {
-    const list = C.search(entries(), Object.assign({ q: S.q }, S.f), tagName);
+    const ai = C.actIndex(C.cats(db()));
+    const list = C.search(entries(), Object.assign({ q: S.q }, S.f), tagName, a => (ai[a] || {}).name || '');
     const all = entries().filter(written).length;
     const filtered = S.q || Object.keys(S.f).some(k => S.f[k]);
     $('lib-count').textContent = filtered ? `${plural(list.length, 'page')} of ${fmtN(all)}` : plural(all, 'page');
@@ -697,12 +705,13 @@
     mark = mark || esc;
     const t = tag(e.tagId), m = C.mood(e.mood), w = C.entryWords(e);
     const day = +e.date.slice(8, 10), wd = C.WEEKDAYS[C.weekday(e.date)].slice(0, 3);
-    const title = e.title || C.snippet(e, '', 60) || 'Untitled';
+    const ai = C.actIndex(C.cats(db())), an = (e.acts || []).map(a => (ai[a] || {}).name).filter(Boolean);
+    const title = e.title || C.snippet(e, '', 60) || (an.length ? an.slice(0, 4).join(', ') : 'Untitled');
     return `<button class="card" data-open="${e.id}" style="--c:${m ? m.hex : t ? t.hex : 'transparent'}">
       <div class="card-date"><b>${day}</b><span>${wd}</span></div>
       <div class="card-main"><h3>${mark(title)}</h3>${e.title || (e.body || '').length > 60 ? `<p>${mark(C.snippet(e, S.q))}</p>` : ''}
         <div class="meta">${m ? `<span>${m.label}</span>` : ''}${t ? `<span class="tag" style="--c:${t.hex}">${esc(t.name)}</span>` : ''}
-          <span>${plural(w, 'word')}</span>${(e.photos || []).length ? `<span>${plural(e.photos.length, 'photo')}</span>` : ''}${(e.audio || []).length ? `<span>${plural(e.audio.length, 'voice memo')}</span>` : ''}${e.star ? '<span class="st">★</span>' : ''}</div></div>
+          <span>${plural(w, 'word')}</span>${(e.photos || []).length ? `<span>${plural(e.photos.length, 'photo')}</span>` : ''}${(e.audio || []).length ? `<span>${plural(e.audio.length, 'voice memo')}</span>` : ''}${e.weather ? `<span>${esc(C.weatherLabel(e.weather))}</span>` : ''}${e.place ? `<span>${esc(e.place)}</span>` : ''}${an.length && (e.title || C.snippet(e, '', 5)) ? `<span class="acts">${esc(an.slice(0, 3).join(', '))}${an.length > 3 ? ' +' + (an.length - 3) : ''}</span>` : ''}${e.star ? '<span class="st">★</span>' : ''}</div></div>
       ${(e.photos || []).length ? `<img class="card-thumb" src="${esc(e.photos[0])}" alt="" loading="lazy">` : ''}
     </button>`;
   }
@@ -901,7 +910,8 @@
   }
   function exportMd() {
     const t = today();
-    const md = C.toMarkdown(entries(), { title: 'Journal · Catching Days', exportedOn: t, tagName });
+    const ai = C.actIndex(C.cats(db()));
+    const md = C.toMarkdown(entries(), { title: 'Journal · Catching Days', exportedOn: t, tagName, actName: a => (ai[a] || {}).name });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
     a.download = `journal-${t}.md`;
