@@ -36,7 +36,10 @@
     } catch (e) { return new Date(ts).toISOString().slice(0, 10); }
   }
   function hourIn(ts, tz) {
-    try { return +new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', hour12: false }).format(ts) % 24; }
+    try {
+      var f = fmtCache['h ' + tz] || (fmtCache['h ' + tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', hour12: false }));
+      return +f.format(ts) % 24;
+    }
     catch (e) { return new Date(ts).getHours(); }
   }
   function parts(dk) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dk || ''); return m ? [+m[1], +m[2], +m[3]] : null; }
@@ -69,7 +72,17 @@
     var m = String(text || '').match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu);
     return m ? m.length : 0;
   }
-  function entryWords(e) { return words(e && e.body) + words(e && e.title); }
+  /* counted once per page and kept until its text changes: Insights and
+     Entries ask again and again, and years of pages add up */
+  var memo = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function remember(e, key, fn) {
+    if (!memo || !e || typeof e !== 'object') return fn();
+    var c = memo.get(e);
+    if (!c || c.b !== e.body || c.t !== e.title) { c = { b: e.body, t: e.title }; memo.set(e, c); }
+    if (!(key in c)) c[key] = fn();
+    return c[key];
+  }
+  function entryWords(e) { return remember(e, 'n', function () { return words(e && e.body) + words(e && e.title); }); }
   function readMinutes(n) { return Math.max(1, Math.round(n / 230)); }
 
   /* ── days you wrote ── */
@@ -143,7 +156,7 @@
   }
   function matches(e, toks, extra) {
     if (!toks.length) return true;
-    var hay = ((e.title || '') + '\n' + (e.body || '') + '\n' + (extra || '')).toLowerCase();
+    var hay = remember(e, 'lc', function () { return ((e.title || '') + '\n' + (e.body || '')).toLowerCase(); }) + '\n' + String(extra || '').toLowerCase();
     return toks.every(function (t) { return hay.indexOf(t) >= 0; });
   }
   /* filters: {q, mood, tagId, starred, photos, year} — tagName(id) names a type for the search text */
@@ -157,7 +170,7 @@
       if (f.starred && !e.star) return false;
       if (f.photos && !(e.photos && e.photos.length)) return false;
       if (f.year && String(e.date || '').slice(0, 4) !== String(f.year)) return false;
-      if (f.hashtag && hashtags((e.title || '') + ' ' + (e.body || '')).indexOf(f.hashtag) < 0) return false;
+      if (f.hashtag && entryTags(e).indexOf(f.hashtag) < 0) return false;
       if (f.person && personKeys(e).indexOf(f.person) < 0) return false;
       if (f.act && (e.acts || []).indexOf(f.act) < 0) return false;
       var extra = (tagName ? tagName(e.tagId) || '' : '') + ' ' + ((mood(e.mood) || {}).label || '') +
@@ -331,10 +344,13 @@
     var c = {};
     (entries || []).forEach(function (e) {
       if (!written(e)) return;
-      var text = String(e.body || '').split('\n').filter(function (l) { return !/^\s*>/.test(l); }).join(' ') + ' ' + (e.title || '');
-      text = text.replace(TAG_RE, '$1').replace(PERSON_RE, '$1'); /* tags and @people have their own lists */
-      var m = text.toLowerCase().replace(/[’']/g, '').match(/[\p{L}][\p{L}\-]{2,}/gu) || [];
-      m.forEach(function (w) { w = w.replace(/^-+|-+$/g, ''); if (w.length > 2 && !STOP[w]) c[w] = (c[w] || 0) + 1; });
+      remember(e, 'tw', function () {
+        var text = String(e.body || '').split('\n').filter(function (l) { return !/^\s*>/.test(l); }).join(' ') + ' ' + (e.title || '');
+        text = text.replace(TAG_RE, '$1').replace(PERSON_RE, '$1'); /* tags and @people have their own lists */
+        var m = text.toLowerCase().replace(/[’']/g, '').match(/[\p{L}][\p{L}\-]{2,}/gu) || [], out = [];
+        m.forEach(function (w) { w = w.replace(/^-+|-+$/g, ''); if (w.length > 2 && !STOP[w]) out.push(w); });
+        return out;
+      }).forEach(function (w) { c[w] = (c[w] || 0) + 1; });
     });
     return Object.keys(c).filter(function (w) { return c[w] > 1; })
       .sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); }).slice(0, n || 24)
@@ -349,9 +365,10 @@
     while ((m = TAG_RE.exec(String(text || '')))) { var t = m[2].toLowerCase(); if (!seen[t]) { seen[t] = 1; out.push(t); } }
     return out;
   }
+  function entryTags(e) { return remember(e, 'ht', function () { return hashtags((e.title || '') + ' ' + (e.body || '')); }); }
   function topHashtags(entries, n) {
     var c = {};
-    (entries || []).forEach(function (e) { if (written(e)) hashtags((e.title || '') + ' ' + (e.body || '')).forEach(function (t) { c[t] = (c[t] || 0) + 1; }); });
+    (entries || []).forEach(function (e) { if (written(e)) entryTags(e).forEach(function (t) { c[t] = (c[t] || 0) + 1; }); });
     return Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); }).slice(0, n || 10).map(function (t) { return { tag: t, n: c[t] }; });
   }
 
@@ -368,11 +385,12 @@
     }
     return out;
   }
-  function personKeys(e) { return people((e.title || '') + ' ' + (e.body || '')).map(function (p) { return p.key; }); }
+  function entryPeople(e) { return remember(e, 'pp', function () { return people((e.title || '') + ' ' + (e.body || '')); }); }
+  function personKeys(e) { return entryPeople(e).map(function (p) { return p.key; }); }
   function topPeople(entries, n) {
     var c = {};
     (entries || []).filter(written).sort(function (a, b) { return newestFirst(b, a); }).forEach(function (e) {
-      people((e.title || '') + ' ' + (e.body || '')).forEach(function (p) {
+      entryPeople(e).forEach(function (p) {
         var x = c[p.key] || (c[p.key] = { key: p.key, name: p.name, n: 0, last: '' });
         x.n++; x.name = p.name; if ((e.date || '') > x.last) x.last = e.date || '';
       });
