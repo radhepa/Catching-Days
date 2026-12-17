@@ -10,7 +10,7 @@
    installed app opens whole the first time it's offline (test/sw.test.js checks).
    The Journal app (journal/) lives under the same worker, so its files are
    listed here too. */
-const CACHE = 'catching-days-v13';
+const CACHE = 'catching-days-v14';
 const SHELL = [
   './',
   './catching-days.html',
@@ -84,6 +84,8 @@ const SHELL = [
   './journal/journal-stats.js',
   './journal/journal-lock.js',
   './journal/journal-voice.js',
+  './journal/journal-recap.js',
+  './journal/journal-remind.js',
   './icons/journal-192.png',
   './icons/journal-512.png',
   './icons/journal-apple-touch-icon.png',
@@ -164,4 +166,15 @@ self.addEventListener('fetch', e => {
     e.respondWith(cacheFirst(req));
   }
   // anything else (e.g. api.github.com) goes straight to the network
+});
+
+/* the daily writing reminder (journal/journal-remind.js): tapping it brings
+   back an open Journal, or opens one */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || new URL('./journal/', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(c => c.url.indexOf(url) === 0);
+    return open ? open.focus() : self.clients.openWindow(url);
+  }));
 });

@@ -602,3 +602,65 @@ html.locked .app,html.locked .sheet{visibility:hidden}
   .keys-pad{grid-template-columns:repeat(3,68px)}
   .keys-pad button{width:68px;height:68px}
 }
+
+/* ═══════════ Round 3: your week, reminder ═══════════ */
+.btn:disabled{opacity:.35;cursor:default}
+.recap{padding-top:28px}
+.rc-nav{display:flex;align-items:center;justify-content:space-between;margin:0 0 16px}
+.rc-card{background:radial-gradient(110% 70% at 100% 0,color-mix(in srgb,var(--mood) 11%,transparent),transparent 62%),var(--page);animation:rise .6s var(--ease) both}
+.rc-head{font:42px/1.1 var(--serif);font-weight:400;color:var(--ink);margin:10px 0 10px;letter-spacing:-.01em}
+.rc-sub{font-size:16px;line-height:1.55;color:var(--dim);margin:0;max-width:54ch}
+.rc-pads{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:30px 0 6px;max-width:480px}
+.rc-pad{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:0;font:inherit;color:inherit}
+button.rc-pad{cursor:pointer}
+.rc-pad i{display:block;width:46px;height:46px;border-radius:50%;border:2px dashed var(--line);
+  -webkit-mask:conic-gradient(from 18deg,transparent 0 30deg,#000 31deg);mask:conic-gradient(from 18deg,transparent 0 30deg,#000 31deg);
+  animation:pad .55s var(--ease) both;animation-delay:calc(var(--i) * 70ms + .2s);transition:transform .2s var(--ease)}
+.rc-pad.on i{border:0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,#fff 28%,var(--c)),var(--c) 70%)}
+.rc-pad.future i{opacity:.45}
+button.rc-pad:hover i{transform:scale(1.08) rotate(-6deg)}
+.rc-pad span{font-size:12px;color:var(--dim)}
+.rc-pad.today span{color:var(--ink);font-weight:600}
+@keyframes pad{0%{opacity:0;transform:scale(.3) rotate(-40deg)}100%{opacity:1;transform:none}}
+.rc-moods{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:14px 0 0;font-size:13.5px;color:var(--dim)}
+.rc-moods b{color:var(--ink);font-weight:500;margin-right:4px}
+.rc-moods span{display:inline-flex;align-items:center;gap:6px}
+.rc-moods i{width:9px;height:9px;border-radius:50%}
+.rc-line{margin:30px 0 0;padding:20px 24px;border-radius:18px;cursor:pointer;background:color-mix(in srgb,var(--accent) 6%,var(--page));border:1px solid color-mix(in srgb,var(--accent) 14%,transparent);transition:background .2s}
+.rc-line:hover,.rc-line:focus-visible{background:color-mix(in srgb,var(--accent) 10%,var(--page))}
+.rc-line p{font-family:var(--write);font-size:21px;line-height:1.5;font-style:italic;color:var(--ink2);margin:8px 0 10px}
+.rc-line p::before{content:'“'}.rc-line p::after{content:'”'}
+.rc-line cite{font-style:normal;font-size:13px;color:var(--dim)}
+.rc-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 16px;margin-top:18px}
+.rc-long{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color .2s}
+.rc-long:hover{border-color:var(--accent)}
+.rc-long b{display:block;font:19px/1.3 var(--serif);font-weight:400;color:var(--ink);margin:8px 0 4px}
+.rc-long>span:last-child{font-size:13.5px;color:var(--dim)}
+.rc-words>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ht-chip{color:var(--accent)}
+.rc-cta{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 0}
+.recap-arrived{display:flex;align-items:center;gap:18px;width:100%;text-align:left;border-radius:22px;padding:16px 20px;margin:0 0 14px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 13%,var(--page)),var(--page));border:1px solid color-mix(in srgb,var(--accent) 26%,transparent);animation:rise .7s var(--ease) both}
+.recap-arrived>div{flex:1;min-width:0}
+.recap-arrived .nw{white-space:nowrap}
+.recap-arrived b{display:block;font:19px/1.25 var(--serif);font-weight:400;color:var(--ink);margin:3px 0 0}
+.rc-pads.mini{grid-template-columns:repeat(7,18px);gap:6px;margin:10px 0 0}
+.rc-pads.mini .rc-pad i{width:18px;height:18px;border-width:1.5px}
+.cols:not(.wk7) .col{cursor:pointer}
+.cols:not(.wk7) .col:hover i{filter:brightness(1.12)}
+/* reminder settings */
+.rm-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0 14px}
+.rm-time{gap:8px;color:var(--dim)}
+.rm-time input{border:0;background:none;font:inherit;font-weight:500;color:var(--ink);outline:none}
+.rm-days{display:flex;gap:6px}
+.rm-days .chip{width:36px;height:36px;padding:0;justify-content:center;border-radius:50%}
+@media (max-width:760px){
+  .rc-head{font-size:31px}
+  .rc-pads{gap:6px}
+  .rc-pad i{width:36px;height:36px}
+  .rc-line p{font-size:18px}
+  .recap-arrived{flex-direction:column;align-items:stretch;gap:14px}
+  .recap-arrived>.btn{justify-content:center}
+  .rc-nav .btn span{display:none}
+}
+@media (prefers-reduced-motion:reduce){.rc-pad i,.rc-card,.recap-arrived{animation:none}}

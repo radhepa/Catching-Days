@@ -1402,6 +1402,8 @@ button.set-row:hover{background:#ebe3d4}
 <script src="focus.js?v=1"></script>
 <script src="stats.js?v=1"></script>
 <script src="tab-merge.js?v=1"></script>
+<!-- the Journal app's daily writing reminder, so it also comes while only Catching Days is open -->
+<script src="journal/journal-remind.js?v=1"></script>
 <script>
 /* ═══════════════ store ═══════════════ */
 /* One-time move from the old storage names (radhelabs.*) to catchingdays.*.
@@ -5486,6 +5488,9 @@ function pHead(title,sub,right){
    keep the sound in step with the timer */
 document.addEventListener('click',e=>{ if(_rainOpen&&!(e.target.closest&&e.target.closest('.rain-ui'))){ _rainOpen=false; rainPaint(); } });
 setInterval(rainSync,1500);
+/* the Journal app's writing reminder (journal/journal-remind.js), set up in the Journal's Settings */
+if(window.JournalRemind) JournalRemind.start({tz:TZ, entries:()=>db.diary, url:new URL(location.protocol==='file:'?'journal/index.html':'journal/',location.href).href,
+  toast:msg=>toast(msg), body:()=>'A few lines for today? Your journal is open whenever you are.'});
 
 /* ═══════════════ modals ═══════════════ */
 /* modalLocked marks a dialog that must be answered rather than dismissed —
