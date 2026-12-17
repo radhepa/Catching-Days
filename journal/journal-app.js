@@ -635,6 +635,7 @@
     if (S.f.person && !pps.some(x => x.key === S.f.person)) { const x = C.topPeople(all, 1e4).find(x => x.key === S.f.person); if (x) pps.push(x); }
     $('view').innerHTML = `<section class="lib">
       <div class="lib-head"><h1 class="h1">Entries</h1><span class="count" id="lib-count"></span><span class="grow"></span>
+        ${JApp.views.gallery ? '<div class="seg lib-seg" id="lib-mode"><button class="on" data-m="entries">Pages</button><button data-m="gallery">Gallery</button></div>' : ''}
         ${all.length > 3 ? `<button class="btn ghost" id="lib-random" title="Open a page you wrote a while ago">${icon('shuffle')}Surprise me</button>` : ''}
         <button class="btn soft" id="lib-new">${icon('plus')}New page</button></div>
       <div class="search">${icon('search')}<input id="q" type="search" placeholder="Search every page" value="${esc(S.q)}" autocomplete="off"><kbd>Ctrl K</kbd></div>
@@ -653,6 +654,7 @@
     let qt = null;
     $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { S.q = $('q').value; paintList(); }, 110); });
     $('lib-new').onclick = () => { newDraft(today()); go('write'); };
+    if ($('lib-mode')) $('lib-mode').onclick = ev => { const b = ev.target.closest('[data-m]'); if (b && b.dataset.m === 'gallery') go('gallery'); };
     if ($('lib-random')) $('lib-random').onclick = () => {
       const old = all.filter(e => e.date < C.addDays(today(), -7));
       const pick = (old.length ? old : all)[Math.floor(Math.random() * (old.length || all.length))];
@@ -1017,7 +1019,7 @@
   /* ── start ── */
   applyLook();
   const hashView = (location.hash || '').slice(1);
-  if (['entries', 'calendar', 'settings', 'write', 'letters', 'recap', 'book'].indexOf(hashView) >= 0) S.view = hashView;
+  if (['entries', 'calendar', 'settings', 'write', 'letters', 'recap', 'book', 'gallery'].indexOf(hashView) >= 0) S.view = hashView;
   if (hashView === 'insights') { S.view = 'calendar'; S.calMode = 'insights'; }
   document.addEventListener('DOMContentLoaded', () => ST.ready.then(() => {
     lastDay = today();

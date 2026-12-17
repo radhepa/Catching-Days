@@ -872,3 +872,63 @@ button.act-pill:hover,button.wx-pill:hover{background:var(--accent2)}
   .wx-now .wx-ic{width:34px;height:34px}
   .wx-now .btn{padding:0 10px}
 }
+
+/* ═══════════ Round 8: gallery and writing sprints ═══════════ */
+.lib-seg button{height:30px;padding:0 12px}
+.lib-head .lib-seg{align-self:center}
+.gal .filters .faint{color:var(--faint);font-weight:400;margin-left:2px}
+.chip.on .faint{color:inherit;opacity:.7}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gal-tile{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--chip);display:block;padding:0}
+.gal-tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.gal-tile.sketch img{object-fit:contain;background:var(--page)}
+.gal-tile.sketch{box-shadow:inset 0 0 0 1px var(--line)}
+.gal-tile:hover img{transform:scale(1.04)}
+.gal-tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gal-d{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:500;color:#fff;background:rgba(20,28,27,.5);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s}
+.gal-tile:hover .gal-d,.gal-tile:focus-visible .gal-d{opacity:1}
+.gal-memos{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}
+.gal-memo{padding:12px 14px;border-radius:14px;background:var(--page);box-shadow:0 0 0 1px var(--line2)}
+.gal-m-head{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;margin-bottom:8px;font-size:13px;color:var(--dim)}
+.gal-m-head b{color:var(--ink);font-weight:600;white-space:nowrap}
+.gal-m-head span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal-m-head:hover b{color:var(--koi)}
+.gal-memo .memo{margin:0}
+.gal-lb{flex-direction:column}
+.gal-lb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:94vw}
+.gal-lb img{max-height:78vh}
+.gal-lb figcaption{display:flex;align-items:center;gap:12px;width:min(760px,94vw);color:#f3efe6;font-size:13.5px}
+.gal-lb figcaption .faint{color:rgba(243,239,230,.6)}
+.gal-lb figcaption .btn{background:rgba(255,255,255,.12);color:#fff}
+.gal-nav{position:fixed;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);color:#fff;transition:background .2s}
+.gal-nav:hover{background:rgba(255,255,255,.24)}
+.gal-nav svg{width:22px;height:22px}
+.gal-nav.prev{left:18px}.gal-nav.next{right:18px}
+.gal-nav.close{top:18px;right:18px;margin-top:0}
+.sp-len{margin:4px 0 8px}
+.sp-best{margin:4px 0 6px;min-height:1.2em}
+.sprint{position:fixed;z-index:30;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:999px;
+  background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(10px);box-shadow:0 6px 24px -10px rgba(0,0,0,.35),0 0 0 1px var(--line);color:var(--ink2);animation:pop .35s var(--ease) both}
+.sprint b{font:600 15px var(--sans);font-variant-numeric:tabular-nums;min-width:40px}
+.sprint span{font-size:12.5px;color:var(--dim)}
+.sp-ring{width:28px;height:28px;transform:rotate(-90deg)}
+.sp-ring circle{fill:none;stroke-width:3.4}
+.sp-ring .tr{stroke:var(--line)}
+.sp-ring .fi{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .4s}
+.sprint.last .fi{stroke:var(--koi)}
+.sprint.last b{color:var(--koi)}
+.sprint.paused{opacity:.7}
+.sprint.paused b::after{content:' · paused';font-weight:400;font-size:12px;color:var(--dim)}
+.sp-done h2{font-size:24px}
+.sp-done h2 b{font-weight:400;color:var(--accent)}
+.sp-done .eyebrow{display:block;margin-bottom:6px}
+@media (max-width:640px){
+  .gal-grid{grid-template-columns:repeat(3,1fr);gap:4px}
+  .gal-tile{border-radius:8px}
+  .gal-memos{grid-template-columns:1fr}
+  .gal-nav.prev,.gal-nav.next{display:none}
+  .sprint{top:auto;bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){.gal-tile img,.sp-ring .fi{transition:none}.sprint{animation:none}}
+.gal .month{flex-wrap:wrap;row-gap:2px}
+.gal .month h2{white-space:nowrap}

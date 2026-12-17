@@ -172,5 +172,5 @@
     if (c) c.onclick = () => (rec ? stop(false) : start());
     paint();
   });
-  A.audio = { fmt, peaksOf, isRecording: () => !!rec };
+  A.audio = { fmt, peaksOf, isRecording: () => !!rec, memoHTML, play };
 })();
