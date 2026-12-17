@@ -314,6 +314,8 @@ For your first day, add a class and a few tasks in **Plan**, choose what belongs
 - **Your week.** At the start of each week, a look back arrives on your writing page: which days you wrote and how they felt, a line of your own worth reading again, the words that came up, and a button that starts your week in review. Any past week opens from the weekly chart in Insights.
 - **A daily reminder** (Settings → Reminder) at the time and on the days you choose, skipped on days you've already written. Browsers can't wake a closed web app, so it comes while Catching Days or the Journal is open on that device, in a tab or installed: as a notification if you allow them, or on the page in Catching Days.
 - **#hashtags** anywhere in a page become filters in Entries. **Surprise me** opens a random old page.
+- **@people.** Write @Sam in a page and Sam becomes a filter in Entries, a row in Insights and a name in Your week. Type @ and the people you've written about before are offered: tap one, or press Tab.
+- **A year book** (Settings → Keep a copy, or the Year in pixels) lays a year of pages out as a book, with a cover, a chapter for each month, moods and photos. Print it, or choose Save as PDF in the print window.
 - **Speak** turns your voice into text where the browser supports it (Chrome, Edge, Safari). Say "new paragraph", "period" or "question mark" as you go.
 - **Lock with a passcode** (Settings → Privacy) hides the journal behind a keypad on this device, and locks again after a few minutes away. It keeps the screen private; it does not encrypt your data.
 - **Download as Markdown** in its Settings saves every page as one file.
