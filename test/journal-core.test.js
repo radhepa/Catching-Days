@@ -240,3 +240,15 @@ test('topWords leaves #tags and @people to their own lists', () => {
   const tw = C.topWords([E('2026-12-13', 'river with @Sam #walks'), E('2026-12-14', 'river again @sam #walks')]);
   assert.deepEqual(tw.map(x => x.w), ['river']);
 });
+
+test('a page with only a voice memo counts as written', () => {
+  assert.equal(C.written({ body: '', title: '', audio: [{ id: 'm', src: 'data:audio/webm;base64,AA', dur: 3 }] }), true);
+  assert.equal(C.written({ body: '', title: '', audio: [] }), false);
+});
+
+test('memory nudge: the same day six months or years back, never last week', () => {
+  const list = [E('2025-12-17', 'snow', { title: 'First snow', id: 'y1' }), E('2026-12-10', 'last week')];
+  assert.deepEqual(C.memoryNudge(list, '2026-12-17'), { date: '2025-12-17', id: 'y1', text: 'A year ago today, you wrote “First snow”.' });
+  assert.equal(C.memoryNudge([E('2026-12-10', 'last week')], '2026-12-17'), null);
+  assert.match(C.memoryNudge([E('2026-06-17', 'Summer started with a long swim at the lake')], '2026-12-17').text, /^Six months ago today, you wrote “Summer started/);
+});

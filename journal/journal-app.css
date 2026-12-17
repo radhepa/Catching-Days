@@ -740,3 +740,36 @@ button.rc-pad:hover i{transform:scale(1.08) rotate(-6deg)}
   .bk-photos img{max-height:80mm}
   .bk-entry+.bk-entry{border-top-color:#ccc}
 }
+
+/* ═══════════ Round 5: voice memos, letter search ═══════════ */
+.memos{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.memos:empty{display:none}
+.memo{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;border-radius:16px;background:var(--chip);max-width:460px}
+.memo-play{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--page);transition:transform .15s}
+.memo-play:active{transform:scale(.92)}
+.memo-play svg{width:16px;height:16px}
+.memo-wave{flex:1;display:flex;align-items:center;gap:2px;height:34px;cursor:pointer;min-width:0;overflow:hidden}
+.memo-wave i{flex:1 1 0;min-width:1px;border-radius:2px;background:color-mix(in srgb,var(--accent) 32%,transparent);transition:background .15s}
+.memo-wave i.p{background:var(--accent)}
+.memo-time{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.memo-del{opacity:.55}.memo-del:hover{opacity:1}
+.memo.on{background:var(--accent2)}
+.rec-panel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px 10px 16px;border-radius:16px;
+  background:color-mix(in srgb,var(--koi) 10%,var(--page));border:1px solid color-mix(in srgb,var(--koi) 30%,transparent);max-width:560px}
+.rec-panel b{font-weight:600;color:var(--ink)}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:var(--koi);animation:pulse 1.2s ease-in-out infinite}
+.rec-time{font-variant-numeric:tabular-nums;color:var(--dim);min-width:34px}
+.rec-meter{display:flex;align-items:center;gap:2px;height:26px;width:120px}
+.rec-meter i{flex:1;border-radius:2px;background:var(--koi);opacity:.75;transition:height .1s}
+#w-rec.on{background:color-mix(in srgb,var(--koi) 18%,var(--page));color:var(--koi)}
+.bk-memo{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim);margin:10px 0 0}
+.bk-memo svg{width:14px;height:14px}
+.lt-search{margin:0 0 14px}
+.lt-hit{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 16px;margin:0 0 18px;border-radius:16px;
+  background:color-mix(in srgb,var(--koi) 9%,var(--page));border:1px solid color-mix(in srgb,var(--koi) 24%,transparent);color:var(--ink2);font-size:14px}
+.lt-hit svg{width:18px;height:18px;color:var(--koi);flex:none}
+.lt-hit span{flex:1}
+.lt-hit b{display:inline-flex;align-items:center;gap:4px;font-weight:500;color:var(--koi)}
+@media (max-width:760px){.rec-meter{width:80px}.memo{max-width:none}.memo-wave{gap:1px}}
+@media (prefers-reduced-motion:reduce){.rec-dot{animation:none}}
+@media print{.memos,.rec-panel{display:none}}
