@@ -473,6 +473,59 @@
     };
   }
 
+  /* ── a year in the journal ── everything the Your year story shows.
+     opts: {tz, cats, highlights, today}. Days after `today` don't exist yet. */
+  function yearReview(entries, year, opts) {
+    opts = opts || {};
+    var y = String(year), from = y + '-01-01', to = y + '-12-31';
+    if (opts.today && opts.today < to) to = opts.today;
+    var list = (entries || []).filter(function (e) { return written(e) && e.date >= from && e.date <= to; });
+    var bd = byDay(list), dayList = Object.keys(bd).sort(), total = 0, photos = 0, memos = 0, longest = null, months = {};
+    list.forEach(function (e) {
+      var w = entryWords(e); total += w; photos += (e.photos || []).length; memos += (e.audio || []).length;
+      if (!longest || w > longest.words) longest = { id: e.id, title: e.title || '', date: e.date, words: w };
+      var ym = e.date.slice(0, 7), m = months[ym] || (months[ym] = { ym: ym, words: 0, pages: 0, sum: 0, n: 0 });
+      m.words += w; m.pages++;
+    });
+    /* longest run of days in a row inside the year */
+    var best = 0, run = 0, prev = null, bestEnd = null;
+    dayList.forEach(function (d) { run = prev && addDays(prev, 1) === d ? run + 1 : 1; if (run > best) { best = run; bestEnd = d; } prev = d; });
+    var moodsByDay = {};
+    dayList.forEach(function (d) {
+      var md = dayMood(bd[d]); if (!md) return;
+      moodsByDay[d] = md;
+      var m = months[d.slice(0, 7)]; m.sum += MOOD_SCORE[md]; m.n++;
+    });
+    var ml = Object.keys(months).sort().map(function (k) { return months[k]; });
+    var busiest = ml.reduce(function (a, m) { return !a || m.words > a.words ? m : a; }, null);
+    var brightest = ml.filter(function (m) { return m.n >= 3; }).reduce(function (a, m) { return !a || m.sum / m.n > a.sum / a.n ? m : a; }, null);
+    var wd = byWeekday(list), tod = timeOfDay(list, opts.tz || 'UTC');
+    var topWd = wd.indexOf(Math.max.apply(null, wd)), topPart = tod.reduce(function (a, x) { return x.n > a.n ? x : a; }, tod[0]);
+    var moods = moodDays(list), moodTotal = moods.reduce(function (a, m) { return a + m.n; }, 0);
+    var topMood = moods.reduce(function (a, m) { return m.n > a.n ? m : a; }, moods[0]);
+    var hl = (opts.highlights || []).filter(function (h) { return h && h.date >= from && h.date <= to && h.text; });
+    var lines = hl.length ? hl.slice().sort(function (a, b) { return (a.date < b.date ? -1 : 1); }).map(function (h) { return { text: h.text, date: h.date, id: h.entryId, kept: true }; })
+      : (function () { var l = weekLine(list, y); return l ? [{ text: l.text, date: l.date, id: l.id, kept: false }] : []; })();
+    var pics = [];
+    list.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (e) { (e.photos || []).forEach(function (src) { pics.push({ src: src, date: e.date, id: e.id }); }); });
+    /* nine spread across the year, not the first nine */
+    var picks = pics.length <= 9 ? pics : [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return pics[Math.round(i * (pics.length - 1) / 8)]; });
+    return {
+      year: +y, from: from, to: to, wrote: dayList.reduce(function (o, d) { o[d] = 1; return o; }, {}), pages: list.length, words: total, days: dayList.length, first: dayList[0] || null,
+      bestStreak: best, bestStreakEnd: bestEnd, longest: longest, photos: photos, memos: memos,
+      months: ml.map(function (m) { return { ym: m.ym, words: m.words, pages: m.pages, avg: m.n ? Math.round((m.sum / m.n) * 10) / 10 : null }; }),
+      busiest: busiest ? { ym: busiest.ym, words: busiest.words } : null,
+      brightest: brightest ? { ym: brightest.ym, avg: Math.round((brightest.sum / brightest.n) * 10) / 10 } : null,
+      weekday: wd.some(Boolean) ? WEEKDAYS[topWd] : null, part: topPart && topPart.n ? topPart.k : null,
+      moods: moods, moodDays: moodTotal, topMood: topMood && topMood.n ? topMood : null, moodsByDay: moodsByDay,
+      words8: topWords(list, 8), people: topPeople(list, 5), tags: topHashtags(list, 5),
+      acts: opts.cats ? topActs(list, opts.cats, 5) : [], lines: lines.slice(0, 3), kept: hl.length, pics: picks
+    };
+  }
+  /* which year the story is about: December looks at this year, January at the last */
+  function reviewYear(today) { var y = +today.slice(0, 4), m = +today.slice(5, 7); return m === 1 ? y - 1 : y; }
+  function inReviewSeason(today) { var m = +today.slice(5, 7); return m === 12 || m === 1; }
+
   /* a memory worth a nudge: the same day six months or years back */
   function memoryNudge(entries, today) {
     var m = onThisDay(entries, today).filter(function (x) { return /year|Six/.test(x.label); })[0];
@@ -688,7 +741,7 @@
     hashtags: hashtags, topHashtags: topHashtags, people: people, topPeople: topPeople, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
     esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge, parseImport: parseImport,
     defaultCats: defaultCats, cats: cats, actIndex: actIndex, topActs: topActs, actLift: actLift, MOOD_SCORE: MOOD_SCORE,
-    moodSeries: moodSeries, cleanQuote: cleanQuote, quoteOfDay: quoteOfDay,
+    moodSeries: moodSeries, yearReview: yearReview, reviewYear: reviewYear, inReviewSeason: inReviewSeason, cleanQuote: cleanQuote, quoteOfDay: quoteOfDay,
     weatherKind: weatherKind, weatherLabel: weatherLabel, weatherActs: weatherActs, temp: temp
   };
 });

@@ -23,7 +23,7 @@
     const tod = C.timeOfDay(list, A.tz()), wd = C.byWeekday(list), moods = C.moodDays(list), words = C.topWords(list, 24);
     const days = Object.keys(C.byDay(list)).length, people = C.topPeople(list, 8);
     $('view').innerHTML = `<section class="cal ins">
-      <div class="cal-head"><h1 class="h1">Insights</h1><span class="grow"></span>
+      <div class="cal-head"><h1 class="h1">Insights</h1>${A.year ? `<button class="btn soft ins-year" id="ins-year">${icon('spark')}Your ${C.reviewYear(t)}</button>` : ''}<span class="grow"></span>
         <div class="seg" id="ins-mode"><button data-mode="month">Month</button><button data-mode="year">Year in pixels</button><button data-mode="insights" class="on">Insights</button></div></div>
       <div class="seg ins-range" id="ins-range">${RANGES.map(([k, n]) => `<button data-r="${k}" class="${(S.insRange || '90') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       ${!list.length ? A.emptyState('Nothing to look back on yet', 'Write a few pages and the patterns start to show.') : `
@@ -56,6 +56,7 @@
     const wk = $('view').querySelector('.cols:not(.wk7)');
     if (wk && A.recap) wk.onclick = ev => { const c = ev.target.closest('[data-week]'); if (c) A.recap.open(c.dataset.week); };
     if ($('ins-week')) $('ins-week').onclick = () => A.recap.open(null);
+    if ($('ins-year')) $('ins-year').onclick = () => { S.yrBack = 'calendar'; A.year.open(C.reviewYear(t)); };
     if ($('ins-people')) {
       const open = r => { if (r) { S.q = ''; S.f = { person: r.dataset.person }; A.go('entries'); } };
       $('ins-people').onclick = ev => open(ev.target.closest('[data-person]'));
