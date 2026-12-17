@@ -145,3 +145,44 @@ test('stats add up', () => {
   assert.deepEqual([s.entries, s.words, s.month, s.year, s.current, s.days], [3, 7, 6, 6, 2, 3]);
   assert.equal(s.longest.words, 3);
 });
+
+test('weeklyWords: Sunday weeks ending this week, words and pages counted', () => {
+  const w = C.weeklyWords([E('2026-12-13', 'one two'), E('2026-12-17', 'three'), E('2026-12-06', 'four five six'), E('2026-09-01', 'too old')], '2026-12-17', 3);
+  assert.deepEqual(w.map(x => [x.start, x.end, x.words, x.pages]), [
+    ['2026-11-29', '2026-12-05', 0, 0], ['2026-12-06', '2026-12-12', 3, 1], ['2026-12-13', '2026-12-19', 3, 2]]);
+});
+
+test('timeOfDay, byWeekday and moodDays', () => {
+  const at = h => Date.parse(`2026-12-10T${String(h).padStart(2, '0')}:00:00Z`);
+  const tod = C.timeOfDay([E('2026-12-10', 'a', { createdAt: at(13) }), E('2026-12-10', 'b', { createdAt: at(23) }), E('2026-12-10', 'c', { createdAt: at(2) })], 'UTC');
+  assert.deepEqual(tod.map(x => x.n), [0, 1, 0, 2]);
+  const wd = C.byWeekday([E('2026-12-13', 'a'), E('2026-12-13', 'b'), E('2026-12-14', 'c')]);
+  assert.deepEqual(wd, [1, 1, 0, 0, 0, 0, 0], 'two pages on one Sunday count as one day');
+  const md = C.moodDays([E('2026-12-13', 'a', { mood: 'good' }), E('2026-12-14', 'b', { mood: 'good' }), E('2026-12-15', 'c', { mood: 'bad' })]);
+  assert.deepEqual(md.map(x => x.n), [0, 2, 0, 0, 1]);
+});
+
+test('topWords leaves out small words and answered prompts', () => {
+  const tw = C.topWords([E('2026-12-13', '> What made you happy today?\nThe river was calm. River walks help.'), E('2026-12-14', 'Another river evening, calm again.')]);
+  assert.deepEqual(tw.slice(0, 2), [{ w: 'river', n: 3 }, { w: 'calm', n: 2 }]);
+  assert.ok(!tw.some(x => x.w === 'happy'), 'the quoted prompt does not count');
+});
+
+test('hashtags: found anywhere, case-folded, not inside words or entities', () => {
+  assert.deepEqual(C.hashtags('Run with #Sam, then #gratitude. a#b &#39; #2x #gratitude'), ['sam', 'gratitude']);
+  assert.deepEqual(C.topHashtags([E('2026-12-13', '#run #sleep'), E('2026-12-14', '#run')]), [{ tag: 'run', n: 2 }, { tag: 'sleep', n: 1 }]);
+  assert.deepEqual(C.search([E('2026-12-13', 'a #run'), E('2026-12-14', 'running')], { hashtag: 'run' }).map(e => e.date), ['2026-12-13']);
+  assert.match(C.renderText('a #walk'), /<span class="ht">#walk<\/span>/);
+});
+
+test('letters: sealed until their day, then ready, then opened', () => {
+  assert.equal(C.letterState({ openOn: '2027-12-17' }, '2026-12-17'), 'sealed');
+  assert.equal(C.letterState({ openOn: '2026-12-17' }, '2026-12-17'), 'ready');
+  assert.equal(C.letterState({ openOn: '2026-12-17', openedOn: '2026-12-17' }, '2026-12-17'), 'opened');
+  assert.equal(C.untilLabel('2026-12-17', '2026-12-18'), 'tomorrow');
+  assert.equal(C.untilLabel('2026-12-17', '2027-01-17'), 'in 4 weeks');
+  assert.equal(C.untilLabel('2026-12-17', '2027-06-17'), 'in 6 months');
+  assert.equal(C.untilLabel('2026-12-17', '2031-12-17'), 'in 5 years');
+  assert.equal(C.agoLabel('2025-12-17', '2026-12-17'), '12 months ago');
+  assert.equal(C.agoLabel('2024-12-17', '2026-12-17'), '2 years ago');
+});
