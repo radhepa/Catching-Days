@@ -368,6 +368,58 @@
     return Math.round(n / 365.25) + ' years ago';
   }
 
+  /* ── the week in review ── weeks run Sunday to Saturday, as in Insights */
+  function weekStart(dk) { return addDays(dk, -weekday(dk)); }
+  function weekLabel(start) {
+    var a = parts(start), end = addDays(start, 6), b = parts(end), M = function (p) { return MONTHS[p[1] - 1].slice(0, 3); };
+    if (a[0] !== b[0]) return M(a) + ' ' + a[2] + ', ' + a[0] + ' – ' + M(b) + ' ' + b[2] + ', ' + b[0];
+    return M(a) + ' ' + a[2] + ' – ' + (a[1] === b[1] ? '' : M(b) + ' ') + b[2];
+  }
+  /* whole sentences from your own words: no quoted prompts, headings or list
+     stubs, nothing too short to mean much or too long to read at a glance */
+  function sentences(text) {
+    var out = [];
+    String(text || '').split('\n').forEach(function (line) {
+      if (/^\s*(>|#)/.test(line)) return;
+      plain(line).split(/(?<=[.!?…])\s+/).forEach(function (x) {
+        x = x.trim();
+        if (x.length >= 24 && x.length <= 180 && words(x) >= 5 && !/[:]$/.test(x) && !/#\p{L}/u.test(x)) out.push(x);
+      });
+    });
+    return out;
+  }
+  /* one line worth reading again: from a starred page if there is one, and the
+     same line every time you look at that week */
+  function weekLine(list, seed) {
+    var all = [], starred = [];
+    list.forEach(function (e) {
+      sentences(e.body).forEach(function (t) { var c = { text: t, id: e.id, date: e.date }; all.push(c); if (e.star) starred.push(c); });
+    });
+    var pool = starred.length ? starred : all;
+    return pool.length ? pool[hash(seed + '|' + pool.length) % pool.length] : null;
+  }
+  function weekRecap(entries, start) {
+    var end = addDays(start, 6), prev = addDays(start, -7);
+    var list = (entries || []).filter(function (e) { return written(e) && e.date >= start && e.date <= end; });
+    var bd = byDay(list), total = 0, photos = 0, longest = null, prevWords = 0;
+    list.forEach(function (e) {
+      var w = entryWords(e); total += w; photos += (e.photos || []).length;
+      if (!longest || w > longest.words) longest = { id: e.id, title: e.title || '', date: e.date, words: w };
+    });
+    (entries || []).forEach(function (e) { if (written(e) && e.date >= prev && e.date < start) prevWords += entryWords(e); });
+    var days = [];
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(start, i), es = bd[d] || [];
+      days.push({ date: d, wrote: es.length > 0, mood: dayMood(es), words: es.reduce(function (a, e) { return a + entryWords(e); }, 0), pages: es.length });
+    }
+    return {
+      start: start, end: end, label: weekLabel(start), days: days, pages: list.length, words: total, photos: photos,
+      daysWritten: days.filter(function (d) { return d.wrote; }).length, prevWords: prevWords,
+      longest: longest, line: weekLine(list, start), moods: moodDays(list).filter(function (m) { return m.n; }),
+      topWords: topWords(list, 8), tags: topHashtags(list, 6)
+    };
+  }
+
   /* ── greeting ── */
   function greeting(h, name) {
     var g = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late night';
@@ -383,7 +435,7 @@
     onThisDay: onThisDay, tokens: tokens, search: search, newestFirst: newestFirst, groupByMonth: groupByMonth,
     plain: plain, snippet: snippet, stats: stats,
     since: since, weeklyWords: weeklyWords, timeOfDay: timeOfDay, byWeekday: byWeekday, moodDays: moodDays, topWords: topWords,
-    hashtags: hashtags, topHashtags: topHashtags, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
+    hashtags: hashtags, topHashtags: topHashtags, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
     esc: esc, renderText: renderText, greeting: greeting
   };
 });

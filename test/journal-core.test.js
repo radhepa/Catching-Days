@@ -186,3 +186,41 @@ test('letters: sealed until their day, then ready, then opened', () => {
   assert.equal(C.agoLabel('2025-12-17', '2026-12-17'), '12 months ago');
   assert.equal(C.agoLabel('2024-12-17', '2026-12-17'), '2 years ago');
 });
+
+test('week recap: Sunday to Saturday, days, moods, words and a line worth keeping', () => {
+  assert.equal(C.weekStart('2026-12-17'), '2026-12-13', 'a Thursday belongs to the week from Sunday');
+  assert.equal(C.weekStart('2026-12-13'), '2026-12-13');
+  assert.equal(C.weekLabel('2026-12-13'), 'Dec 13 – 19');
+  assert.equal(C.weekLabel('2026-11-29'), 'Nov 29 – Dec 5');
+  assert.equal(C.weekLabel('2026-12-27'), 'Dec 27, 2026 – Jan 2, 2027');
+  const list = [
+    E('2026-12-06', 'one two three four'),
+    E('2026-12-13', 'Walked to the river after class and sat a while. Short.', { mood: 'good', tagId: 'daily' }),
+    E('2026-12-13', '> What made you smile today?\nThe river again', { id: 'b' }),
+    E('2026-12-15', '# Highlights\n- milk\nThe exam went better than I feared it would, honestly.', { star: true, id: 'star', photos: ['x'] }),
+    E('2026-12-20', 'next week, not this one')
+  ];
+  const r = C.weekRecap(list, '2026-12-13');
+  assert.equal(r.end, '2026-12-19');
+  assert.equal(r.pages, 3);
+  assert.equal(r.daysWritten, 2);
+  assert.equal(r.photos, 1);
+  assert.equal(r.prevWords, 4);
+  assert.deepEqual(r.days.map(d => d.wrote), [true, false, true, false, false, false, false]);
+  assert.equal(r.days[0].mood, 'good');
+  assert.equal(r.days[0].pages, 2);
+  assert.deepEqual(r.moods.map(m => [m.k, m.n]), [['good', 1]]);
+  assert.equal(r.line.id, 'star', 'a starred page gives the line');
+  assert.equal(r.line.text, 'The exam went better than I feared it would, honestly.');
+  assert.deepEqual(C.weekRecap(list, '2026-12-13').line, r.line, 'the same line every time');
+  assert.equal(r.longest.id, 'star');
+  assert.ok(r.topWords.some(w => w.w === 'river'));
+  const empty = C.weekRecap(list, '2026-11-01');
+  assert.equal(empty.pages, 0);
+  assert.equal(empty.line, null);
+});
+
+test('sentences skip prompts, headings, list stubs and fragments', () => {
+  assert.deepEqual(C.sentences('> A quoted prompt that is long enough to count.\n# A heading that is also long enough\n- milk\nOk.\nI finally called my grandmother back today. She laughed.'),
+    ['I finally called my grandmother back today.']);
+});

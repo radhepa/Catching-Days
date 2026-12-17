@@ -34,7 +34,7 @@
         <div><b>${fmtN(st.average)}</b><span>words a page</span></div>
         <div><b>${best}</b><span>best streak, ever</span></div>
       </div>
-      <div class="group"><h2>Words, week by week</h2><p class="sub">The last 12 weeks</p>${columns(weeks)}
+      <div class="group"><div class="row" style="justify-content:space-between"><h2>Words, week by week</h2>${A.views.recap ? `<button class="btn ghost" id="ins-week">Your week ${icon('right')}</button>` : ''}</div><p class="sub">The last 12 weeks${A.views.recap ? '. Tap a week to look back at it' : ''}</p>${columns(weeks)}
         ${table(['Week of', 'Words', 'Pages'], weeks.map(w => [A.shortDate(w.start), fmtN(w.words), w.pages]))}</div>
       <div class="ins-two">
         <div class="group"><h2>When you write</h2><p class="sub">By the time you started each page</p>
@@ -49,6 +49,9 @@
     </section>`;
     $('ins-mode').onclick = ev => { const b = ev.target.closest('[data-mode]'); if (b) { S.calMode = b.dataset.mode; A.render(); } };
     $('ins-range').onclick = ev => { const b = ev.target.closest('[data-r]'); if (b) { S.insRange = b.dataset.r; paint(); } };
+    const wk = $('view').querySelector('.cols:not(.wk7)');
+    if (wk && A.recap) wk.onclick = ev => { const c = ev.target.closest('[data-week]'); if (c) A.recap.open(c.dataset.week); };
+    if ($('ins-week')) $('ins-week').onclick = () => A.recap.open(null);
     const cl = $('view').querySelector('.cloud');
     if (cl) cl.onclick = ev => { const b = ev.target.closest('[data-w]'); if (b) { S.q = b.dataset.w; S.f = {}; A.go('entries'); } };
   }
@@ -59,7 +62,7 @@
     return `<div class="cols" role="img" aria-label="Words written each week for the last 12 weeks">${weeks.map((w, i) => {
       const h = w.words ? Math.max(3, (w.words / max) * 100) : 0;
       const lab = (i === top && w.words) || i === last ? `<em style="bottom:calc(${h}% + 6px)">${fmtN(w.words)}</em>` : '';
-      return `<div class="col" data-tip="Week of ${esc(A.shortDate(w.start))}: ${fmtN(w.words)} words · ${plural(w.pages, 'page')}">
+      return `<div class="col" data-week="${w.start}" data-tip="Week of ${esc(A.shortDate(w.start))}: ${fmtN(w.words)} words · ${plural(w.pages, 'page')}${A.views.recap ? '. Tap to see the week' : ''}">
         <div class="bar-wrap">${lab}<i style="height:${h}%"></i></div><span>${i % 3 === last % 3 ? esc(A.shortDate(w.start).replace(/(st|nd|rd|th)(,.*)?$/, '')) : ''}</span></div>`;
     }).join('')}</div>`;
   }

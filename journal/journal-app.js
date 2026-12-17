@@ -980,18 +980,18 @@
     lastDay = t;
   }, 30000);
 
-  /* ── for the other journal files (letters, insights, lock, voice) ── */
+  /* ── for the other journal files (letters, insights, recap, lock, voice, reminder) ── */
   const JApp = window.JApp = {
     S, C, P, ST, $, esc, db, today, tz, hour, uid, icon, lotus, toast, sheet, closeSheet, go, render, paintRail,
     plural, fmtN, shortDate, moodHex, tags, tag, entries, byId, written, openEntry, newDraft, page, edit, focusEnd, grow,
-    afterType: () => afterType(), updateCount: () => updateCount(), bloom, ripple, emptyState, pref,
+    afterType: () => afterType(), updateCount: () => updateCount(), bloom, ripple, emptyState, pref, applyTemplate,
     views: {}, hooks: { rail: [], spark: [], tools: [], bindWrite: [], start: [], settings: [], bindSettings: [] }
   };
 
   /* ── start ── */
   applyLook();
   const hashView = (location.hash || '').slice(1);
-  if (['entries', 'calendar', 'settings', 'write', 'letters'].indexOf(hashView) >= 0) S.view = hashView;
+  if (['entries', 'calendar', 'settings', 'write', 'letters', 'recap'].indexOf(hashView) >= 0) S.view = hashView;
   if (hashView === 'insights') { S.view = 'calendar'; S.calMode = 'insights'; }
   document.addEventListener('DOMContentLoaded', () => ST.ready.then(() => {
     lastDay = today();
