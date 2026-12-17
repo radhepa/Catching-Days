@@ -10,7 +10,7 @@
    installed app opens whole the first time it's offline (test/sw.test.js checks).
    The Journal app (journal/) lives under the same worker, so its files are
    listed here too. */
-const CACHE = 'catching-days-v17';
+const CACHE = 'catching-days-v18';
 const SHELL = [
   './',
   './catching-days.html',
@@ -92,6 +92,8 @@ const SHELL = [
   './journal/journal-ambient.js',
   './journal/journal-sketch.js',
   './journal/journal-import.js',
+  './journal/journal-acts.js',
+  './journal/journal-weather.js',
   './icons/journal-192.png',
   './icons/journal-512.png',
   './icons/journal-apple-touch-icon.png',

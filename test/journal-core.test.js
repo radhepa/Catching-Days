@@ -269,3 +269,82 @@ test('import: date headings, dated file names, and plain files', () => {
   assert.deepEqual([plain.date, plain.title, plain.body], ['2025-07-01', 'notes from camp', 'Just words.\nMore.']);
   assert.equal(C.parseImport('   ', { name: 'empty.md', today: '2026-12-17' }).length, 0, 'an empty file brings nothing');
 });
+
+/* ── round 7: activities, weather, place ── */
+test('a page with only activities ticked counts as written', () => {
+  assert.equal(C.written({ body: '', acts: ['jc-health-1'] }), true);
+  assert.equal(C.written({ body: '', acts: [] }), false);
+});
+
+test('default activity lists match Catching Days ids, and an empty list stays empty', () => {
+  const d = C.defaultCats();
+  assert.equal(d[2].items[1].id, 'jc-health-1');
+  assert.equal(d[2].items[1].name, 'Walk');
+  assert.equal(C.cats({}).length, 6);
+  assert.equal(C.cats({ journalCats: [] }).length, 0);
+});
+
+test('actLift compares mood on days with and without an activity', () => {
+  const cats = C.defaultCats(), walk = 'jc-health-1', bad = 'jc-sleep-3', es = [];
+  const day = i => '2026-11-' + String(i + 1).padStart(2, '0');
+  for (let i = 0; i < 12; i++) {
+    const acts = [];
+    if (i < 5) acts.push(walk);
+    if (i >= 8) acts.push(bad);
+    es.push({ id: 'e' + i, date: day(i), body: 'x', mood: i < 5 ? 'great' : i >= 8 ? 'rough' : 'okay', tagId: 'daily', acts, createdAt: i });
+  }
+  es.push({ id: 'n', date: day(20), body: 'no mood', acts: [walk] });
+  const r = C.actLift(es, cats, 3);
+  assert.equal(r.days, 12);
+  const w = r.items.find(x => x.id === walk), b = r.items.find(x => x.id === bad);
+  assert.equal(w.n, 5); assert.equal(w.with, 5); assert.equal(w.withLabel, 'Great');
+  assert.ok(w.diff > 2);
+  assert.ok(b.diff < 0); assert.equal(b.withLabel, 'Rough');
+  assert.equal(r.items[0].id, walk);
+  assert.equal(r.items[r.items.length - 1].id, bad);
+  /* too few days on one side says nothing */
+  assert.equal(C.actLift(es.slice(0, 4), cats, 3).items.length, 0);
+});
+
+test('topActs counts days, not pages, and search filters by activity', () => {
+  const cats = C.defaultCats(), es = [
+    { id: 'a', date: '2026-12-01', body: 'one', acts: ['jc-hobby-0'] },
+    { id: 'b', date: '2026-12-01', body: 'two', acts: ['jc-hobby-0', 'jc-chores-2'] },
+    { id: 'c', date: '2026-12-02', body: 'three', acts: ['jc-hobby-0'], place: 'Lisbon' }
+  ];
+  const top = C.topActs(es, cats);
+  assert.deepEqual(top.map(x => [x.name, x.n]), [['Reading', 2], ['Cooking', 1]]);
+  assert.equal(C.search(es, { act: 'jc-chores-2' }).length, 1);
+  const ix = C.actIndex(cats);
+  assert.equal(C.search(es, { q: 'cooking' }, null, a => ix[a].name).length, 1);
+  assert.equal(C.search(es, { q: 'lisbon' }).length, 1);
+});
+
+test('weather codes map to labels and to the Weather activities', () => {
+  const cats = C.defaultCats();
+  assert.equal(C.weatherLabel({ code: 0 }), 'Clear');
+  assert.equal(C.weatherLabel({ code: 63 }), 'Rain');
+  assert.equal(C.weatherLabel({ code: 95 }), 'Thunder');
+  assert.deepEqual(C.weatherActs({ code: 1, hi: 31 }, cats), ['jc-weather-0', 'jc-weather-4']);
+  assert.deepEqual(C.weatherActs({ code: 73, hi: -2 }, cats), ['jc-weather-3', 'jc-weather-5']);
+  assert.deepEqual(C.weatherActs({ code: 3, hi: 12 }, cats), ['jc-weather-1']);
+  assert.deepEqual(C.weatherActs({ code: 3 }, []), []);
+  assert.equal(C.temp(10, 'F'), '50°');
+  assert.equal(C.temp(9.6, 'C'), '10°');
+});
+
+test('export writes activities, weather and place; import reads activities and place back', () => {
+  const ix = C.actIndex(C.defaultCats());
+  const md = C.toMarkdown([{ id: 'a', date: '2026-12-02', title: 'Walk day', body: 'Long walk.', mood: 'good', acts: ['jc-health-1', 'jc-hobby-0'], weather: { code: 61, t: 8.4 }, place: 'Leeds', createdAt: 1 }],
+    { actName: a => ix[a].name });
+  assert.match(md, /_Mood: Good · Activities: Walk, Reading · Weather: Rain, 8°C · At: Leeds_/);
+  const back = C.parseImport(md, { today: '2026-12-17' });
+  assert.equal(back.length, 1);
+  assert.deepEqual(back[0].actNames, ['Walk', 'Reading']);
+  assert.equal(back[0].place, 'Leeds');
+  assert.equal(back[0].mood, 'good');
+  assert.equal(back[0].body, 'Long walk.');
+  /* an italic first line that isn't the meta line stays in the page */
+  const p = C.parseImport('## 2024-03-05 Beach\n\n_At the beach all day_\n\nSun.', {});
+  assert.match(p[0].body, /At the beach all day/);
+});

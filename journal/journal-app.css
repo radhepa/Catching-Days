@@ -811,3 +811,64 @@ button.rc-pad:hover i{transform:scale(1.08) rotate(-6deg)}
 .imp-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .imp-list .more{font-style:italic}
 @media (prefers-reduced-motion:reduce){.amb.on .amb-ic{animation:none}}
+
+/* ═══════════ Round 7: activities, weather and place ═══════════ */
+.chip .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--page);font-size:11px;font-weight:600;display:inline-grid;place-items:center;margin-left:1px}
+.chip[hidden]{display:none}
+.pg-meta{display:none;flex-wrap:wrap;gap:6px;margin:-4px 0 18px}
+.pg-meta:has(.act-pill,.wx-pill){display:flex}
+.pg-meta>span{display:contents}
+.act-pill,.wx-pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font-size:12.5px;color:var(--ink2);
+  background:color-mix(in srgb,var(--accent2) 70%,transparent);border:1px solid color-mix(in srgb,var(--accent) 18%,transparent);transition:background .2s}
+button.act-pill:hover,button.wx-pill:hover{background:var(--accent2)}
+.wx-pill{background:transparent;border-color:var(--line)}
+.wx-pill svg{width:15px;height:15px;color:var(--accent)}
+.wx-pill.place svg{color:var(--koi)}
+.acts-sheet .box{width:min(620px,100%)}
+.acts-head .sub{margin-bottom:6px}
+.ag-list{max-height:min(56vh,520px);overflow:auto;margin:0 -4px;padding:0 4px}
+.ag{padding:12px 0;border-top:1px solid var(--line2)}
+.ag:first-child{border-top:0}
+.ag-n{display:flex;align-items:center;gap:6px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.ag-items{display:flex;flex-wrap:wrap;gap:6px}
+.ag-it{height:30px;font-weight:450}
+.ag-it.on{background:var(--accent);color:var(--page)}
+.ag-it.edit{padding-right:6px}
+.ag .x{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--faint)}
+.ag .x:hover{background:var(--line2);color:var(--koi)}
+.ag .x svg{width:12px;height:12px}
+.ag-add,#ag-newcat{height:30px;border-radius:999px;border:1px dashed var(--line);background:none;padding:0 12px;font:inherit;font-size:13px;color:var(--ink2);width:110px;outline:none}
+.ag-add:focus,#ag-newcat:focus{border-style:solid;border-color:var(--accent)}
+.ag-new{display:flex;gap:8px;align-items:center}
+#ag-newcat{flex:1;width:auto}
+.acts-foot{margin-top:14px;align-items:center;gap:10px}
+.lift-two{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:6px}
+.lift-h{font:600 13px var(--sans);color:var(--dim);margin:0 0 12px;display:flex;align-items:center;gap:7px}
+.lift-h.up::before,.lift-h.down::before{content:'';width:9px;height:9px;border-radius:2px;background:var(--accent)}
+.lift-h.down::before{background:var(--koi)}
+.hrow.lift.down .ht-track i{background:var(--koi)}
+.hrow[data-act]{cursor:pointer;border-radius:8px}
+.hrow[data-act]:hover .hl,.hrow[data-act]:focus-visible .hl{color:var(--koi)}
+.card .meta .acts{color:var(--accent)}
+.wx h2{margin-bottom:14px}
+.wx-now{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--chip);margin-bottom:18px}
+.wx-now .wx-ic{width:40px;height:40px;border-radius:50%;background:var(--page);display:grid;place-items:center;color:var(--accent);flex:none}
+.wx-now .wx-ic svg{width:24px;height:24px}
+.wx-now>div{flex:1;min-width:0}
+.wx-now .btn{flex:none}
+.wx-now b{display:block;font-weight:600}
+.wx-now div span{font-size:12.5px;color:var(--dim)}
+.wx-now.none .wx-ic{color:var(--faint)}
+.wx .lbl{display:block;font-size:12.5px;color:var(--dim);margin-bottom:6px}
+.wx-place{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--page)}
+.wx-place:focus-within{border-color:var(--accent)}
+.wx-place svg{width:17px;height:17px;color:var(--koi);flex:none}
+.wx-place input{flex:1;border:0;background:none;outline:none;font:inherit;color:var(--ink)}
+.wx-recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wx .toggle{margin:12px 0 8px;border-top:1px solid var(--line2)}
+@media (max-width:640px){
+  .lift-two{grid-template-columns:1fr;gap:18px}
+  .wx-now{padding:10px;gap:10px}
+  .wx-now .wx-ic{width:34px;height:34px}
+  .wx-now .btn{padding:0 10px}
+}

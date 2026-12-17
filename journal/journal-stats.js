@@ -44,6 +44,7 @@
       </div>
       <div class="group"><h2>How the days felt</h2><p class="sub">Each day's mood, as on the calendar</p>
         ${moods.some(m => m.n) ? rows(moods.map(m => ({ label: m.label, n: m.n, color: m.hex, dot: m.hex, tip: `${m.label}: ${plural(m.n, 'day')}` })), true) : '<p class="count">Pick a mood on a page and it shows up here.</p>'}</div>
+      ${A.acts ? A.acts.insightsHTML(list) : ''}
       ${people.length ? `<div class="group"><h2>People in your pages</h2><p class="sub">Everyone you @mention, by the pages they're in. Tap a name to read them</p>
         <div id="ins-people">${rows(people.map(x => ({ label: '@' + x.name, n: x.n, person: x.key, tip: `@${x.name}: ${plural(x.n, 'page')}, last on ${A.shortDate(x.last)}` })))}</div></div>` : ''}
       <div class="group"><h2>Words you come back to</h2><p class="sub">Leaving out the small ones, and the prompts you answered</p>
@@ -59,6 +60,7 @@
       $('ins-people').onclick = ev => open(ev.target.closest('[data-person]'));
       $('ins-people').onkeydown = ev => { if (ev.key === 'Enter') open(ev.target.closest('[data-person]')); };
     }
+    if (A.acts) A.acts.bindInsights();
     const cl = $('view').querySelector('.cloud');
     if (cl) cl.onclick = ev => { const b = ev.target.closest('[data-w]'); if (b) { S.q = b.dataset.w; S.f = {}; A.go('entries'); } };
   }

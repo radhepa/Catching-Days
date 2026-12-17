@@ -43,6 +43,12 @@
           const e = { id: A.uid(), mood: p.mood || null, tagId: byName(p.tagName) || (p.mood ? 'daily' : null), title: p.title || '', body: p.body || '',
             date: p.date, createdAt: now + i, photos: [], sessionId: null, bioEntryId: null, acts: [], imported: now };
           if (p.star) e.star = true;
+          if (p.place) e.place = p.place;
+          if (p.actNames && p.actNames.length) {
+            const idx = C.actIndex(C.cats(A.db())), by = {};
+            Object.keys(idx).forEach(id => { by[idx[id].name.toLowerCase()] = id; });
+            e.acts = p.actNames.map(n => by[n.toLowerCase()]).filter(Boolean);
+          }
           A.entries().push(e);
         });
         A.ST.save(); A.closeSheet();

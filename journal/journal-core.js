@@ -78,7 +78,7 @@
     (entries || []).forEach(function (e) { if (e && e.date) (m[e.date] = m[e.date] || []).push(e); });
     return m;
   }
-  function written(e) { return !!(e && ((e.body && e.body.trim()) || (e.title && e.title.trim()) || (e.photos && e.photos.length) || (e.audio && e.audio.length))); }
+  function written(e) { return !!(e && ((e.body && e.body.trim()) || (e.title && e.title.trim()) || (e.photos && e.photos.length) || (e.audio && e.audio.length) || (e.acts && e.acts.length))); }
   /* Current streak counts back from today, or from yesterday when today is
      still unwritten (the evening isn't over yet). */
   function streak(entries, today) {
@@ -147,7 +147,7 @@
     return toks.every(function (t) { return hay.indexOf(t) >= 0; });
   }
   /* filters: {q, mood, tagId, starred, photos, year} — tagName(id) names a type for the search text */
-  function search(entries, f, tagName) {
+  function search(entries, f, tagName, actName) {
     f = f || {};
     var toks = tokens(f.q);
     return (entries || []).filter(function (e) {
@@ -159,7 +159,9 @@
       if (f.year && String(e.date || '').slice(0, 4) !== String(f.year)) return false;
       if (f.hashtag && hashtags((e.title || '') + ' ' + (e.body || '')).indexOf(f.hashtag) < 0) return false;
       if (f.person && personKeys(e).indexOf(f.person) < 0) return false;
-      var extra = (tagName ? tagName(e.tagId) || '' : '') + ' ' + ((mood(e.mood) || {}).label || '');
+      if (f.act && (e.acts || []).indexOf(f.act) < 0) return false;
+      var extra = (tagName ? tagName(e.tagId) || '' : '') + ' ' + ((mood(e.mood) || {}).label || '') +
+        (actName ? ' ' + (e.acts || []).map(actName).join(' ') : '') + (e.place ? ' ' + e.place : '');
       return matches(e, toks, extra);
     }).sort(newestFirst);
   }
@@ -239,6 +241,10 @@
       var md = mood(e.mood); if (md) meta.push('Mood: ' + md.label);
       var tn = tagName(e.tagId); if (tn) meta.push('Type: ' + tn);
       if (e.star) meta.push('★ Starred');
+      var an = (e.acts || []).map(function (a) { return opts.actName ? opts.actName(a) : ''; }).filter(Boolean);
+      if (an.length) meta.push('Activities: ' + an.join(', '));
+      if (e.weather) meta.push('Weather: ' + weatherLabel(e.weather) + (e.weather.t != null ? ', ' + Math.round(e.weather.t) + '°C' : ''));
+      if (e.place) meta.push('At: ' + String(e.place).replace(/[_·\n]/g, ' ').trim());
       if (e.photos && e.photos.length) meta.push(e.photos.length + ' photo' + (e.photos.length === 1 ? '' : 's') + ' (not included)');
       if (meta.length) out.push('', '_' + meta.join(' · ') + '_');
       out.push('', String(e.body || '').trim(), '');
@@ -475,12 +481,14 @@
     return null;
   }
   function readMeta(body, page) {
-    var m = /^\s*_([^_\n]*(?:Mood|Type|Starred)[^_\n]*)_\s*(\n|$)/.exec(body);
+    var m = /^\s*_([^_\n]*(?:Mood:|Type:|★ Starred|Activities:|Weather:|At:)[^_\n]*)_\s*(\n|$)/.exec(body);
     if (!m) return body;
     m[1].split(' · ').forEach(function (bit) {
       var mm;
       if ((mm = /^Mood:\s*(.+)$/.exec(bit))) { MOODS.forEach(function (x) { if (x.label.toLowerCase() === mm[1].trim().toLowerCase()) page.mood = x.k; }); }
       else if ((mm = /^Type:\s*(.+)$/.exec(bit))) page.tagName = mm[1].trim();
+      else if ((mm = /^Activities:\s*(.+)$/.exec(bit))) page.actNames = mm[1].split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      else if ((mm = /^At:\s*(.+)$/.exec(bit))) page.place = mm[1].trim();
       else if (/Starred/.test(bit)) page.star = true;
     });
     return body.slice(m[0].length);
@@ -499,7 +507,7 @@
         var body = p.body.join('\n').replace(/^\s*\n/, '');
         body = readMeta(body, p).replace(/^\s+|\s+$/g, '');
         p.body = body; return p;
-      }).filter(function (p) { return p.body || p.title; });
+      }).filter(function (p) { return p.body || p.title || (p.actNames && p.actNames.length); });
     }
     /* one page for the whole file */
     var name = String(opts.name || '').replace(/\.(md|markdown|txt)$/i, ''), date = opts.today || '', title = '';
@@ -512,6 +520,99 @@
     body = body.replace(/^\s+|\s+$/g, '');
     return body ? [{ date: date, title: title, body: body, mood: null, star: false, tagName: '' }] : []; /* an empty file brings nothing */
   }
+
+  /* ── activities: what a day was made of ──
+     The same lists as Catching Days → Journal (db.journalCats), so a tick in
+     one app is a tick in the other. An entry keeps item ids in e.acts. */
+  var CATS_DEFAULT = [
+    { id: 'jc-feel', name: 'Feelings', items: ['Happy', 'Calm', 'Proud', 'Excited', 'Grateful', 'Tired', 'Stressed', 'Anxious', 'Sad', 'Annoyed'] },
+    { id: 'jc-sleep', name: 'Sleep', items: ['Slept early', 'Slept well', 'Medium sleep', 'Bad sleep', 'Nap'] },
+    { id: 'jc-health', name: 'Health', items: ['Exercise', 'Walk', 'Ate well', 'Drank water', 'Sick'] },
+    { id: 'jc-hobby', name: 'Hobbies', items: ['Reading', 'Gaming', 'Music', 'Movies & TV', 'Drawing', 'Outdoors'] },
+    { id: 'jc-chores', name: 'Chores', items: ['Cleaning', 'Laundry', 'Cooking', 'Shopping', 'Errands'] },
+    { id: 'jc-weather', name: 'Weather', items: ['Sunny', 'Cloudy', 'Rain', 'Snow', 'Hot', 'Cold'] }
+  ];
+  function defaultCats() {
+    return CATS_DEFAULT.map(function (c) {
+      return { id: c.id, name: c.name, items: c.items.map(function (n, i) { return { id: c.id + '-' + i, name: n }; }) };
+    });
+  }
+  /* an old save with no lists gets the defaults; an empty list stays empty */
+  function cats(db) { return db && Array.isArray(db.journalCats) ? db.journalCats : defaultCats(); }
+  function actIndex(list) {
+    var m = {};
+    (list || []).forEach(function (c) { (c.items || []).forEach(function (it) { m[it.id] = { id: it.id, name: it.name, cat: c.name }; }); });
+    return m;
+  }
+  var MOOD_SCORE = { great: 5, good: 4, okay: 3, rough: 2, bad: 1 };
+  function scoreLabel(v) { return MOODS[Math.max(0, Math.min(4, 5 - Math.round(v)))].label; }
+  /* how often each activity comes up, by days */
+  function topActs(entries, list, n) {
+    var idx = actIndex(list), days = byDay((entries || []).filter(written)), c = {};
+    Object.keys(days).forEach(function (d) {
+      var seen = {};
+      days[d].forEach(function (e) { (e.acts || []).forEach(function (a) { if (idx[a] && !seen[a]) { seen[a] = 1; c[a] = (c[a] || 0) + 1; } }); });
+    });
+    return Object.keys(c).map(function (a) { return { id: a, name: idx[a].name, cat: idx[a].cat, n: c[a] }; })
+      .sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name); }).slice(0, n || 12);
+  }
+  /* What goes with your better days: for each activity, the average mood of
+     the days it was ticked against the days it wasn't. Only days with a mood
+     count, and an activity needs `min` days on both sides to say anything. */
+  function actLift(entries, list, min) {
+    min = min || 3;
+    var idx = actIndex(list), days = byDay((entries || []).filter(written)), rows = [], tot = 0, cnt = 0, per = {};
+    Object.keys(days).forEach(function (d) {
+      var m = dayMood(days[d]), s = MOOD_SCORE[m];
+      if (!s) return;
+      tot += s; cnt++;
+      var seen = {};
+      days[d].forEach(function (e) { (e.acts || []).forEach(function (a) { if (idx[a]) seen[a] = 1; }); });
+      Object.keys(seen).forEach(function (a) { var x = per[a] = per[a] || { n: 0, sum: 0 }; x.n++; x.sum += s; });
+    });
+    Object.keys(per).forEach(function (a) {
+      var x = per[a], rest = cnt - x.n;
+      if (x.n < min || rest < min) return;
+      var w = x.sum / x.n, wo = (tot - x.sum) / rest;
+      rows.push({ id: a, name: idx[a].name, cat: idx[a].cat, n: x.n, rest: rest,
+        with: Math.round(w * 10) / 10, without: Math.round(wo * 10) / 10, diff: Math.round((w - wo) * 10) / 10,
+        withLabel: scoreLabel(w), withoutLabel: scoreLabel(wo) });
+    });
+    rows.sort(function (a, b) { return b.diff - a.diff || b.n - a.n; });
+    return { days: cnt, items: rows };
+  }
+
+  /* ── weather (WMO codes, as Open-Meteo gives them) ── */
+  function weatherKind(code) {
+    code = +code;
+    if (code === 0 || code === 1) return 'sun';
+    if (code === 2) return 'part';
+    if (code === 3) return 'cloud';
+    if (code === 45 || code === 48) return 'fog';
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+    if (code >= 95) return 'storm';
+    return 'cloud';
+  }
+  var WEATHER_LABEL = { sun: 'Clear', part: 'Partly cloudy', cloud: 'Cloudy', fog: 'Fog', rain: 'Rain', snow: 'Snow', storm: 'Thunder' };
+  function weatherLabel(w) { return w ? WEATHER_LABEL[weatherKind(w.code)] : ''; }
+  /* the Weather activities a reading points to, by name (Sunny, Cloudy, Rain, Snow, Hot, Cold) */
+  function weatherActs(w, list) {
+    if (!w) return [];
+    var k = weatherKind(w.code), names = [];
+    if (k === 'sun') names.push('sunny'); else if (k === 'rain' || k === 'storm') names.push('rain');
+    else if (k === 'snow') names.push('snow'); else names.push('cloudy');
+    var hi = w.hi != null ? w.hi : w.t;
+    if (hi != null && hi >= 28) names.push('hot');
+    if (hi != null && hi <= 5) names.push('cold');
+    var out = [];
+    (list || []).forEach(function (c) {
+      if (!/weather/i.test(c.name || '')) return;
+      (c.items || []).forEach(function (it) { if (names.indexOf(String(it.name).toLowerCase()) >= 0) out.push(it.id); });
+    });
+    return out;
+  }
+  function temp(c, unit) { return c == null ? '' : Math.round(unit === 'F' ? c * 9 / 5 + 32 : c) + '°'; }
 
   /* ── greeting ── */
   function greeting(h, name) {
@@ -529,6 +630,8 @@
     plain: plain, snippet: snippet, stats: stats,
     since: since, weeklyWords: weeklyWords, timeOfDay: timeOfDay, byWeekday: byWeekday, moodDays: moodDays, topWords: topWords,
     hashtags: hashtags, topHashtags: topHashtags, people: people, topPeople: topPeople, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
-    esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge, parseImport: parseImport
+    esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge, parseImport: parseImport,
+    defaultCats: defaultCats, cats: cats, actIndex: actIndex, topActs: topActs, actLift: actLift, MOOD_SCORE: MOOD_SCORE,
+    weatherKind: weatherKind, weatherLabel: weatherLabel, weatherActs: weatherActs, temp: temp
   };
 });
