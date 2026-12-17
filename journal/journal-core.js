@@ -78,7 +78,7 @@
     (entries || []).forEach(function (e) { if (e && e.date) (m[e.date] = m[e.date] || []).push(e); });
     return m;
   }
-  function written(e) { return !!(e && ((e.body && e.body.trim()) || (e.title && e.title.trim()) || (e.photos && e.photos.length))); }
+  function written(e) { return !!(e && ((e.body && e.body.trim()) || (e.title && e.title.trim()) || (e.photos && e.photos.length) || (e.audio && e.audio.length))); }
   /* Current streak counts back from today, or from yesterday when today is
      still unwritten (the evening isn't over yet). */
   function streak(entries, today) {
@@ -449,6 +449,14 @@
     };
   }
 
+  /* a memory worth a nudge: the same day six months or years back */
+  function memoryNudge(entries, today) {
+    var m = onThisDay(entries, today).filter(function (x) { return /year|Six/.test(x.label); })[0];
+    if (!m) return null;
+    var e = m.entries[m.entries.length - 1], what = (e.title || '').trim() || snippet(e, '', 60);
+    return { date: m.date, id: e.id, text: m.label + ' today, you wrote “' + what + '”.' };
+  }
+
   /* ── greeting ── */
   function greeting(h, name) {
     var g = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late night';
@@ -465,6 +473,6 @@
     plain: plain, snippet: snippet, stats: stats,
     since: since, weeklyWords: weeklyWords, timeOfDay: timeOfDay, byWeekday: byWeekday, moodDays: moodDays, topWords: topWords,
     hashtags: hashtags, topHashtags: topHashtags, people: people, topPeople: topPeople, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
-    esc: esc, renderText: renderText, greeting: greeting
+    esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge
   };
 });

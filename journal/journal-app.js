@@ -90,6 +90,7 @@
     const e = { id: uid(), mood: d.mood, tagId: d.tagId, title: d.title, body: d.body, date: d.date,
       createdAt: Date.now(), photos: d.photos, sessionId: null, bioEntryId: null, acts: [] };
     if (d.star) e.star = true;
+    if (d.audio && d.audio.length) e.audio = d.audio;
     entries().push(e);
     S.entryId = e.id; S.draft = null; S.made.add(e.id);
     const after = C.streak(entries(), today());
@@ -181,6 +182,7 @@
             ? `<div class="pg-read" id="w-read-body">${(p.body || '').trim() ? C.renderText(p.body) : '<p class="empty">Nothing written on this page.</p>'}</div>`
             : `<textarea class="pg-body" id="w-body" placeholder="${esc(placeholder(isToday))}" spellcheck="true">${esc(p.body || '')}</textarea>`}
           <div class="pg-photos" id="w-photos">${photosHTML(p)}</div>
+          <div class="memos" id="w-audio"></div>
         </div>
         <footer class="pg-foot chrome" id="w-foot">${footHTML(p, sameDay)}</footer>
       </section>`;
@@ -661,7 +663,10 @@
       if (b.dataset.fp) S.f.person = S.f.person === b.dataset.fp ? null : b.dataset.fp;
       paintEntries();
     };
-    $('lib-list').onclick = ev => { const c = ev.target.closest('[data-open]'); if (c) openEntry(c.dataset.open); };
+    $('lib-list').onclick = ev => {
+      const lt = ev.target.closest('[data-ltq]'); if (lt) { S.ltq = lt.dataset.ltq; go('letters'); return; }
+      const c = ev.target.closest('[data-open]'); if (c) openEntry(c.dataset.open);
+    };
     paintList();
   }
   function paintList() {
@@ -670,8 +675,11 @@
     const filtered = S.q || Object.keys(S.f).some(k => S.f[k]);
     $('lib-count').textContent = filtered ? `${plural(list.length, 'page')} of ${fmtN(all)}` : plural(all, 'page');
     const el = $('lib-list');
+    /* opened letters that match the search, as a way across to them (sealed ones stay sealed) */
+    const lm = S.q && JApp.letters ? JApp.letters.search(S.q) : [];
+    const hit = lm.length ? `<button class="lt-hit" data-ltq="${esc(S.q)}">${icon('mail')}<span>${plural(lm.length, 'opened letter')} ${lm.length === 1 ? 'has' : 'have'} “${esc(S.q)}” in it</span><b>Letters ${icon('right')}</b></button>` : '';
     if (!all) { el.innerHTML = emptyState('Your first page is waiting', 'Everything you write lands here, newest first.'); return; }
-    if (!list.length) { el.innerHTML = emptyState('Nothing matches', 'Try fewer words, or clear a filter.'); return; }
+    if (!list.length) { el.innerHTML = hit + emptyState('Nothing matches', 'Try fewer words, or clear a filter.'); return; }
     const toks = C.tokens(S.q).filter(t => t.length > 1);
     const mark = s => {
       let h = esc(s);
@@ -679,7 +687,7 @@
       return h;
     };
     const groups = C.groupByMonth(list.slice(0, 400));
-    el.innerHTML = groups.map(g => {
+    el.innerHTML = hit + groups.map(g => {
       const w = g.entries.reduce((a, e) => a + C.entryWords(e), 0);
       return `<div class="month"><h2>${esc(g.label)}</h2><span>${plural(g.entries.length, 'page')} · ${fmtN(w)} words</span></div>` +
         g.entries.map(e => card(e, mark)).join('');
@@ -694,7 +702,7 @@
       <div class="card-date"><b>${day}</b><span>${wd}</span></div>
       <div class="card-main"><h3>${mark(title)}</h3>${e.title || (e.body || '').length > 60 ? `<p>${mark(C.snippet(e, S.q))}</p>` : ''}
         <div class="meta">${m ? `<span>${m.label}</span>` : ''}${t ? `<span class="tag" style="--c:${t.hex}">${esc(t.name)}</span>` : ''}
-          <span>${plural(w, 'word')}</span>${(e.photos || []).length ? `<span>${plural(e.photos.length, 'photo')}</span>` : ''}${e.star ? '<span class="st">★</span>' : ''}</div></div>
+          <span>${plural(w, 'word')}</span>${(e.photos || []).length ? `<span>${plural(e.photos.length, 'photo')}</span>` : ''}${(e.audio || []).length ? `<span>${plural(e.audio.length, 'voice memo')}</span>` : ''}${e.star ? '<span class="st">★</span>' : ''}</div></div>
       ${(e.photos || []).length ? `<img class="card-thumb" src="${esc(e.photos[0])}" alt="" loading="lazy">` : ''}
     </button>`;
   }

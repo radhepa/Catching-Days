@@ -39,15 +39,24 @@
         <button class="btn primary" id="lt-new2">${icon('pen')}Write to future you</button></div>` : ''}
       ${rd.length ? `<h2 class="lt-h">Arrived</h2><div class="env-grid">${rd.map(l => card(l, 'ready', `<b>From you, ${esc(C.agoLabel(l.writtenOn, t))}</b><span>Ready to open</span>`)).join('')}</div>` : ''}
       ${sealed.length ? `<h2 class="lt-h">Sealed</h2><div class="env-grid">${sealed.map(l => card(l, 'sealed', `<b>Opens ${esc(C.untilLabel(t, l.openOn))}</b><span>${esc(longD(l.openOn))} · written ${esc(A.shortDate(l.writtenOn))}</span>`)).join('')}</div>` : ''}
-      ${opened.length ? `<h2 class="lt-h">Opened</h2>${opened.map(l => `<button class="card" data-lt="${l.id}">
-          <div class="card-date"><b>${SEAL.replace('<svg', '<svg class="mini-seal"')}</b></div>
-          <div class="card-main"><h3>${esc(l.title || 'A letter to future me')}</h3><p>${esc(C.snippet(l, '', 160))}</p>
-          <div class="meta"><span>Written ${esc(A.shortDate(l.writtenOn))}</span><span>Opened ${esc(A.shortDate(l.openedOn))}</span>${l.keptAs ? '<span>Kept in your journal</span>' : ''}</div></div></button>`).join('')}` : ''}
+      ${opened.length ? `<h2 class="lt-h">Opened</h2>
+        ${opened.length > 2 || S.ltq ? `<div class="search lt-search">${icon('search')}<input id="lt-q" type="search" placeholder="Search your opened letters" value="${esc(S.ltq || '')}" autocomplete="off"></div>` : ''}
+        <div id="lt-opened">${openedHTML(opened)}</div>` : ''}
     </section>`;
-    const v = $('view');
+    const v = $('view').querySelector('.letters');
     v.querySelectorAll('#lt-new,#lt-new2').forEach(b => b.onclick = startCompose);
+    if ($('lt-q')) $('lt-q').addEventListener('input', () => { S.ltq = $('lt-q').value; $('lt-opened').innerHTML = openedHTML(opened); });
     v.onclick = ev => { const c = ev.target.closest('[data-lt]'); if (c) { const l = byId(c.dataset.lt); if (l) tap(l); } };
     if (S.letter) { const l = byId(S.letter); S.letter = null; if (l) tap(l); }    // arrived from the writing page
+  }
+  /* opened letters, newest first; the search looks only in these, never in sealed ones */
+  function openedHTML(opened) {
+    const toks = C.tokens(S.ltq), list = opened.filter(l => !toks.length || toks.every(t => ((l.title || '') + '\n' + (l.body || '')).toLowerCase().indexOf(t) >= 0));
+    if (!list.length) return `<p class="count">No opened letter has “${esc(S.ltq)}” in it.</p>`;
+    return list.map(l => `<button class="card" data-lt="${l.id}">
+          <div class="card-date"><b>${SEAL.replace('<svg', '<svg class="mini-seal"')}</b></div>
+          <div class="card-main"><h3>${esc(l.title || 'A letter to future me')}</h3><p>${esc(C.snippet(l, S.ltq, 160))}</p>
+          <div class="meta"><span>Written ${esc(A.shortDate(l.writtenOn))}</span><span>Opened ${esc(A.shortDate(l.openedOn))}</span>${l.keptAs ? '<span>Kept in your journal</span>' : ''}</div></div></button>`).join('');
   }
   function card(l, st, label) {
     return `<button class="env-card ${st}" data-lt="${l.id}" title="${st === 'sealed' ? 'Sealed until ' + esc(longD(l.openOn)) : 'Open it'}">${envelope(st)}<div class="env-label">${label}</div></button>`;
@@ -166,6 +175,7 @@
 
   /* ── hooks into the rest of the app ── */
   A.views.letters = paint;
+  A.letters = { search: q => { const toks = C.tokens(q); return toks.length ? letters().filter(l => state(l) === 'opened' && toks.every(t => ((l.title || '') + '\n' + (l.body || '')).toLowerCase().indexOf(t) >= 0)) : []; } };
   A.hooks.rail.push(() => {
     const b = document.querySelector('.nav[data-v=letters]');
     if (b) b.classList.toggle('badge', ready().length > 0);

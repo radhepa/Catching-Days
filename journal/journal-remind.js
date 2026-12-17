@@ -123,9 +123,11 @@
   const A = window.JApp, R = window.JournalRemind, { C, P, S, $, esc } = A;
   const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-  /* what the notification says: the streak if there is one to keep, else the day's prompt */
+  /* what the notification says: a memory from this day if there is one, then
+     the streak if there is one to keep, else the day's prompt */
   function body() {
-    const t = A.today(), s = C.streak(A.entries(), t);
+    const t = A.today(), s = C.streak(A.entries(), t), mem = C.memoryNudge(A.entries(), t);
+    if (mem) return mem.text + ' Today\'s page is waiting.';
     if (s.current >= 2) return `Your ${s.current}-day streak is waiting for today's page.`;
     const pr = C.promptFor(P.PROMPTS, t, 0, (A.db().journalApp || {}).used);
     return pr ? 'Today\'s spark: ' + pr.text : 'A few honest lines is plenty.';

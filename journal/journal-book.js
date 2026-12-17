@@ -21,7 +21,8 @@
     return `<article class="bk-entry">
       <header><p class="bk-date">${esc(C.longDate(e.date))}</p>${meta ? `<p class="bk-meta">${meta}</p>` : ''}
       ${e.title ? `<h3>${esc(e.title)}</h3>` : ''}</header>
-      <div class="bk-body">${C.renderText(e.body || '')}</div>${ph}</article>`;
+      <div class="bk-body">${C.renderText(e.body || '')}</div>${ph}
+      ${(e.audio || []).map(m => `<p class="bk-memo">${icon('rec')}Voice memo, ${esc(A.audio ? A.audio.fmt(m.dur) : Math.round(m.dur) + ' s')}</p>`).join('')}</article>`;
   }
 
   function paint() {
