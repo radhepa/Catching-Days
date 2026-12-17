@@ -28,14 +28,13 @@
     const pics = list.filter(x => x.kind !== 'memo');
     $('view').innerHTML = `<section class="lib gal">
       <div class="lib-head"><h1 class="h1">Gallery</h1><span class="count">${all.length ? summary(all) : ''}</span><span class="grow"></span>
-        <div class="seg lib-seg" id="lib-mode"><button data-m="entries">Pages</button><button class="on" data-m="gallery">Gallery</button></div></div>
+        ${A.libSeg('gallery')}</div>
       ${all.length ? `<div class="filters" id="gal-kind">${KINDS.filter(([k]) => k === 'all' || n(k)).map(([k, name]) => `<button class="chip ${f === k ? 'on' : ''}" data-k="${k}">${esc(name)} <span class="faint">${n(k)}</span></button>`).join('')}</div>` : ''}
       <div id="gal-list">${list.length ? months(list.slice(0, shown)) : A.emptyState(all.length ? 'Nothing of that kind yet' : 'No pictures or voices yet',
         'Add a photo, a sketch or a voice memo to a page and it shows up here.')}</div>
       ${list.length > shown ? `<div class="row" style="justify-content:center"><button class="btn soft" id="gal-more">Show more</button></div>` : ''}
     </section>`;
-    const nav = document.querySelector('.rail .nav[data-v=entries]'); if (nav) nav.classList.add('on');
-    $('lib-mode').onclick = ev => { const b = ev.target.closest('[data-m]'); if (b && b.dataset.m === 'entries') A.go('entries'); };
+    A.bindLibSeg('gallery');
     if ($('gal-kind')) $('gal-kind').onclick = ev => { const b = ev.target.closest('[data-k]'); if (b) { S.galKind = b.dataset.k; shown = PAGE; paint(); } };
     if ($('gal-more')) $('gal-more').onclick = () => { shown += PAGE; paint(); };
     $('gal-list').onclick = ev => {

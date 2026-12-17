@@ -582,6 +582,44 @@
     return { days: cnt, items: rows };
   }
 
+  /* ── mood over time ──
+     Each day counts once (its Daily mood, as on the calendar), scored
+     Great 5 … Bad 1, then averaged by week, or by month over long spans. */
+  function moodSeries(entries, from, today) {
+    var days = byDay((entries || []).filter(written)), keys = Object.keys(days).sort();
+    var start = from || keys[0] || today;
+    var unit = daysBetween(start, today) > 400 ? 'month' : 'week';
+    var bucket = function (d) { return unit === 'week' ? weekStart(d) : d.slice(0, 7); };
+    var acc = {};
+    keys.forEach(function (d) {
+      if (d < start || d > today) return;
+      var s = MOOD_SCORE[dayMood(days[d])]; if (!s) return;
+      var k = bucket(d), a = acc[k] = acc[k] || { sum: 0, n: 0 };
+      a.sum += s; a.n++;
+    });
+    var points = [], k = bucket(start), end = bucket(today), guard = 0;
+    while (k <= end && guard++ < 2000) {
+      var a = acc[k];
+      points.push({ key: k, avg: a ? Math.round((a.sum / a.n) * 100) / 100 : null, n: a ? a.n : 0 });
+      k = unit === 'week' ? addDays(k, 7) : addMonths(k + '-01', 1).slice(0, 7);
+    }
+    return { unit: unit, points: points };
+  }
+
+  /* ── highlights: lines you kept ── */
+  /* a selection worth keeping: trimmed, single-spaced, at least a few letters */
+  function cleanQuote(t) {
+    t = String(t || '').replace(/\s+/g, ' ').replace(/^[\s"“”'‘’\-–—*_>#]+|[\s"“”'‘’\-–—*_]+$/g, '').trim();
+    return t.length >= 8 && /[a-z]/i.test(t) ? t.slice(0, 600) : '';
+  }
+  /* one for the day, steady through it, from lines kept more than `older` days ago when there are any */
+  function quoteOfDay(list, today, older) {
+    var pool = (list || []).filter(function (h) { return h && h.text && (!older || (h.date && daysBetween(h.date, today) >= older)); });
+    if (!pool.length) return null;
+    var seed = 0; for (var i = 0; i < today.length; i++) seed = (seed * 31 + today.charCodeAt(i)) >>> 0;
+    return pool.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; })[seed % pool.length];
+  }
+
   /* ── weather (WMO codes, as Open-Meteo gives them) ── */
   function weatherKind(code) {
     code = +code;
@@ -632,6 +670,7 @@
     hashtags: hashtags, topHashtags: topHashtags, people: people, topPeople: topPeople, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
     esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge, parseImport: parseImport,
     defaultCats: defaultCats, cats: cats, actIndex: actIndex, topActs: topActs, actLift: actLift, MOOD_SCORE: MOOD_SCORE,
+    moodSeries: moodSeries, cleanQuote: cleanQuote, quoteOfDay: quoteOfDay,
     weatherKind: weatherKind, weatherLabel: weatherLabel, weatherActs: weatherActs, temp: temp
   };
 });

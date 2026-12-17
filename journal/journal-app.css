@@ -932,3 +932,44 @@ button.act-pill:hover,button.wx-pill:hover{background:var(--accent2)}
 @media (prefers-reduced-motion:reduce){.gal-tile img,.sp-ring .fi{transition:none}.sprint{animation:none}}
 .gal .month{flex-wrap:wrap;row-gap:2px}
 .gal .month h2{white-space:nowrap}
+
+/* ═══════════ Round 9: highlights and mood over time ═══════════ */
+.hl-keep{position:fixed;z-index:40;display:none;align-items:center;gap:6px;height:36px;padding:0 14px 0 11px;border-radius:999px;background:var(--ink);color:var(--page);
+  font-size:13px;font-weight:500;box-shadow:0 10px 30px -10px rgba(0,0,0,.45)}
+.hl-keep.show{display:inline-flex;animation:pop .25s var(--ease) both}
+.hl-keep svg{width:15px;height:15px;color:var(--koi)}
+.hl-keep.kept{background:var(--accent)}
+.hl-keep.kept svg{color:var(--page)}
+mark.hl-mark{background:linear-gradient(transparent 58%,color-mix(in srgb,var(--koi) 26%,transparent) 58%);color:inherit;padding:0 1px;border-radius:2px}
+.hl-today{margin:0 0 26px;padding:26px 30px 20px;border-radius:22px;background:var(--page);box-shadow:0 0 0 1px var(--line2),0 18px 40px -28px rgba(0,0,0,.35);position:relative}
+.hl-today blockquote{margin:10px 0 16px;font:400 clamp(22px,3vw,30px)/1.35 var(--serif);color:var(--ink);text-wrap:pretty}
+.hl-today blockquote::before{content:'“';color:var(--koi);margin-left:-.45em;padding-right:.05em}
+.hl-today blockquote::after{content:'”';color:var(--koi)}
+.hl-today figcaption,.hl-card figcaption{display:flex;align-items:center;gap:6px}
+.hl-by{font-size:12.5px;color:var(--dim);text-align:left}
+button.hl-by:hover{color:var(--koi)}
+.hls .search{margin-bottom:18px}
+.hl-grid{columns:2 300px;column-gap:14px}
+.hl-card{break-inside:avoid;margin:0 0 14px;padding:18px 18px 10px 20px;border-radius:16px;background:var(--page);box-shadow:0 0 0 1px var(--line2);position:relative}
+.hl-card::before{content:'';position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.hl-card blockquote{margin:0 0 10px;font:17px/1.55 var(--write);color:var(--ink2)}
+.hl-card .icon-btn{width:30px;height:30px;opacity:.55}
+.hl-card .icon-btn svg{width:15px;height:15px}
+.hl-card:hover .icon-btn{opacity:1}
+.hl-spark{display:block;width:100%;text-align:left;margin:0 0 14px;padding:14px 18px;border-radius:16px;background:color-mix(in srgb,var(--koi) 7%,var(--page));box-shadow:0 0 0 1px color-mix(in srgb,var(--koi) 18%,transparent)}
+.hl-spark .eyebrow{display:flex;align-items:center;gap:6px}
+.hl-spark .eyebrow svg{width:13px;height:13px;color:var(--koi)}
+.hl-spark blockquote{margin:6px 0 0;font:17px/1.5 var(--serif);color:var(--ink)}
+.mood-line{width:100%;height:auto;display:block;overflow:visible;stroke:none}
+.mood-line text,.mood-line .hit,.mood-line circle:not(.pt){stroke:none}
+.mood-line .gl{stroke:var(--line2);stroke-width:1}
+.mood-line .yl,.mood-line .xl{font:11px var(--sans);fill:var(--dim)}
+.mood-line .xl{text-anchor:middle;fill:var(--faint)}
+.mood-line .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.mood-line .pt{fill:var(--accent);stroke:var(--page);stroke-width:2}
+.mood-line .pt.last{fill:var(--koi)}
+.mood-line .vl{font:600 12px var(--sans);fill:var(--ink2)}
+.mood-line .hit{fill:transparent;cursor:default}
+.mood-line .hit:hover{fill:color-mix(in srgb,var(--accent) 7%,transparent)}
+@media (max-width:640px){.hl-today{padding:20px 20px 14px}.hl-grid{columns:1}.lib-seg button{padding:0 10px}}
+@media print{.hl-keep{display:none!important}mark.hl-mark{background:none}}

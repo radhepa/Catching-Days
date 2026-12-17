@@ -348,3 +348,33 @@ test('export writes activities, weather and place; import reads activities and p
   const p = C.parseImport('## 2024-03-05 Beach\n\n_At the beach all day_\n\nSun.', {});
   assert.match(p[0].body, /At the beach all day/);
 });
+
+/* ── round 9: mood over time, highlights ── */
+test('moodSeries averages day moods by week, with empty weeks left as gaps', () => {
+  const es = [
+    E('2026-12-14', 'a', { mood: 'great', tagId: 'daily' }), E('2026-12-15', 'b', { mood: 'okay' }),
+    E('2026-12-01', 'c', { mood: 'bad' }),
+    E('2026-12-16', 'd', { mood: 'rough' }), E('2026-12-16', 'e', { mood: 'good', tagId: 'daily', createdAt: 1 })
+  ];
+  const s = C.moodSeries(es, '2026-11-30', '2026-12-17');
+  assert.equal(s.unit, 'week');
+  assert.deepEqual(s.points.map(p => p.key), [C.weekStart('2026-11-30'), C.weekStart('2026-12-07'), C.weekStart('2026-12-14')].filter((v, i, a) => a.indexOf(v) === i));
+  const last = s.points[s.points.length - 1];
+  assert.equal(last.n, 3);
+  assert.equal(last.avg, 4); /* great 5, okay 3, the 16th's Daily good 4 */
+  assert.equal(s.points.find(p => p.key === C.weekStart('2026-12-07')).avg, null); /* a week with no moods is a gap */
+  const long = C.moodSeries(es, '2024-01-01', '2026-12-17');
+  assert.equal(long.unit, 'month');
+  assert.equal(long.points[0].key, '2024-01');
+  assert.equal(long.points[long.points.length - 1].key, '2026-12');
+});
+
+test('cleanQuote trims selections and quoteOfDay is steady for a day', () => {
+  assert.equal(C.cleanQuote('  “The light came in   sideways.”\n'), 'The light came in sideways.');
+  assert.equal(C.cleanQuote('ok'), '');
+  assert.equal(C.cleanQuote('- **Kept this one**'), 'Kept this one');
+  const hs = [{ id: 'a', text: 'one line kept', date: '2026-01-01' }, { id: 'b', text: 'another line kept', date: '2026-12-16' }];
+  assert.equal(C.quoteOfDay(hs, '2026-12-17', 30).id, 'a');
+  assert.equal(C.quoteOfDay(hs, '2026-12-17').id, C.quoteOfDay(hs.slice().reverse(), '2026-12-17').id);
+  assert.equal(C.quoteOfDay([], '2026-12-17'), null);
+});
