@@ -1044,7 +1044,7 @@
   /* ── start ── */
   applyLook();
   const hashView = (location.hash || '').slice(1);
-  if (['entries', 'calendar', 'settings', 'write', 'letters', 'recap', 'book', 'gallery', 'highlights', 'year'].indexOf(hashView) >= 0) S.view = hashView;
+  if (['entries', 'calendar', 'settings', 'write', 'letters', 'recap', 'book', 'gallery', 'highlights', 'year', 'paths'].indexOf(hashView) >= 0) S.view = hashView;
   if (hashView === 'insights') { S.view = 'calendar'; S.calMode = 'insights'; }
   document.addEventListener('DOMContentLoaded', () => ST.ready.then(() => {
     lastDay = today();

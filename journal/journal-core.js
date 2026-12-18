@@ -526,6 +526,28 @@
   function reviewYear(today) { var y = +today.slice(0, 4), m = +today.slice(5, 7); return m === 1 ? y - 1 : y; }
   function inReviewSeason(today) { var m = +today.slice(5, 7); return m === 12 || m === 1; }
 
+  /* ── guided paths ──
+     run = { id, start, steps: [{ id, n, date, entryId }] }. One step a day, in
+     order: the next step opens on a later day than the last one you took. A
+     missed day just waits, so a path never breaks. */
+  function pathProgress(path, run, today) {
+    var total = path.steps.length, seen = {}, last = '', todayStep = null;
+    ((run && run.steps) || []).forEach(function (s) {
+      if (!s || !(s.n >= 1 && s.n <= total) || seen[s.n]) return;
+      seen[s.n] = s;
+      if (s.date > last) last = s.date;
+      if (s.date === today) todayStep = s;
+    });
+    var done = 0; while (seen[done + 1]) done++;
+    var finished = done >= total;
+    return {
+      done: done, total: total, finished: finished, last: last || null, todayStep: todayStep,
+      next: finished ? null : path.steps[done],
+      canStep: !finished && (!last || last < today),
+      days: run && run.start ? daysBetween(run.start, today) + 1 : 0
+    };
+  }
+
   /* a memory worth a nudge: the same day six months or years back */
   function memoryNudge(entries, today) {
     var m = onThisDay(entries, today).filter(function (x) { return /year|Six/.test(x.label); })[0];
@@ -741,7 +763,7 @@
     hashtags: hashtags, topHashtags: topHashtags, people: people, topPeople: topPeople, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
     esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge, parseImport: parseImport,
     defaultCats: defaultCats, cats: cats, actIndex: actIndex, topActs: topActs, actLift: actLift, MOOD_SCORE: MOOD_SCORE,
-    moodSeries: moodSeries, yearReview: yearReview, reviewYear: reviewYear, inReviewSeason: inReviewSeason, cleanQuote: cleanQuote, quoteOfDay: quoteOfDay,
+    moodSeries: moodSeries, yearReview: yearReview, reviewYear: reviewYear, inReviewSeason: inReviewSeason, pathProgress: pathProgress, cleanQuote: cleanQuote, quoteOfDay: quoteOfDay,
     weatherKind: weatherKind, weatherLabel: weatherLabel, weatherActs: weatherActs, temp: temp
   };
 });

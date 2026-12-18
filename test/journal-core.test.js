@@ -415,3 +415,28 @@ test('yearReview sums a year, finds its best run, busiest month and lines', () =
   assert.equal(C.inReviewSeason('2026-06-01'), false);
   assert.equal(C.yearReview([], 2020, {}).pages, 0);
 });
+
+test('guided paths: ids are unique and steps go one a day, in order', () => {
+  const ids = P.PATHS.map(p => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  P.PATHS.forEach(p => {
+    assert.ok(p.steps.length >= 5 && p.steps.length <= 10, p.id);
+    p.steps.forEach((s, i) => { assert.equal(s.n, i + 1); assert.ok(s.title && s.text); });
+  });
+  const p = P.PATHS.find(x => x.id === 'hardweek5');
+  let r = C.pathProgress(p, { start: '2026-12-01', steps: [] }, '2026-12-01');
+  assert.equal(r.done, 0); assert.equal(r.canStep, true); assert.equal(r.next.n, 1); assert.equal(r.days, 1);
+  // a step taken today: the next one waits for tomorrow
+  r = C.pathProgress(p, { start: '2026-12-01', steps: [{ id: 's1', n: 1, date: '2026-12-01' }] }, '2026-12-01');
+  assert.equal(r.done, 1); assert.equal(r.canStep, false); assert.equal(r.todayStep.n, 1); assert.equal(r.next.n, 2);
+  // a missed day just waits
+  r = C.pathProgress(p, { start: '2026-12-01', steps: [{ id: 's1', n: 1, date: '2026-12-01' }] }, '2026-12-09');
+  assert.equal(r.canStep, true); assert.equal(r.next.n, 2); assert.equal(r.todayStep, null);
+  // duplicates (two devices) and gaps don't count twice or skip ahead
+  r = C.pathProgress(p, { steps: [{ id: 's1', n: 1, date: '2026-12-01' }, { id: 's1', n: 1, date: '2026-12-02' }, { id: 's3', n: 3, date: '2026-12-03' }] }, '2026-12-04');
+  assert.equal(r.done, 1); assert.equal(r.next.n, 2);
+  const all = p.steps.map((s, i) => ({ id: 's' + s.n, n: s.n, date: '2026-12-0' + (i + 1) }));
+  r = C.pathProgress(p, { steps: all }, '2026-12-09');
+  assert.equal(r.finished, true); assert.equal(r.canStep, false); assert.equal(r.next, null);
+  assert.equal(C.pathProgress(p, null, '2026-12-09').done, 0);
+});
