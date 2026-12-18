@@ -147,5 +147,88 @@
       body: 'Everything on my mind, in no particular order:\n\n- \n\nThe one thing that actually needs me:\n' }
   ];
 
-  return { THEMES: THEMES, PROMPTS: PROMPTS, TEMPLATES: TEMPLATES };
+  /* Paths are short guided journeys: one step a day, in order. A step opens
+     the day after the one before it, and a missed day just waits. Path and
+     step ids are stable (progress is saved by them): only add, never reorder. */
+  var PATHS = [
+    { id: 'grateful7', name: 'Seven days of gratitude', mark: '❀', hex: '#c9813f',
+      blurb: 'A week of noticing what is already good. Small things count most.',
+      steps: [
+        ['Start small', 'Name three small things from today that went right, and say why each one mattered.'],
+        ['Someone', 'Who are you glad is in your life? Write about one ordinary moment with them.'],
+        ['Your body', 'Thank your body for one thing it did for you today.'],
+        ['A place', 'Describe a place you are grateful for, as if you were standing in it.'],
+        ['A hard thing', 'Think of something difficult that taught you something. What are you grateful for in it now?'],
+        ['Taken for granted', 'What is something you use every day without thinking? Imagine a week without it.'],
+        ['A thank-you', 'Write a short thank-you note to someone. You do not have to send it.']
+      ] },
+    { id: 'knowyou10', name: 'Know yourself', mark: '◎', hex: '#4f86b3',
+      blurb: 'Ten days of questions about who you are right now, not who you think you should be.',
+      steps: [
+        ['Right now', 'Describe yourself as you are today, the way a kind friend would.'],
+        ['Energy', 'What gives you energy, and what quietly drains it? Make two lists.'],
+        ['Values', 'Pick three words that matter most to how you want to live. Where did each one come from?'],
+        ['Proud', 'Write about a moment you were proud of yourself that nobody else noticed.'],
+        ['Fear', 'What are you afraid of lately? Write it down plainly, then ask what it wants to protect.'],
+        ['Joy', 'When do you feel most like yourself?'],
+        ['Stories', 'What is a story you tell about yourself that might not be true anymore?'],
+        ['Younger you', 'What would your ten-year-old self think of your life now?'],
+        ['Want', 'If you could change one thing about your days, what would it be, and what is the first small step?'],
+        ['Letter', 'Write a few lines to the person you are becoming.']
+      ] },
+    { id: 'hardweek5', name: 'Through a hard week', mark: '☂', hex: '#6f8aa6',
+      blurb: 'Five gentle days for when things are heavy. Short answers are fine.',
+      steps: [
+        ['Name it', 'What is heavy right now? Name it as plainly as you can, without fixing anything.'],
+        ['What helps', 'What has helped, even a little, the last time you felt like this?'],
+        ['Kind voice', 'What would you say to a friend going through exactly this? Say it to yourself.'],
+        ['One thing', 'What is one small thing you can do tomorrow that future you will thank you for?'],
+        ['Still here', 'Look back at the last four days. What got you through them?']
+      ] },
+    { id: 'rest7', name: 'Rest and reset', mark: '☾', hex: '#715c95',
+      blurb: 'A week of slowing down: sleep, quiet, and what actually restores you.',
+      steps: [
+        ['How tired', 'How tired are you, honestly, from one to ten? What is behind that number?'],
+        ['Real rest', 'What does real rest look like for you, as opposed to just stopping?'],
+        ['Evenings', 'Describe your ideal evening, hour by hour.'],
+        ['Too much', 'What is one thing you could say no to this week?'],
+        ['Senses', 'Write down five things you can hear, see and feel right now.'],
+        ['Phone', 'How did your screens make you feel today? What would you change?'],
+        ['Keep', 'Which part of this week of rest do you want to keep?']
+      ] },
+    { id: 'people7', name: 'Your people', mark: '❦', hex: '#4f8f86',
+      blurb: 'Seven days about the people who shape your life, near and far.',
+      steps: [
+        ['Circle', 'Draw your circle in words: who is closest, who is drifting, who you miss.'],
+        ['First meeting', 'Write about how you met someone important to you.'],
+        ['Lessons', 'Who taught you something you still use every day?'],
+        ['Unsaid', 'Is there something you have never said to someone? Write it here first.'],
+        ['Laughing', 'Describe the last time you laughed so hard with someone that it hurt.'],
+        ['Showing up', 'Who could use a message from you this week? What would you say?'],
+        ['You for them', 'What kind of friend do you want to be? Where are you already that friend?']
+      ] },
+    { id: 'future7', name: 'Dream a little bigger', mark: '✦', hex: '#a96464',
+      blurb: 'A week of imagining what could be, then finding the first step.',
+      steps: [
+        ['Wildly', 'If nothing could go wrong, what would you try this year?'],
+        ['A good day', 'Describe an ordinary good day five years from now, from waking up to falling asleep.'],
+        ['Envy', 'Whose life do you quietly envy? What does that tell you about what you want?'],
+        ['Skills', 'What would you love to be good at? What is the smallest way to start?'],
+        ['In the way', 'What is really in the way? Separate what is true from what is just loud.'],
+        ['Help', 'Who could help you get there, and what would you ask them?'],
+        ['First step', 'Choose one dream from this week and write the very first step, with a date.']
+      ] },
+    { id: 'begin5', name: 'Start the habit', mark: '✎', hex: '#3f774d',
+      blurb: 'Five short days to make writing a habit. Five minutes is plenty.',
+      steps: [
+        ['Hello', 'Write about today in five sentences: what happened, how it felt, one thing you noticed.'],
+        ['Why', 'Why do you want to keep a journal? What do you hope to find here a year from now?'],
+        ['When', 'When and where will you write each day? Picture it, then write a page about your morning.'],
+        ['Small', 'Write just three lines: one good thing, one hard thing, one thing for tomorrow.'],
+        ['Look back', 'Read your last four pages. What do you notice?']
+      ] }
+  ];
+  PATHS.forEach(function (p) { p.steps = p.steps.map(function (s, i) { return { n: i + 1, title: s[0], text: s[1] }; }); });
+
+  return { THEMES: THEMES, PROMPTS: PROMPTS, TEMPLATES: TEMPLATES, PATHS: PATHS };
 });
