@@ -378,3 +378,40 @@ test('cleanQuote trims selections and quoteOfDay is steady for a day', () => {
   assert.equal(C.quoteOfDay(hs, '2026-12-17').id, C.quoteOfDay(hs.slice().reverse(), '2026-12-17').id);
   assert.equal(C.quoteOfDay([], '2026-12-17'), null);
 });
+
+/* ── round 11: your year ── */
+test('yearReview sums a year, finds its best run, busiest month and lines', () => {
+  const es = [
+    E('2025-12-31', 'last year one two three'),
+    E('2026-01-01', 'New year. The light was low and gold over the river this morning.', { mood: 'great', tagId: 'daily', photos: ['a'] }),
+    E('2026-01-02', 'one two three four', { mood: 'good', tagId: 'daily', acts: ['jc-health-1'] }),
+    E('2026-01-03', 'one two #walk @Sam', { mood: 'good', tagId: 'daily', acts: ['jc-health-1'] }),
+    E('2026-03-10', 'a much longer page with many many words in it to be the longest of all', { mood: 'rough', photos: ['b', 'c'] }),
+    E('2026-12-20', 'future page that has not happened'),
+  ];
+  const r = C.yearReview(es, 2026, { tz: 'UTC', cats: C.defaultCats(), highlights: [{ id: 'h', entryId: 'x', date: '2026-01-02', text: 'kept this' }], today: '2026-12-17' });
+  assert.equal(r.pages, 4);
+  assert.equal(r.days, 4);
+  assert.equal(r.bestStreak, 3);
+  assert.equal(r.bestStreakEnd, '2026-01-03');
+  assert.equal(r.first, '2026-01-01');
+  assert.equal(r.photos, 3);
+  assert.equal(r.longest.date, '2026-03-10');
+  assert.equal(r.busiest.ym, '2026-01');
+  assert.equal(r.topMood.k, 'good');
+  assert.equal(r.acts[0].name, 'Walk');
+  assert.equal(r.people[0].name, 'Sam');
+  assert.equal(r.tags[0].tag, 'walk');
+  assert.equal(r.lines[0].text, 'kept this');
+  assert.equal(r.kept, 1);
+  assert.equal(r.pics.length, 3);
+  assert.equal(r.moodsByDay['2026-01-01'], 'great');
+  /* without kept lines, a line of its own comes from the pages */
+  const r2 = C.yearReview(es, 2026, { today: '2026-12-17' });
+  assert.equal(r2.lines.length, 1);
+  assert.equal(r2.lines[0].kept, false);
+  assert.equal(C.reviewYear('2027-01-05'), 2026);
+  assert.equal(C.reviewYear('2026-12-17'), 2026);
+  assert.equal(C.inReviewSeason('2026-06-01'), false);
+  assert.equal(C.yearReview([], 2020, {}).pages, 0);
+});
