@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="reed-bugs.css?v=2">
 <link rel="stylesheet" href="pond-seasons.css?v=1">
-<link rel="stylesheet" href="projects.css?v=1">
+<link rel="stylesheet" href="projects.css?v=2">
 <link rel="stylesheet" href="toads.css?v=3">
 <link rel="stylesheet" href="toad-collection.css?v=2">
 <link rel="stylesheet" href="daily-letter.css?v=2">
@@ -1822,6 +1822,7 @@ const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
 
 const cls   = id=>db.classes.find(c=>c.id===id);
 const clsName=id=>cls(id)?.name||'Unfiled';
+const projName=a=>a.projectId&&(db.projects||[]).find(p=>p.id===a.projectId)?.name||'';
 const clsCol =id=>cls(id)?.color||'#9399a0';
 const asg   = id=>db.assignments.find(a=>a.id===id);
 
@@ -2221,6 +2222,8 @@ function asgModal(edit){
         <input id="a-d" type="date" value="${a?.due||''}"></div>
     </div>
     <p class="faint" id="a-dpretty" style="font-size:12px;margin:7px 0 0"></p>
+    ${(db.projects||[]).some(p=>p.status!=='shipped'||p.id===a?.projectId)?`<label class="lbl" style="margin-top:15px">Project</label>
+      <select id="a-p"><option value="">— none —</option>${db.projects.filter(p=>p.status!=='shipped'||p.id===a?.projectId).map(p=>`<option value="${p.id}" ${a?.projectId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}
 
     <label class="lbl" style="margin-top:15px">Importance</label>
     <div class="row wrapf" id="a-imp" style="gap:6px">
@@ -2278,13 +2281,14 @@ function asgModal(edit){
     const t=$('a-t').value.trim(); if(!t) return;
     const o={title:t,classId:$('a-c').value||null,est:+$('a-e').value||0,due:$('a-d').value,
       imp:impVal,assignedDate:$('a-assigned').value,ann:$('a-ann').checked};
+    if($('a-p')) o.projectId=$('a-p').value||null;
     if(a){
       Object.assign(fix(a),o,{notes:$('a-n').value.trim(),subs:subDraft});
       // turning something into an announcement clears any completion it had,
       // since an announcement has no completed state to be in
       if(a.ann&&a.done){ a.done=false; a.doneAt=null; a.doneSession=null; a.doneCycle=null; }
     }
-    else { const n=newAsg(o); n.notes=$('a-n').value.trim(); n.subs=subDraft; db.assignments.push(n); }
+    else { const n=newAsg(o); n.notes=$('a-n').value.trim(); n.subs=subDraft; if(o.projectId) n.projectId=o.projectId; db.assignments.push(n); }
     save(); closeModal(); repaint();
   };
   $('a-t').onkeydown=e=>{ if(e.key==='Enter') $('a-go').click(); };
@@ -3438,7 +3442,7 @@ function paintAsg(){
   const mark={o:reedMark(),w:'<span class="gm-dot" style="background:#ec7a45"></span>',l:'<span class="gm-dot" style="background:#2f7a74"></span>',n:'<span class="gm-dot" style="background:#cfc6b4"></span>'};
   const st=rows.some(a=>a.done)?pondState():null;
   const row=a=>{ fix(a); const d=a.done, k=d&&st?st.rel.get(a.id):null, sc=d?null:doScore(a);
-    const meta=[a.est?'est '+a.est+'m':'',a.imp?IMP[a.imp].t:'',subProg(a)?subProg(a)+' subtasks':'',a.habitId?'↻ journey':''].filter(Boolean).join(' · ');
+    const meta=[projName(a),a.est?'est '+a.est+'m':'',a.imp?IMP[a.imp].t:'',subProg(a)?subProg(a)+' subtasks':'',a.habitId?'↻ journey':''].filter(Boolean).join(' · ');
     return `<div class="tr${d?' done':''}">
       <div class="tr-ck" onclick="asgTap('${a.id}')" title="${d?'Untick':'Finish it'}">${d?(k?P.fish(k,.4,0,'flat'):'✓'):''}</div>
       <div class="tr-b" onclick="asgModal('${a.id}')" title="Edit">
@@ -3619,6 +3623,7 @@ function asgRow(a){
       <div class="meta">
         ${a.classId?`${classDot(a.classId)}<span style="color:${clsCol(a.classId)}">${esc(clsName(a.classId))}</span>`
           :(a.habitId?'':'<span>Unfiled</span>')}
+        ${projName(a)?`<span>${esc(projName(a))}</span>`:''}
         ${a.imp?`<span style="color:${IMP[a.imp].c}">${IMP[a.imp].t}</span>`:''}
         ${a.est?`<span>est ${durP(a.est*MIN)}</span>`:''}
         ${a.logged?`<span class="mono">logged ${dur(a.logged)}${acc?` · ${acc}% of est`:''}</span>`:''}
@@ -6076,7 +6081,7 @@ checkJourneyEnds(); journeyTick();
 </script>
 <script src="sync-core.js"></script>
 <script src="sync.js"></script>
-<script src="projects.js?v=2"></script>
+<script src="projects.js?v=3"></script>
 <script src="planner-ical.js?v=2"></script>
 <script src="planner.js?v=3"></script>
 <script src="exam-checkoff.js?v=3"></script>

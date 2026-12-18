@@ -72,6 +72,28 @@
 .pj-tabs button.on{background:#fbf8f2;color:var(--tx)}
 .pj-tabs .ed{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center}
 
+.pj-hero .meta .st.hc{background:var(--hc);color:#fbf8f2}
+
+/* ── check-ins, tasks, timeline ── */
+a.pj-link{display:inline-block;text-decoration:none}
+.pj-up{display:flex;gap:10px;align-items:center}
+.pj-ck span.pj-sub{flex:none;margin-left:auto;white-space:nowrap;text-decoration:none}
+.pj-hlt button[data-h=on].on{background:#2f7a74;border-color:#2f7a74}
+.pj-hlt button[data-h=risk].on{background:#c28a1e;border-color:#c28a1e}
+.pj-hlt button[data-h=off].on{background:#b0524a;border-color:#b0524a}
+.pj-m textarea#pj-ci{min-height:110px}
+.pj-tls{display:flex;flex-direction:column;gap:2px;padding:10px 14px}
+.pj-tl{display:flex;gap:12px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line2);font-size:14px}
+.pj-tl:last-child{border-bottom:none}
+.pj-tl .pj-chip{flex:none;min-width:84px;text-align:center}
+.pj-tl .tx{flex:1;min-width:0;line-height:1.45;color:var(--tile);overflow-wrap:anywhere}
+.pj-jp{display:flex;flex-direction:column;gap:6px;margin:6px 0;padding:14px 16px;border-radius:16px;background:#fbf8f2;border:1px solid var(--line2);
+  border-left:3px solid #4f86b3;text-decoration:none;color:inherit}
+.pj-jp:hover{border-color:var(--inputline);border-left-color:#4f86b3}
+.pj-jp .k{font-size:12px;color:#4f86b3;font-weight:600;letter-spacing:.02em}
+.pj-jp .k b{color:var(--tx)}
+.pj-jp .bd{font:400 15.5px/1.6 var(--serif);color:var(--tile);white-space:pre-wrap;overflow-wrap:anywhere}
+
 /* ── board ── */
 .pj-tool{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pj-search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--inputline);border-radius:99px;padding:0 14px;width:250px;color:var(--faint)}
@@ -281,8 +303,9 @@
   .pj-bench .big{font-size:25px}
   .pj-hero{padding:18px;min-height:0}
   .pj-hero h1{font-size:30px}
-  .pj-tabs{width:100%}
-  .pj-tabs button{flex:1;padding:9px 6px}
+  .pj-tabs{width:100%;overflow-x:auto;scrollbar-width:none}
+  .pj-tabs::-webkit-scrollbar{display:none}
+  .pj-tabs button{flex:1 0 auto;padding:9px 8px}
   .pj-search{width:100%}
   .pj-dh{display:none}
   .pj-board{display:block;overflow:visible}

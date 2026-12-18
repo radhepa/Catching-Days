@@ -93,6 +93,7 @@
     if (d.audio && d.audio.length) e.audio = d.audio;
     if (d.weather) e.weather = d.weather;
     if (d.place) e.place = d.place;
+    if (d.projects && d.projects.length) e.projects = d.projects;
     entries().push(e);
     S.entryId = e.id; S.draft = null; S.made.add(e.id);
     const after = C.streak(entries(), today());
@@ -660,6 +661,7 @@
         ${years.length > 1 ? '<span class="sep"></span>' + years.map(y => `<button class="chip ${S.f.year === y ? 'on' : ''}" data-fy="${y}">${y}</button>`).join('') : ''}
         ${hts.length ? '<span class="sep"></span>' + hts.map(h => `<button class="chip ht-chip ${S.f.hashtag === h.tag ? 'on' : ''}" data-fh="${esc(h.tag)}" title="${plural(h.n, 'page')}">#${esc(h.tag)}</button>`).join('') : ''}
         ${pps.length ? '<span class="sep"></span>' + pps.map(x => `<button class="chip pp-chip ${S.f.person === x.key ? 'on' : ''}" data-fp="${esc(x.key)}" title="${plural(x.n, 'page')}">@${esc(x.name)}</button>`).join('') : ''}
+        ${JApp.projects ? JApp.projects.filterHTML(all) : ''}
         ${acts.length ? '<span class="sep"></span>' + acts.map(x => `<button class="chip act-chip ${S.f.act === x.id ? 'on' : ''}" data-fa="${esc(x.id)}" title="${esc(x.cat)} · ${plural(x.n, 'day')}">${esc(x.name)}</button>`).join('') : ''}
       </div>
       <div id="lib-list"></div></section>`;
@@ -682,6 +684,7 @@
       if (b.dataset.fh) S.f.hashtag = S.f.hashtag === b.dataset.fh ? null : b.dataset.fh;
       if (b.dataset.fp) S.f.person = S.f.person === b.dataset.fp ? null : b.dataset.fp;
       if (b.dataset.fa) S.f.act = S.f.act === b.dataset.fa ? null : b.dataset.fa;
+      if (b.dataset.fj) S.f.project = S.f.project === b.dataset.fj ? null : b.dataset.fj;
       paintEntries();
     };
     $('lib-list').onclick = ev => {

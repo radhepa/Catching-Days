@@ -1,8 +1,12 @@
 /* ═══════════════ Catching Days · Projects ═══════════════
    A place for the things you build. Each project has four screens:
-   Overview (goal, requirements, parts, milestones, links), Board (Kanban),
-   Log (an engineering journal: notes, builds, tests, problems, fixes,
-   decisions) and Gallery (every picture in the project).
+   Overview (goal, check-ins, tasks, requirements, parts, milestones, links),
+   Board (Kanban), Log (an engineering journal: notes, builds, tests,
+   problems, fixes, decisions), Timeline (everything that happened, day by
+   day, with the Journal pages written about it) and Gallery (every picture).
+
+   Tasks from the Tasks list join a project through a.projectId, and Journal
+   pages through e.projects (a list of project ids, set in the Journal app).
 
    This file is self-contained. It only CALLS the app's helpers ($, esc, uid,
    save, toast, modal, closeModal, pHead, today, dayKey, TZ, wFile, rFile,
@@ -32,6 +36,7 @@ const TEMPLATES={
 const PRIO=[{n:'Normal'},{n:'High',cls:'hi'},{n:'Urgent',cls:'hi top'}];
 const PART_ST=[{k:'need',n:'To order',c:'#b07a1e'},{k:'ordered',n:'Ordered',c:'#4f86b3'},{k:'have',n:'Arrived',c:'#2f7a74'}];
 const STATUS={active:'Active',paused:'Paused',shipped:'Shipped'};
+const HEALTH={on:{n:'On track',c:'#2f7a74'},risk:{n:'At risk',c:'#c28a1e'},off:{n:'Off track',c:'#b0524a'}};
 
 /* ── view state (not saved) ── */
 const S={sel:null,view:'board',filt:'active',q:'',label:null,pick:null,adding:null,
@@ -41,7 +46,7 @@ const S={sel:null,view:'board',filt:'active',q:'',label:null,pick:null,adding:nu
 function all(){ if(!Array.isArray(db.projects)) db.projects=[]; return db.projects; }
 function proj(id){ return all().find(p=>p.id===id)||null; }
 function fixProj(p){
-  ['cols','labels','cards','logs','photos','reqs','miles','parts','links'].forEach(k=>{ if(!Array.isArray(p[k])) p[k]=[]; });
+  ['cols','labels','cards','logs','photos','reqs','miles','parts','links','updates'].forEach(k=>{ if(!Array.isArray(p[k])) p[k]=[]; });
   if(!p.cols.length) p.cols=defaultCols();
   if(!p.cols.some(c=>c.done)) p.cols[p.cols.length-1].done=true;
   ['name','goal','kind','cover','start','due'].forEach(k=>{ if(typeof p[k]!=='string') p[k]=p[k]==null?'':String(p[k]); });
@@ -61,6 +66,19 @@ const colOf=(p,id)=>p.cols.find(c=>c.id===id);
 const card=(p,id)=>p.cards.find(c=>c.id===id);
 const isDone=(p,c)=>{ const col=colOf(p,c.col); return !!(col&&col.done); };
 function touch(p){ p.updated=Date.now(); save(); }
+/* what lives outside the project but belongs to it */
+const tasksOf=p=>(db.assignments||[]).filter(a=>a.projectId===p.id&&!a.ann);
+const pagesOf=p=>(db.diary||[]).filter(e=>(e.projects||[]).includes(p.id)&&((e.body||'').trim()||(e.title||'').trim()));
+const lastUpdate=p=>p.updates.reduce((m,u)=>!m||u.at>m.at?u:m,null);
+/* minutes: what the log says, plus focus time on the project's tasks (a.logged is in ms) */
+const projMins=p=>p.logs.reduce((n,l)=>n+(+l.mins||0),0)+tasksOf(p).reduce((n,a)=>n+(a.logged||0)/6e4,0);
+const healthChip=u=>u&&HEALTH[u.health]?chip(HEALTH[u.health].n,HEALTH[u.health].c):'';
+/* the Journal app, keeping ?mode= so a hosted test stays hosted */
+function journalUrl(k,v){
+  const u=new URL(location.protocol==='file:'?'journal/index.html':'journal/',location.href);
+  const m=new URLSearchParams(location.search).get('mode'); if(m) u.searchParams.set('mode',m);
+  u.searchParams.set(k,v); return u.href;
+}
 
 /* ── small formatting helpers ── */
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -274,7 +292,7 @@ function paint(){
   const p=S.sel&&proj(S.sel);
   if(!p){ S.sel=null; el.innerHTML=listHTML(); fillPonds(); return; }
   fixProj(p);
-  const body=S.view==='overview'?overviewHTML(p):S.view==='log'?logHTML(p):S.view==='gallery'?galleryHTML(p):boardHTML(p);
+  const body=S.view==='overview'?overviewHTML(p):S.view==='log'?logHTML(p):S.view==='timeline'?timelineHTML(p):S.view==='gallery'?galleryHTML(p):boardHTML(p);
   el.innerHTML=`<div class="pj">${heroHTML(p)}${body}</div>`;
   fillPonds();
   if(S.view==='log') bindCompose(p);
@@ -321,7 +339,7 @@ function listHTML(){
     return `<button type="button" class="pj-card" onclick="PJ.open('${p.id}')">
       <div class="pj-cover" style="${coverStyle(p)}"><span class="pj-st">${STATUS[p.status]}</span></div>
       <div class="b">
-        <div class="top">${dot(p.color)}<span>${esc(p.kind||'Project')}</span>${p.due?`<span class="due">due ${fD(p.due)}</span>`:''}</div>
+        <div class="top">${dot(p.color)}<span>${esc(p.kind||'Project')}</span>${healthChip(lastUpdate(p))}${p.due?`<span class="due">due ${fD(p.due)}</span>`:''}</div>
         <h2>${esc(p.name)}</h2>
         ${p.goal?`<p>${esc(p.goal)}</p>`:''}
         <div style="display:flex;flex-direction:column;gap:7px">
@@ -346,13 +364,14 @@ function heroHTML(p){
   const pr=progress(p), nm=nextMile(p);
   const photo=!!(p.cover&&imgUrl(p.cover));
   const style=photo?bg(p.cover):`background:${waterBg(p.color)}`;
-  const tabs=[['overview','Overview'],['board','Board'],['log','Log'],['gallery','Gallery']];
+  const tabs=[['overview','Overview'],['board','Board'],['log','Log'],['timeline','Timeline'],['gallery','Gallery']];
+  const up=lastUpdate(p);
   return `<div class="pj-hero${photo?' photo':''}" style="${style}"${photo?'':` data-pond="hero-${p.id}" data-n="3"`}>
     ${photo?'':pondBits}
     <div style="min-width:0">
       <button class="pj-back" onclick="PJ.home()">← All projects</button>
       <h1>${esc(p.name)}</h1>
-      <div class="meta"><span class="st">${STATUS[p.status]}</span>
+      <div class="meta"><span class="st">${STATUS[p.status]}</span>${up&&HEALTH[up.health]?`<span class="st hc" style="--hc:${HEALTH[up.health].c}">${HEALTH[up.health].n}</span>`:''}
         ${p.due?`<span>Due ${fD(p.due)}</span><span>·</span>`:''}<span>${pr.d} of ${pr.n} cards done</span>
         ${nm?`<span>·</span><span>Next: ${esc(nm.name)}${nm.date?', '+fD(nm.date):''}</span>`:''}</div>
     </div>
@@ -576,7 +595,8 @@ function overviewHTML(p){
   const nonDone=p.cols.filter(c=>!c.done), shades=['#ec7a45','#7fc79a','#d69a2e','#4f86b3','#715c95','#b0524a'];
   const segs=[[doneCol(p).name,p.cards.filter(c=>isDone(p,c)).length,'#2f7a74'],
     ...nonDone.slice().reverse().map((c,i)=>[c.name,p.cards.filter(k=>k.col===c.id).length,shades[i%shades.length]])];
-  const logged=p.logs.reduce((n,l)=>n+(+l.mins||0),0);
+  const logged=projMins(p), up=lastUpdate(p), ts=tasksOf(p);
+  const open=ts.filter(a=>!a.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')), done=ts.filter(a=>a.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const cost=p.parts.reduce((n,x)=>n+(+x.qty||0)*(+x.cost||0),0), toOrder=p.parts.filter(x=>x.st==='need').length;
   const nm=nextMile(p);
   const miles=p.miles.slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
@@ -590,6 +610,13 @@ function overviewHTML(p){
         <button class="pj-x" aria-label="Remove requirement" onclick="event.preventDefault();PJ.reqDel('${r.id}')">×</button></label>`).join('')}
       <input id="pj-rq" placeholder="Add a requirement, e.g. “runs 20 min on one charge” (Enter)" onkeydown="if(event.key==='Enter')PJ.reqAdd(this)"></section>
 
+    <section class="pcard"><div class="pcard-h"><span class="pj-h2">Tasks</span><span class="pj-sub">${ts.length?`${done.length} of ${ts.length} done · from your Tasks list`:'from your Tasks list'}</span></div>
+      ${open.map(a=>`<label class="pj-ck"><input type="checkbox" onchange="PJ.taskTick('${a.id}')"><span>${esc(a.title)}</span>${a.due?`<span class="pj-sub">${dTo(a.due)<0?fD(a.due)+' · late':fD(a.due)}</span>`:''}</label>`).join('')}
+      ${done.slice(0,3).map(a=>`<label class="pj-ck done"><input type="checkbox" checked onchange="PJ.taskTick('${a.id}')"><span>${esc(a.title)}</span><span class="pj-sub">${ago(a.doneAt)}</span></label>`).join('')}
+      ${done.length>3?`<button class="pj-link" onclick="PJ.view('timeline')">${done.length-3} more done, see the timeline</button>`:''}
+      ${ts.length?'':'<p class="pj-empty">Tasks you add here (or give this project in a task’s Edit) show up in Tasks and Today too, and their focus time counts here.</p>'}
+      <input id="pj-tk" placeholder="Add a task for this project (Enter)" onkeydown="if(event.key==='Enter')PJ.taskAdd(this)"></section>
+
     <section class="pcard"><div class="pcard-h"><span class="pj-h2">Parts</span><span class="pj-sub">${p.parts.length?`${money(cost)} in all${toOrder?` · ${toOrder} still to order`:''}`:'a bill of materials'}</span></div>
       ${p.parts.length?`<table class="pj-tbl"><thead><tr><th>Part</th><th class="r">Qty</th><th class="r">Each</th><th class="r">Total</th><th>Status</th></tr></thead><tbody>
         ${p.parts.map(x=>{ const s=PART_ST.find(z=>z.k===x.st)||PART_ST[0]; return `<tr class="clk" onclick="PJ.part('${x.id}')"><td>${esc(x.name)}${x.link?' ↗':''}</td><td class="r">${+x.qty||0}</td><td class="r">${x.cost!==''&&x.cost!=null?money(+x.cost||0):'—'}</td><td class="r">${money((+x.qty||0)*(+x.cost||0))}</td>
@@ -601,11 +628,16 @@ function overviewHTML(p){
         :`<p class="pj-empty">Photos of the build, sketches, scope captures, screenshots: add them here, to cards or to log entries.</p>`}
       <div class="row" style="gap:8px"><button class="pbtn sm" onclick="PJ.upload()">Add pictures</button>${pics.length?`<button class="pbtn sm" onclick="PJ.view('gallery')">See all</button>`:''}</div></section>
   </div><div>
+    <section class="pcard"><div class="pcard-h"><span class="pj-h2">How it’s going</span><button class="pbtn sm" onclick="PJ.checkIn()">Check in</button></div>
+      ${up?`<div class="pj-up">${healthChip(up)}<span class="pj-sub">${dayTitle(dayKey(up.at))}</span></div>${up.text?`<p class="pj-goal" style="font-size:14px">${esc(up.text)}</p>`:''}`
+        :`<p class="pj-empty">A quick check-in now and then: on track, at risk or off track, and a line on why. They line up on the Timeline.</p>`}
+      <a class="pj-link" href="${q(journalUrl('project',p.id))}" target="_blank" rel="noopener">Write about it in your Journal${pagesOf(p).length?` · ${pagesOf(p).length} page${pagesOf(p).length===1?'':'s'} so far`:''} ↗</a></section>
+
     <section class="pcard"><span class="pj-h2">Progress</span>
       <div style="display:flex;align-items:baseline;gap:8px"><span style="font:400 40px/1 var(--serif)">${pr.pct}%</span><span class="pj-sub">${pr.d} of ${pr.n} cards in ${esc(doneCol(p).name)}</span></div>
       <div class="pj-stack">${segs.filter(s=>s[1]).map(s=>`<i style="width:${s[1]/tot*100}%;background:${s[2]}" title="${q(s[0])}: ${s[1]}"></i>`).join('')}</div>
       <div class="pj-leg">${segs.filter(s=>s[1]).map(s=>`<span><i style="background:${s[2]}"></i>${esc(s[0])} ${s[1]}</span>`).join('')}</div>
-      <div class="pj-sub" style="border-top:1px solid var(--line2);padding-top:10px;line-height:1.5">${logged?mins(logged)+' logged · ':''}${p.logs.length} log entr${p.logs.length===1?'y':'ies'}${p.start?` · started ${fD(p.start)}`:''}</div></section>
+      <div class="pj-sub" style="border-top:1px solid var(--line2);padding-top:10px;line-height:1.5">${logged?mins(logged)+' spent · ':''}${p.logs.length} log entr${p.logs.length===1?'y':'ies'}${p.start?` · started ${fD(p.start)}`:''}</div></section>
 
     <section class="pcard"><span class="pj-h2">Milestones</span>
       ${miles.length?miles.map(m=>`<div class="pj-mile${m.done?' done':''}"><button class="dt${m.done?' done':nm&&nm.id===m.id?' next':''}" aria-label="${m.done?'Mark not done':'Mark done'}" onclick="PJ.mile('${m.id}')"></button>
@@ -618,6 +650,38 @@ function overviewHTML(p){
         ||'<p class="pj-empty">Repo, CAD, datasheets, docs.</p>'}
       <div class="pj-inl"><input id="pj-ll" placeholder="Label"><input id="pj-lu" placeholder="https://…" onkeydown="if(event.key==='Enter')PJ.linkAdd()"><button class="sm" onclick="PJ.linkAdd()">Add</button></div></section>
   </div></div>`;
+}
+
+/* ── timeline: everything that happened, newest day first ── */
+function timelineHTML(p){
+  const ev=[], add=(at,k,html)=>{ if(at) ev.push({at,k:k||dayKey(at),html}); };
+  const row=(tag,text,act)=>`<div class="pj-tl">${tag}<span class="tx">${text}</span>${act||''}</div>`;
+  add(p.created,null,row(chip('Started','#6f7a75'),`${esc(p.name)} began`));
+  if(p.shippedAt) add(p.shippedAt,null,row(chip('Shipped','#2f7a74'),'Marked shipped'));
+  p.updates.forEach(u=>add(u.at,null,row(healthChip(u)||chip('Check-in','#6f7a75'),u.text?esc(u.text):'<i>no note</i>')));
+  p.logs.forEach(l=>add(l.at,null,row(chip(LT(l.type).n,LT(l.type).c),esc(l.title||l.body.slice(0,140)),`<button class="xs ghost" onclick="PJ.toLog('${l.id}')">Open</button>`)));
+  p.cards.filter(c=>c.doneAt&&isDone(p,c)).forEach(c=>add(c.doneAt,null,row(chip('Card done','#4f86b3'),esc(c.title),`<button class="xs ghost" onclick="PJ.card('${c.id}')">Open</button>`)));
+  p.miles.filter(m=>m.done&&m.doneAt).forEach(m=>add(m.doneAt,null,row(chip('Milestone','#715c95'),esc(m.name))));
+  tasksOf(p).filter(a=>a.done&&a.doneAt).forEach(a=>add(a.doneAt,null,row(chip('Task done','#5f9470'),esc(a.title))));
+  /* a Journal page sits on the day it is about, not the day it was typed */
+  const pages=pagesOf(p);
+  pages.forEach(e=>add(e.createdAt||1,e.date,`<a class="pj-jp" href="${q(journalUrl('open',e.id))}" target="_blank" rel="noopener">
+    <span class="k">Journal${e.title?' · <b>'+esc(e.title)+'</b>':''}</span><span class="bd">${esc((e.body||'').trim().slice(0,320))}${(e.body||'').trim().length>320?'…':''}</span></a>`));
+  const days=[]; ev.sort((a,b)=>b.k.localeCompare(a.k)||b.at-a.at).forEach(x=>{ let g=days[days.length-1]; if(!g||g.k!==x.k){ g={k:x.k,l:[]}; days.push(g); } g.l.push(x.html); });
+  const wk=Date.now()-7*864e5, recent=ev.filter(x=>x.at>wk).length;
+  return `<div class="pj-tool"><span class="pj-sub">${ev.length} moment${ev.length===1?'':'s'} over ${days.length} day${days.length===1?'':'s'} · ${recent} this week · ${pages.length} Journal page${pages.length===1?'':'s'}</span>
+      <span style="margin-left:auto"></span><button class="pbtn" onclick="PJ.checkIn()">Check in</button>
+      <a class="pbtn go" style="text-decoration:none" href="${q(journalUrl('project',p.id))}" target="_blank" rel="noopener">Write in Journal ↗</a></div>
+    ${days.map(g=>`<div class="pj-day"><div class="h"><b>${dayTitle(g.k)}</b><span>${g.l.length}</span></div><div class="pcard pj-tls">${g.l.join('')}</div></div>`).join('')}`;
+}
+function checkInDialog(){
+  const p=proj(S.sel); if(!p) return; const up=lastUpdate(p); S.ci=up?up.health:'on';
+  modal(`<div class="pj-m narrow"><div class="hd"><div><div class="pj-eyebrow">${esc(p.name)}</div><div class="pj-h2" style="margin-top:8px">How is it going?</div></div>
+      <button class="iconbtn" aria-label="Close" onclick="closeModal()">✕</button></div>
+    <div class="co-filt pj-hlt" role="group" aria-label="Health">${Object.keys(HEALTH).map(k=>`<button type="button" data-h="${k}" class="${S.ci===k?'on':''}" onclick="PJ.ciPick('${k}')">${HEALTH[k].n}</button>`).join('')}</div>
+    <textarea id="pj-ci" placeholder="What moved, what’s in the way, what’s next?"></textarea>
+    <div class="pj-foot"><span class="sp"></span><button class="pbtn" onclick="closeModal()">Cancel</button><button class="pbtn go" onclick="PJ.ciSave()">Save check-in</button></div></div>`,true);
+  const t=$('pj-ci'); if(t) t.focus();
 }
 
 /* ── gallery ── */
@@ -785,7 +849,7 @@ function confirmBox(title,text,yes,fn){
 /* ═══════════ public actions ═══════════ */
 const cur_=()=>proj(S.sel);
 window.PJ={
-  go(){ go(); },
+  go(id){ if(id&&proj(id)){ S.sel=id; S.view='overview'; } go(); },
   paint(){ paint(); },
   refresh(){ refresh(); },
   home(){ S.sel=null; S.adding=null; paint(); window.scrollTo(0,0); },
@@ -927,6 +991,13 @@ window.PJ={
     p.links.push({id:uid(),label:l,url:u}); touch(p); paint(); },
   linkDel(id){ const p=cur_(); p.links=p.links.filter(x=>x.id!==id); touch(p); paint(); },
 
+  /* check-ins */
+  checkIn(){ checkInDialog(); },
+  ciPick(k){ S.ci=k; document.querySelectorAll('.pj-hlt [data-h]').forEach(b=>b.classList.toggle('on',b.dataset.h===k)); },
+  ciSave(){ const p=cur_(); if(!p) return; p.updates.push({id:uid(),at:Date.now(),health:S.ci,text:$('pj-ci').value.trim()}); touch(p); closeModal(); paint(); toast('Checked in.'); },
+  /* tasks: real Tasks-list tasks, so they show on Today and earn their fish like any other */
+  taskAdd(el){ const p=cur_(), t=el.value.trim(); if(!p||!t) return; const a=newAsg({title:t}); a.projectId=p.id; db.assignments.push(a); touch(p); paint(); const n=$('pj-tk'); if(n) n.focus(); },
+  taskTick(id){ const a=(db.assignments||[]).find(x=>x.id===id); if(!a) return; toggleAsg(id,!a.done); paint(); },
   /* gallery */
   gal(k){ S.gal=k; paint(); },
   async upload(){ const p=cur_(); if(!p) return; const ids=await pickImages(true); if(!ids.length) return;
