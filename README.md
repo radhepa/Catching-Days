@@ -299,6 +299,10 @@ For your first day, add a class and a few tasks in **Plan**, choose what belongs
 | Artwork or styles are missing | Extract the whole download and keep the supporting folders beside the HTML file. |
 | The Calendar says to restart Catching Days | The server window was started before calendars could be read. Close it and start the app again. |
 
+## Projects
+
+**Plan → Projects** keeps one place per thing you're building. **Overview** has the goal, requirements, the project's tasks (real tasks from your Tasks list: add them here, or pick the project in a task's Edit, and their focus time counts toward the project), parts, milestones, links and a **check-in**: on track, at risk or off track, with a line on why. **Board** is a Kanban board, **Log** an engineering journal of notes, builds, tests, problems, fixes and decisions, **Timeline** everything that happened day by day (check-ins, log entries, finished cards and tasks, milestones and the Journal pages written about the project), and **Gallery** every picture.
+
 ## The Journal app
 
 **journal/** is a second app made only for writing: no pond, no tasks, no timers. Open it from **Journal → Writing app ↗**, or go to `http://127.0.0.1:8765/journal/` while the server runs (on a hosted copy, add `journal/` to the address). Install it to your home screen or desktop like the main app; it has its own icon, Hasu on ink blue.
@@ -331,6 +335,7 @@ For your first day, add a class and a few tasks in **Plan**, choose what belongs
 - **Sounds to write to.** The speaker button beside Focus plays rain, a storm, a crackling fire, waves or a low hum, with its own volume. It keeps playing in focus mode, and remembers your choice on this device.
 - **Sketch** (in the tools under a page) opens a small canvas with six inks, an eraser and undo. Pen pressure works on a tablet. **Add to page** puts the drawing with the page's photos.
 - **Shortcuts.** Press **?** anywhere outside the page for every keyboard shortcut and the formatting a page understands (also in Settings). The first time the Journal opens on a device, a short welcome asks what to call you and which look to write on.
+- **Projects and finished tasks.** Tap **Projects** on a page to link it to a project from Catching Days; the page then shows on that project's Timeline, and each project becomes a filter in Entries. The same sheet lists what you finished that day (tasks, project cards and milestones), and **Write about it** adds a line for one to the page. On a day you finished things, an empty page offers them too. **Write about it in your Journal** on a project opens a new page already linked to it.
 - **Download as Markdown** in its Settings saves every page as one file. **Import pages** reads that file back, or any Markdown or text file: pages with a date heading land on that date, a file named with a date becomes that day's page, and pages you already have are skipped. You see the list before anything is added.
 
 It shares everything with Catching Days: an entry written in one is in the other, both can be open at the same time without overwriting each other, the local server writes the same **focus-data.json**, and the installed app syncs through the same private repository (paste the setup code from **Settings → Cloud sync**).

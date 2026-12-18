@@ -440,3 +440,26 @@ test('guided paths: ids are unique and steps go one a day, in order', () => {
   assert.equal(r.finished, true); assert.equal(r.canStep, false); assert.equal(r.next, null);
   assert.equal(C.pathProgress(p, null, '2026-12-09').done, 0);
 });
+
+test('projects: what got finished on a day, and filtering pages by project', () => {
+  const at = h => Date.parse('2026-12-17T' + h + ':00:00Z');   // 12:00Z..23:00Z is Dec 17 in New York
+  const db = {
+    assignments: [
+      { id: 'a1', title: 'Solder', done: true, doneAt: at('20'), projectId: 'p1' },
+      { id: 'a2', title: 'Laundry', done: true, doneAt: at('14') },
+      { id: 'a3', title: 'Not yet', done: false, doneAt: null },
+      { id: 'a4', title: 'An announcement', done: true, doneAt: at('15'), ann: true },
+      { id: 'a5', title: 'Late night, next day there', done: true, doneAt: Date.parse('2026-12-18T06:00:00Z') }
+    ],
+    projects: [{ id: 'p1', cols: [{ id: 'todo' }, { id: 'done', done: true }],
+      cards: [{ id: 'k1', title: 'PID', col: 'done', doneAt: at('16') }, { id: 'k2', title: 'Moved back', col: 'todo', doneAt: at('16') }],
+      miles: [{ id: 'm1', name: 'Demo', done: true, doneAt: at('18') }, { id: 'm2', name: 'Later', done: false }] },
+      { id: 'p2', cols: [{ id: 'a' }, { id: 'b' }], cards: [{ id: 'k3', title: 'No done column', col: 'b', doneAt: at('13') }] }]
+  };
+  const d = C.doneOn(db, '2026-12-17', 'America/New_York');
+  assert.deepEqual(d.map(x => x.kind + ':' + x.id), ['card:k3', 'task:a2', 'card:k1', 'milestone:m1', 'task:a1']);
+  assert.equal(d.find(x => x.id === 'a1').projectId, 'p1');
+  assert.deepEqual(C.doneOn({}, '2026-12-17', 'America/New_York'), []);
+  const pages = [E('2026-12-17', 'robot day', { projects: ['p1'] }), E('2026-12-16', 'other')];
+  assert.deepEqual(C.search(pages, { project: 'p1' }).map(e => e.body), ['robot day']);
+});

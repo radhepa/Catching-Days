@@ -173,6 +173,7 @@
       if (f.hashtag && entryTags(e).indexOf(f.hashtag) < 0) return false;
       if (f.person && personKeys(e).indexOf(f.person) < 0) return false;
       if (f.act && (e.acts || []).indexOf(f.act) < 0) return false;
+      if (f.project && (e.projects || []).indexOf(f.project) < 0) return false;
       var extra = (tagName ? tagName(e.tagId) || '' : '') + ' ' + ((mood(e.mood) || {}).label || '') +
         (actName ? ' ' + (e.acts || []).map(actName).join(' ') : '') + (e.place ? ' ' + e.place : '');
       return matches(e, toks, extra);
@@ -745,6 +746,26 @@
   }
   function temp(c, unit) { return c == null ? '' : Math.round(unit === 'F' ? c * 9 / 5 + 32 : c) + '°'; }
 
+  /* ── what Catching Days says got finished on a day: tasks, project cards, milestones ── */
+  function doneOn(db, date, tz) {
+    var out = [], on = function (t) { return !!t && dayKey(t, tz) === date; };
+    (db.assignments || []).forEach(function (a) {
+      if (a.done && !a.ann && on(a.doneAt)) out.push({ kind: 'task', id: a.id, title: a.title, at: a.doneAt, projectId: a.projectId || null });
+    });
+    (db.projects || []).forEach(function (p) {
+      var cols = p.cols || [], done = cols.filter(function (c) { return c.done; });
+      if (!done.length && cols.length) done = [cols[cols.length - 1]];
+      var ids = done.map(function (c) { return c.id; });
+      (p.cards || []).forEach(function (c) {
+        if (ids.indexOf(c.col) >= 0 && on(c.doneAt)) out.push({ kind: 'card', id: c.id, title: c.title, at: c.doneAt, projectId: p.id });
+      });
+      (p.miles || []).forEach(function (m) {
+        if (m.done && on(m.doneAt)) out.push({ kind: 'milestone', id: m.id, title: m.name, at: m.doneAt, projectId: p.id });
+      });
+    });
+    return out.sort(function (a, b) { return a.at - b.at; });
+  }
+
   /* ── greeting ── */
   function greeting(h, name) {
     var g = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late night';
@@ -764,6 +785,6 @@
     esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge, parseImport: parseImport,
     defaultCats: defaultCats, cats: cats, actIndex: actIndex, topActs: topActs, actLift: actLift, MOOD_SCORE: MOOD_SCORE,
     moodSeries: moodSeries, yearReview: yearReview, reviewYear: reviewYear, inReviewSeason: inReviewSeason, pathProgress: pathProgress, cleanQuote: cleanQuote, quoteOfDay: quoteOfDay,
-    weatherKind: weatherKind, weatherLabel: weatherLabel, weatherActs: weatherActs, temp: temp
+    doneOn: doneOn, weatherKind: weatherKind, weatherLabel: weatherLabel, weatherActs: weatherActs, temp: temp
   };
 });
