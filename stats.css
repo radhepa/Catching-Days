@@ -44,3 +44,15 @@
   .st-two{grid-template-columns:minmax(0,1fr)}
   .st-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* a session's name is its own rename field */
+.modal .ses-n input{width:100%;margin-left:-12px;padding:6px 12px;background:transparent;font:inherit;color:inherit;text-overflow:ellipsis}
+.modal .ses-n input:hover,.modal .ses-n input:focus{background:#f1ebdf}
+@media (max-width:760px){
+  .sh-grid{grid-template-columns:minmax(0,1fr)}
+  .sh .cys{flex-wrap:wrap}
+  .st-tile{padding:16px}
+  .st-tile b{font-size:28px}
+  /* half a year of lily pads is too many for the width: the last 13 weeks */
+  .heat26>div:nth-child(-n+91){display:none}
+  .hm-l::before{content:'Last 13 weeks'} .hm-l span,.hm-m span:nth-child(-n+3){display:none}
+}

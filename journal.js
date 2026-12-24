@@ -82,7 +82,7 @@ function dayStats(dk){
     net+=summarize(s).net;
     (s.cycles||[]).forEach(c=>{ cycles++; if(c.rating) ratings.push(c.rating); });
   });
-  const tasks=db.assignments.filter(a=>a.done&&a.doneAt&&dayKey(a.doneAt)===dk).length;
+  const tasks=db.assignments.filter(a=>a.done&&!isSkip(a)&&a.doneAt&&dayKey(a.doneAt)===dk).length;
   const exams=(db.exams||[]).filter(e=>e.done&&e.doneAt&&dayKey(e.doneAt)===dk).length;
   const avg=ratings.length?ratings.reduce((x,y)=>x+y,0)/ratings.length:null;
   return {net:Math.max(0,net), cycles, tasks, exams, avg, rated:ratings.length};

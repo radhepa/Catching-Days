@@ -60,7 +60,7 @@ function paintStats(){
   const first=S.length?Math.min(...S.map(s=>s.started)):null;
   const t=today(), goal=+db.settings.goal||0;
   const weekAgo=addDays(t,-6);
-  const doneWk=db.assignments.filter(a=>a.done&&a.doneAt&&dayKey(a.doneAt)>=weekAgo).length;
+  const doneWk=db.assignments.filter(a=>a.done&&!isSkip(a)&&a.doneAt&&dayKey(a.doneAt)>=weekAgo).length;
   const overdue=db.assignments.filter(a=>!a.done&&!a.ann&&a.due&&a.due<t&&!inArchivedCls(a)&&journeyAssignmentIsActive(a)).length;
   const tile=(l,n,s,col)=>`<div class="pcard st-tile"><span class="eyebrow">${l}</span><b style="color:${col}">${n}</b><span>${s}</span></div>`;
   /* focus by week (or by day, for the week view) */
@@ -122,9 +122,9 @@ function paintStats(){
       </div>
     </div>
     <div class="pcard" style="padding:22px 24px;display:flex;flex-direction:column;gap:14px">
-      <div class="pcard-h"><span class="pcard-t">Last 26 weeks</span><span class="pcard-s">each lily pad is a day · bigger pads, more focus</span></div>
+      <div class="pcard-h"><span class="pcard-t hm-l"><span>Last 26 weeks</span></span><span class="pcard-s">each lily pad is a day · bigger pads, more focus</span></div>
       <div class="heat26">${heat.join('')}</div>
-      <div style="display:flex;justify-content:space-between;font:400 12px/1 'Outfit',sans-serif;color:var(--faint)">${months.map(m=>`<span>${m}</span>`).join('')}</div>
+      <div class="hm-m" style="display:flex;justify-content:space-between;font:400 12px/1 'Outfit',sans-serif;color:var(--faint)">${months.map(m=>`<span>${m}</span>`).join('')}</div>
     </div>
     <div style="display:flex;flex-direction:column;gap:12px">
       <span class="pcard-t" style="padding:0 4px">Session history</span>
@@ -173,58 +173,12 @@ function sparkline(all){
 }
 
 /* ═══════════════ HISTORY ═══════════════ */
-let logEditingId=null, logDraft='';
-function renderLogRows(){
-  const el=$('log-rows'); if(!el) return;
-  const byDay={}; db.sessions.forEach(s=>{ const k=dayKey(s.started); byDay[k]=(byDay[k]||0)+summarize(s).net; });
-  let lastDay=null;
-  el.innerHTML=db.sessions.map(s=>{
-    const k=dayKey(s.started);
-    const dayLabel = k===today()?`Today · ${fDay(s.started)}`:k===dayKey(Date.now()-DAY)?`Yesterday · ${fDay(s.started)}`:fDay(s.started);
-    const showDay = k!==lastDay; lastDay=k;
-    const dayTotal=byDay[k];
-    const daySummary=dur(dayTotal)+' focused';
-    const editing=logEditingId===s.id;
-    return `${showDay?`<div class="row sp" style="align-items:baseline;margin:22px 2px 8px">
-        <span class="lbl" style="margin:0">${esc(dayLabel)}</span>
-        <span class="faint" style="font-size:11px">${esc(daySummary)}</span>
-      </div>`:''}
-      <div class="row" style="gap:14px;background:var(--panel);border:1px solid ${editing?'var(--renameline)':'var(--line)'};border-radius:16px;padding:12px 14px;margin-bottom:8px">
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
-          ${editing?`<input id="log-rn-inp" value="${esc(logDraft)}" autocomplete="off" placeholder="Name this session"
-              style="width:100%;box-sizing:border-box;font-weight:700;font-size:14px;color:var(--tx);padding:5px 9px;border-radius:9px;border:1.5px solid var(--focus);background:var(--renamebg);outline:none"
-              oninput="logDraft=this.value" onkeydown="logRenameKey(event,'${s.id}')" onblur="commitLogRename('${s.id}')">`
-            :`<div style="font-weight:700;font-size:14px;color:${s.name?'var(--tx)':'var(--ghost)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer" onclick="expandSession('${s.id}')">${esc(s.name||'Untitled session')}</div>`}
-          <div class="faint" style="font-size:11.5px">${Math.max(1,Math.round((s.ended-s.started)/MIN))} min · ${fTime(s.started)}</div>
-        </div>
-        <button class="iconbtn" title="Rename session" onclick="startLogRename('${s.id}')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 20h4L20 8l-4-4L4 16v4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="iconbtn" title="Session detail" onclick="expandSession('${s.id}')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </div>`;
-  }).join('');
-}
-function startLogRename(id){
-  logEditingId=id; const s=db.sessions.find(x=>x.id===id); logDraft=s?.name||'';
-  renderLogRows();
-  setTimeout(()=>{ const i=$('log-rn-inp'); if(i){ i.focus(); i.select(); } },0);
-}
-function commitLogRename(id){
-  if(logEditingId!==id) return;
-  const s=db.sessions.find(x=>x.id===id); if(s){ const n=logDraft.trim(); if(n) s.name=n; }
-  logEditingId=null; save(); renderLogRows();
-}
-function logRenameKey(e,id){
-  if(e.key==='Enter'){ e.target.blur(); }
-  else if(e.key==='Escape'){ logEditingId=null; renderLogRows(); }
-}
 function expandSession(id){
   const s=db.sessions.find(x=>x.id===id); if(!s) return;
   const x=summarize(s), att=s.assignmentIds||[];
   modal(`<div class="row" style="gap:12px;align-items:center">
-      <div><h2>${esc(s.name||'Untitled session')}</h2>
+      <div style="flex:1;min-width:0"><h2 class="ses-n"><input value="${esc(s.name||'')}" placeholder="Untitled session" aria-label="Session name" title="Rename" autocomplete="off" data-live
+        onkeydown="if(event.key==='Enter')this.blur()" onchange="renameSession('${s.id}',this.value)"></h2>
       <p class="dim" style="font-size:12.5px;margin:2px 0 0">${fDay(s.started)} · ${fTime(s.started)}–${s.ended?fTime(s.ended):'—'}</p></div>
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:16px 0 14px">
@@ -246,10 +200,13 @@ function expandSession(id){
     ${s.journal?`<div style="margin-top:16px"><span class="lbl">Journal</span>
       <p style="white-space:pre-wrap;margin:0;font-size:14px;line-height:1.65">${esc(s.journal)}</p></div>`:''}
     <div class="row" style="gap:8px;margin-top:18px">
-      <button class="xs ghost" onclick="closeModal();startLogRename('${s.id}')">Rename</button>
       <button class="xs danger" onclick="delSession('${s.id}')">Delete</button>
       <button class="ghost" style="margin-left:auto" onclick="closeModal()">Close</button>
     </div>`,true);
+}
+function renameSession(id,name){
+  const s=db.sessions.find(x=>x.id===id); if(!s||!name.trim()) return;
+  s.name=name.trim(); save(); if(cur==='stats') paintStats();
 }
 function delSession(id){
   modal(`<h2>Delete this session?</h2>

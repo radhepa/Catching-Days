@@ -227,7 +227,7 @@
   window.RLSync = {
     dirty: dirty, start: start, paintCard: renderCard, banner: banner, dismissBanner: dismissBanner,
     connectCode: connectCode, connectManual: connectManual, syncButton: syncButton,
-    copyCode: copyCode, disconnect: disconnect, confirmDisconnect: confirmDisconnect, resolve: resolve,
+    copyCode: copyCode, disconnect: disconnect, forget: function () { clearTimeout(timer); engine.disconnect(); }, confirmDisconnect: confirmDisconnect, resolve: resolve,
     state: function () { return engine.getState(); }, syncNow: function () { return run('manual'); }
   };
 

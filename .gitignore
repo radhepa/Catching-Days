@@ -1,6 +1,6 @@
 # your data — written by the local server next to the app, never committed
-focus-data.json
-focus-data.backup.json
+focus-data*.json
+*.tmp
 inbox.json
 desktop-pet-inbox.json
 

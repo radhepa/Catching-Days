@@ -45,7 +45,7 @@ function paintSetup(){
   const pond=[P.deep('koi',P.loop(220,230,150,120,6,.4),50,false,1.5),P.caustics(440,420,.22),P.ripple(300,300,150,0),P.ripple(130,170,110,3)];
   kinds.slice(0,8).forEach((k,i)=>pond.push(`<div style="position:absolute;inset:0;z-index:4;animation:pf-in 1s ease">${
     P.swimmer(P.loop(220,240,90+i*22,60+i*12,5,.5),18+i*4,i%2===1,P.fish(k,1.05,.5),4)}</div>`));
-  pond.push(P.pad(390,360,46,40,'#5f9470','great'),P.pad(60,380,30,200,'#6f9e7a',null),P.glints(440,420,7),P.petals(420,2));
+  pond.push(P.pad(396,316,42,40,'#5f9470','great'),P.pad(36,250,26,200,'#6f9e7a',null),P.glints(440,420,7),P.petals(420,2));
   const goal=+db.settings.goal||0, nowMin=Math.round(todayNetFocusMs()/MIN), after=nowMin+setupF*2;
   const afterPct=goal?Math.min(100,Math.round(after/goal*100)):100;
   const rest=Math.round(setupB/setupF*60);
@@ -87,11 +87,11 @@ function paintSetup(){
           <div style="position:absolute;left:24px;bottom:20px;z-index:8;font:400 13px/1.4 'Outfit',sans-serif;color:#cfe2dd;max-width:340px">Each task you finish during the session releases a fish into the pond.</div>
         </div>
         <div class="pcard" style="padding:20px 22px;display:flex;flex-direction:column;gap:12px">
-          <span style="font:400 20px/1 var(--serif);color:var(--tx)">Tonight’s lotus</span>
+          <span style="font:400 20px/1 var(--serif);color:var(--tx)">Today’s lotus</span>
           <div style="display:flex;align-items:center;gap:12px">
             <div class="pbar" style="flex:1;height:8px;background:#ebe4d6"><i style="width:${afterPct}%;background:linear-gradient(90deg,#f7c7a6,#ec7a45);transition:width .4s"></i></div>
             <span style="font:500 13px/1 'Outfit',sans-serif;color:var(--label)">${Math.min(after,goal||after)} / ${goal||'—'} min</span></div>
-          <span style="font:400 13px/1.4 'Outfit',sans-serif;color:var(--dim)">${!goal?'Set a daily goal in Settings to grow the lotus.':after>=goal?'Two cycles would bring the lotus to full bloom tonight.':`Two cycles would open the lotus to ${after} of ${goal} minutes.`}</span>
+          <span style="font:400 13px/1.4 'Outfit',sans-serif;color:var(--dim)">${!goal?'Set a daily goal in Settings to grow the lotus.':after>=goal?'Two cycles would bring the lotus to full bloom today.':`Two cycles would open the lotus to ${after} of ${goal} minutes.`}</span>
           ${goal?(ps=>`<span style="font:500 12.5px/1.4 'Outfit',sans-serif;color:var(--label)">Lotus path · ${ps.cur} day${ps.cur===1?'':'s'}${ps.met?' · today’s pad is open':ps.cur?` · ${ps.left} min today keeps it going`:' · reach your goal today to lay the first pad'}</span>`)(pathState()):''}
         </div>
       </div>
@@ -131,7 +131,7 @@ let _runSig='', _runTaskSig='', _runCycSig='', _paintMemo={};
 function run(){
   $('v-setup').classList.add('hide'); $('v-run').classList.remove('hide');
   buildRun();
-  clearInterval(tick); tick=setInterval(paint,250); paint();
+  clearInterval(tick); tick=setInterval(paint,250); paint(); beatOn();
   rainPaint(); if(window.Rain) Rain.attach($('run-hero')); rainSync();
 }
 /* ── rain during a session (rain.js draws it and makes the sound) ──
@@ -180,7 +180,9 @@ function runWater(W){
   const st=pondState(), cast=[...new Set(st.today.map(a=>st.rel.get(a.id)).filter(Boolean))];
   cast.slice(0,6).forEach((sk,i)=>{ const cx=X([200,900,560][i%3]), cy=i%2?380:170;
     k.push(P.swimmer(P.loop(cx,cy,(130+(i>>1)*40)*f,80+(i>>1)*20,5,.5),26+i*5,i%2===1,P.fish(sk,P.SP[sk].s*.9,.7))); });
-  k.push(P.pad(X(1060),60,62,20,'#5f9470','great'),P.pad(X(60),520,56,150,'#5a8d69','good'),P.pad(X(1000),150,30,250,'#6f9e7a',null),P.pad(X(150),70,34,80,'#6f9e7a',null));
+  /* on a phone the two corners at the top hold text */
+  k.push(P.pad(X(60),520,W<600?40:56,150,'#5a8d69','good'));
+  if(W>=600) k.push(P.pad(X(1060),60,62,20,'#5f9470','great'),P.pad(X(1000),150,30,250,'#6f9e7a',null),P.pad(X(150),70,34,80,'#6f9e7a',null));
   k.push(P.glints(W,560,14),P.petals(560,4),P.season(W,560,{bird:.4}));
   return k.join('');
 }
@@ -194,10 +196,10 @@ function buildRun(){
     <div class="water rn-hero" id="run-hero">
       <div class="amb" id="run-water">${water}</div>
       <div class="amb" id="run-fry"></div>
-      <div style="position:absolute;left:36px;top:32px;z-index:8;display:flex;flex-direction:column;gap:8px">
+      <div class="rn-tl">
         <span class="eyebrow" style="color:#9fc2bb;letter-spacing:.16em" id="rn-name"></span>
         <span style="font:400 15px/1 'Outfit',sans-serif;color:#d7e8e3" id="rn-cyc"></span></div>
-      <div style="position:absolute;right:36px;top:32px;z-index:8;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+      <div class="rn-tr">
         <span class="eyebrow" style="color:#9fc2bb;letter-spacing:.16em" id="rn-bank-l">Rest banked</span>
         <span style="font:400 26px/1 var(--serif);color:#fbf8f2" id="rn-bank"></span></div>
       <div class="rain-ui" id="rn-rain"></div>
@@ -214,7 +216,7 @@ function buildRun(){
           <span id="rn-clk" style="font:400 84px/1 var(--serif);color:#fbf8f2;font-variant-numeric:tabular-nums"></span>
           <span id="rn-sub" style="font:400 14px/1 'Outfit',sans-serif;color:#cfe2dd"></span></div>
       </div>
-      <div style="position:absolute;left:0;right:0;bottom:30px;z-index:8;display:flex;justify-content:center;gap:12px">
+      <div class="rn-bs">
         <button class="rn-b1" id="rn-play" onclick="togglePause()"></button>
         <button class="rn-b2" id="rn-switch"></button>
         <button class="rn-b3" onclick="askEnd()">End session</button>
@@ -246,8 +248,7 @@ const pebbles=(n,of)=>Array.from({length:of||5},(_,i)=>`<i style="background:${i
 function paint(){
   if(!A||!$('rn-clk')) return;
   const e=elapsed(), rem=A.target-e;
-  if(rem<=0&&!beeped&&!A.paused){ beeped=true; chime(A.phase==='break'); }
-  if(rem>0) beeped=false;
+  beat();
   const focus=A.phase!=='break', col=focus?'#f7c7a6':'#9fd8b8', over=rem<0;
   const prog=Math.max(0,Math.min(1,e/Math.max(1,A.target)));
   const n=A.cycles.length+(focus?1:0);
@@ -285,8 +286,41 @@ function paint(){
   put('rn-switch',focus?(over?'Take your break':'Break now'):'Back to focus');
   sw.onclick=focus?endFocus:endBreak;
   paintTasks(); paintCycles();
-  put('live',clock(rem)+' · '+(focus?'focus':'break'));
-  const ttl=clock(rem)+' · '+(focus?'Focus':'Break')+' · Catching Days'; if(document.title!==ttl) document.title=ttl;
+}
+/* ── the pulse of a running timer, whatever screen is showing ──
+   Rings the bell on time and keeps the tab's title and the sidebar's Focus
+   entry counting. It ticks from a worker because browsers slow a hidden tab's
+   own timers down to once a minute, which made the bell late. */
+let beatW=null, beatAt=0;
+function beatOn(){
+  if(beatW) return;
+  try{ beatW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'],{type:'text/javascript'}))); beatW.onmessage=beat; }
+  catch(e){ const t=setInterval(beat,1000); beatW={terminate:()=>clearInterval(t)}; }
+}
+function beat(){
+  const put=(t,n)=>{ if(document.title!==t) document.title=t; const b=$('nv-live'); if(b&&b.textContent!==n) b.textContent=n; };
+  if(!A){ if(beatW){ beatW.terminate(); beatW=null; } beatAt=0; put('Catching Days',''); return; }
+  if(A.phase==='rating'){ beatAt=0; put('Rate your cycle · Catching Days','★'); return; }
+  const now=Date.now(), from=beatAt; beatAt=A.seen=now;       // seen is saved with the session, so a restart knows when it went quiet
+  const focus=A.phase!=='break', rem=A.target-elapsed();
+  if(from&&now-from>5*MIN&&!A.paused&&!$('modals').innerHTML) awayModal(from,now);
+  if(rem<=0&&!beeped&&!A.paused){ beeped=true; chime(!focus);
+    if(cur!=='run') toast(focus?'Focus block done. Your break is earned.':'Break over. Ready for the next block?',{label:'Open the timer',go:()=>tab('run')}); }
+  if(rem>0) beeped=false;
+  put((A.paused?'Paused':clock(rem))+' · '+(focus?'Focus':'Break')+' · Catching Days', A.paused?'❚❚':clock(rem));
+}
+/* the computer slept, or the app was closed, with the timer running: only you know whether you worked */
+function awayModal(from,to){
+  const focus=A.phase!=='break';
+  modal(`<h2>You were away ${dur(to-from)}</h2>
+    <p class="mdim">The ${focus?'focus timer':'break'} was running when the app went quiet at ${fTime(from)}. ${focus?'Were you still working?':'Count all of it as break?'}</p>
+    <div class="mrow"><button class="primary" id="aw-no">No, leave it out</button>
+      <button class="ghost" onclick="closeModal()">Yes, count it</button></div>`);
+  $('aw-no').onclick=()=>{ if(A&&!A.paused){
+      if(A.segStart&&A.segStart<from){ A.segments.push({a:A.working,start:A.segStart,end:from,ms:from-A.segStart}); }
+      if(A.segStart) A.segStart=Date.now();
+      A.pausedMs+=Math.min(to-from,Math.max(0,to-A.phaseStart)); beeped=A.target-elapsed()<=0; save(); if(cur==='run') paint(); }
+    closeModal(); };
 }
 function togglePause(){
   if(A.paused){ A.pausedMs+=Date.now()-A.pausedAt; A.paused=false; A.pausedAt=null; openSeg(); }
@@ -301,7 +335,7 @@ function endFocus(){
     breakActual:0, overBreak:0, rating:null,
     done:db.assignments.filter(x=>x.done&&x.doneSession===A.id&&x.doneCycle===n)
           .map(x=>({id:x.id,title:x.title,classId:x.classId,at:x.doneAt})) };
-  A.phase='rating'; save(); clearInterval(tick); rateModal();
+  A.phase='rating'; save(); clearInterval(tick); beat(); rateModal();
 }
 function afterRating(r,journal){
   A.pending.rating=r; A.pending.journal=journal||'';
@@ -337,8 +371,8 @@ function paintTasks(){
     const d=a.done, w=A.working===a.id&&!d, k=d&&st?st.rel.get(a.id):null;
     const meta=[a.est?'est '+a.est+'m':'',a.logged?dur(a.logged)+' logged':'',a.due&&!d?'due '+dRel(a.due).toLowerCase():'',subProg(a)?subProg(a)+' steps':''].filter(Boolean).join(' · ');
     return `<div class="rt${w?' on':''}${d?' done':''}">
-      <div class="rt-ck" onclick="runToggle('${a.id}')" title="${d?'Untick':'Finish it'}">${d&&k?PondArt.fish(k,.42,0,'flat'):''}</div>
-      <div class="rt-b" onclick="${d?'':`setWorking('${a.id}')`}">
+      <button class="rt-ck" onclick="runToggle('${a.id}')" title="${d?'Untick':'Finish it'}" aria-label="${d?'Untick':'Finish'} ${esc(a.title)}">${d&&k?PondArt.fish(k,.42,0,'flat'):''}</button>
+      <div class="rt-b"${d?'':` role="button" tabindex="0" onclick="setWorking('${a.id}')"`}>
         <span class="t">${esc(a.title)}</span>
         <span class="m"><b style="color:${a.classId?clsCol(a.classId):'var(--faint)'}">${a.classId?esc(clsShort(a.classId)):'Unfiled'}</b>${meta?' · '+meta:''}</span></div>
       <span class="rt-tag ${d?'rel':w?'wk':''}">${d?'released':w?'working on':'queued'}</span>
@@ -359,7 +393,7 @@ function paintCycles(){
     +(inProg?`<div class="cy now"><b>${inProg}</b><div><span class="t">In progress</span><span class="m">You’ll rate it when the bell rings</span></div></div>`:'');
 }
 function attachExisting(){
-  const open=db.assignments.filter(a=>!a.done&&!a.ann&&!inArchivedCls(a)&&!A.assignmentIds.includes(a.id))
+  const open=db.assignments.filter(a=>!a.done&&!a.ann&&!inArchivedCls(a)&&journeyAssignmentIsActive(a)&&!A.assignmentIds.includes(a.id))
     .sort((x,y)=>(doScore(y)||0)-(doScore(x)||0));
   if(!open.length){ modal(`<h2>Nothing to bring in</h2>
     <p class="mdim">Every open task is already in this session.</p>
@@ -440,25 +474,30 @@ function askEnd(){
 const EMOJI=['📘','📗','📕','🧪','🧬','⚗️','🧮','📐','📊','🔬','💻','⌨️','🧠','⚡','🔥','🌙','☕','🎯','🏔️','🌊','🪐','🎧','✍️','📎','🗿','🧊','🌱','🛠️','🔭','🎼','🧩','🏛️','💡','🦉','🧭','⏳'];
 let logoPick={emoji:'📘',img:null};
 
+/* The session as it stands now, closed off: what the window sums up and what
+   gets saved. The live one is left alone, so going back to the timer (or
+   Escape) really is going back. */
+let _end=null;
 function finishSession(){
-  closeSeg();
-  if(A.phase==='focus'&&elapsed()>30000){
-    const n=A.cycles.length+1, e=elapsed();
-    A.cycles.push({n,started:A.phaseStart,ended:Date.now(),planned:A.target,actual:e,
+  const now=Date.now(), e=elapsed();
+  const S={...A,ended:now,cycles:A.cycles.map(c=>({...c})),segments:[...A.segments],segStart:null};
+  if(A.segStart&&A.working&&now-A.segStart>2000) S.segments.push({a:A.working,start:A.segStart,end:now,ms:now-A.segStart});
+  if(A.phase==='focus'&&e>30000){
+    const n=A.cycles.length+1;
+    S.cycles.push({n,started:A.phaseStart,ended:now,planned:A.target,actual:e,
       over:Math.max(0,e-A.target),earned:Math.round(e*A.ratio),breakActual:0,overBreak:0,rating:null,
       done:db.assignments.filter(x=>x.done&&x.doneSession===A.id&&x.doneCycle===n)
         .map(x=>({id:x.id,title:x.title,classId:x.classId,at:x.doneAt}))});
-    save();
   } else if(A.phase==='break'){
-    const c=A.cycles[A.cycles.length-1];
-    if(c&&!c.breakActual){ c.breakActual=elapsed(); c.overBreak=Math.max(0,elapsed()-c.earned); }
+    const c=S.cycles[S.cycles.length-1];
+    if(c){ c.breakActual=e; c.overBreak=Math.max(0,e-c.earned); }
   }
-  clearInterval(tick);
-  const s=summarize(A), done=A.assignmentIds.map(asg).filter(a=>a&&a.done);
+  _end=S;
+  const s=summarize(S), done=A.assignmentIds.map(asg).filter(a=>a&&a.done);
   logoPick={emoji:'📘',img:null};
 
   modal(`<h2>Session complete</h2>
-    <p class="dim" style="font-size:13px;margin:4px 0 18px">${fDay(A.started)} · ${fTime(A.started)}–${fTime(Date.now())} · ${dur(Date.now()-A.started)} wall clock</p>
+    <p class="dim" style="font-size:13px;margin:4px 0 18px">${fDay(A.started)} · ${fTime(A.started)}–${fTime(now)} · ${dur(now-A.started)} wall clock</p>
 
     <div style="text-align:center;margin-bottom:18px">
       <div style="font-size:36px;color:var(--gold);letter-spacing:5px">${stars(s.avg)}</div>
@@ -495,7 +534,8 @@ function finishSession(){
     <textarea id="jr" placeholder="What worked? What pulled you away? What's next?"></textarea>
     <div class="row" style="gap:9px;margin-top:16px">
       <button class="primary" onclick="saveSession()">Save session</button>
-      <button class="ghost" onclick="closeModal();run()">Back to timer</button>
+      <button class="ghost" onclick="closeModal()">Back to timer</button>
+      <button class="danger sm" style="margin-left:auto" onclick="discardSession()">Throw away</button>
     </div>`,true);
   drawLogo();
 }
@@ -521,11 +561,18 @@ function pickLogoImg(inp){
     }; im.src=r.result; };
   r.readAsDataURL(f); inp.value='';
 }
+/* started by mistake: gone, with a moment to change your mind */
+function discardSession(){
+  const was=A; db.active=null; A=null; _end=null; rainSync(); beat();
+  save(); closeModal(); tab('run');
+  toast('Session thrown away',{label:'Undo',go(){ if(A) return; A=was; db.active=A; save(); tab('run'); }});
+}
 function saveSession(){
+  Object.assign(A,_end); _end=null;
   A.name=$('s-name').value.trim()||defaultName(A);
   A.logo=logoPick.emoji; A.logoImg=logoPick.img;
   A.journal=$('jr').value.trim();
-  A.ended=Date.now(); A.phase='done';
+  A.phase='done';
   // roll segment time into assignment totals
   const roll={}; A.segments.forEach(g=>roll[g.a]=(roll[g.a]||0)+g.ms);
   Object.entries(roll).forEach(([id,ms])=>{ const a=asg(id); if(a) a.logged=(a.logged||0)+ms; });
@@ -534,7 +581,7 @@ function saveSession(){
   const finalized=A;                    // a story hook never reads a live/unfinished timer
   db.active=null; A=null; rainSync();
   save(); const cached=cacheSave(), persisted=syncOut();
-  closeModal(); document.title='Catching Days';
+  closeModal(); beat();
   if(filed) toast('Session journal filed under Study Block.');
   tab('stats');
   // Only a successful normal save can schedule fiction. Story failures cannot interrupt this flow.

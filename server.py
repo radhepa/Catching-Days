@@ -16,6 +16,7 @@ Only ever binds to 127.0.0.1 — never reachable from outside this PC.
 import http.server
 import ipaddress
 import os
+import re
 import sys
 import threading
 import urllib.error
@@ -42,16 +43,61 @@ def _private_host(host):
     return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_unspecified
 
 
+# Only this computer's own pages may use the server. Binding to 127.0.0.1 keeps
+# other machines out, but any website open in the browser can still send
+# requests here: refuse the ones that come from another site (Origin), or that
+# reach us under another name (Host, a DNS-rebinding trick).
+LOCAL = re.compile(r'(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?', re.I)
+
+
+def _write_whole(name, body):
+    """Replace a file in one step, so a crash or a full disk half way through
+    can't leave half a file behind."""
+    tmp = '%s.%d-%d.tmp' % (name, os.getpid(), threading.get_ident())
+    try:
+        with open(tmp, 'wb') as f:
+            f.write(body)
+        try:
+            os.replace(tmp, name)
+            return
+        except OSError:
+            pass        # something (a sync tool, a virus scanner) is holding the old file
+        with open(name, 'wb') as f:
+            f.write(body)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def _ours(self):
+        origin = self.headers.get('Origin')
+        if LOCAL.fullmatch(self.headers.get('Host') or '') and (
+                not origin or LOCAL.fullmatch(re.sub(r'^https?://', '', origin))):
+            return True
+        self._plain(403, 'Only Catching Days on this computer can use this.')
+        return False
+
     def send_head(self):
         # Keep the author's scene/expression previews off the app server.
         name = os.path.basename(self.translate_path(self.path)).lower()
         if name.startswith(('pond-moments-library.', 'pond-expressions-library.')):
             self.send_error(404, 'Not found')
             return None
+        # "it isn't there" and "it can't be read right now" are different answers:
+        # the app starts a new save file on the first, and must not on the second
+        full = self.translate_path(self.path)
+        if os.path.isfile(full):
+            try:
+                open(full, 'rb').close()
+            except OSError:
+                self.send_error(500, 'Could not read that file')
+                return None
         return super().send_head()
 
     def do_GET(self):
+        if not self._ours():
+            return
         if urllib.parse.urlparse(self.path).path == '/cal-feed':
             self.cal_feed()
             return
@@ -59,10 +105,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_HEAD(self):
+        if not self._ours():
+            return
         with FILE_LOCK:
             super().do_HEAD()
 
     def do_POST(self):
+        if not self._ours():
+            return
         name = self.path.lstrip('/')
         ok_name = name and '/' not in name and '\\' not in name and '..' not in name
         ok_ext = name.endswith('.json') or name.endswith('.md')
@@ -72,10 +122,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         length = int(self.headers.get('Content-Length', 0))
         body = self.rfile.read(length)
+        if len(body) < length:      # the page went away mid-send: keep the file we have
+            return
         with FILE_LOCK:
             try:
-                with open(name, 'wb') as f:
-                    f.write(body)
+                _write_whole(name, body)
             except OSError:
                 self.send_response(500)
                 self.end_headers()
