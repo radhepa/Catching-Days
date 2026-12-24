@@ -72,6 +72,7 @@ const SHELL = [
   './toads.css',
   './tab-merge.js',
   './quick-add.js',
+  './quick-find.js',
   // the Journal app
   './journal/',
   './journal/index.html',

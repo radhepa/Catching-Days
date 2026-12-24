@@ -1133,7 +1133,7 @@ function pickModal(day,s,len){
   _pick={day,s:s==null?null:+s,len:len?+len:null,q:''};
   modal(`<h2>Plan a task</h2>
     <p class="dim" style="font-size:12.5px;margin:5px 0 14px">${_pick.s!=null?`Goes in at ${hm(_pick.s)} on ${esc(dayLabel(day,true))}.`:`Goes into the next free time on ${esc(dayLabel(day,true))}.`} Most urgent first.</p>
-    <input id="pl-pick-q" placeholder="Search tasks…" autocomplete="off" spellcheck="false">
+    <input id="pl-pick-q" data-live placeholder="Search tasks…" autocomplete="off" spellcheck="false">
     <div id="pl-pick-l" class="pl-pick" style="max-height:48vh;overflow:auto;margin-top:12px"></div>
     <div class="row" style="gap:9px;margin-top:16px"><button class="ghost" onclick="closeModal()">Cancel</button></div>`,true);
   const q=$('pl-pick-q'); q.oninput=()=>{ _pick.q=q.value; pickList(); }; q.focus();

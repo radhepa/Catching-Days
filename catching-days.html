@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="journal-insights.css?v=1">
 <link rel="stylesheet" href="task-finish.css?v=1">
 <link rel="stylesheet" href="pond-share.css?v=1">
-<link rel="stylesheet" href="pond-events.css?v=8">
+<link rel="stylesheet" href="pond-events.css?v=9">
 <link rel="stylesheet" href="planner.css?v=3">
 <link rel="stylesheet" href="exam-checkoff.css?v=2">
 <!-- optional add-on: only drawn while it's switched on in Settings; if the folder is gone, nothing breaks -->
@@ -160,6 +160,17 @@ html[data-mode=hosted] .hide-hosted{display:none}
 .xpbar-fill{height:100%;border-radius:999px;background:var(--xpfill);transition:width .3s}
 /* five places, each may hold a few screens (see NAV in the script) */
 .navlist{display:flex;flex-direction:column;gap:4px}
+.qf-open{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px solid #ddd4c3;background:#f3eee3;color:var(--dim);font:500 13.5px/1 'Outfit',sans-serif;text-align:left}
+.qf-open:hover{background:var(--panel);color:var(--tx)}
+.qf-open kbd{margin-left:auto;font:500 11px/1 'Outfit',sans-serif;color:var(--faint)}
+.qf-ph{display:none}
+.veil:has(.qf){align-items:flex-start;padding-top:min(12vh,110px)}   /* the box stays put while the list grows and shrinks */
+.qf #qf-q{width:100%;font-size:17px;padding:14px 16px}
+#qf-list{max-height:min(56vh,460px);overflow:auto;margin:10px -8px -8px;padding:0 8px 8px}
+.qf-r{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:12px;align-items:baseline;width:100%;padding:10px 12px;border:none;border-radius:12px;background:none;text-align:left;font:400 14.5px/1.35 'Outfit',sans-serif;color:var(--tx)}
+.qf-r b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qf-r .k,.qf-r .n{font-size:12.5px;color:var(--faint);white-space:nowrap}
+.qf-r.on,.qf-r:hover{background:#efe8da}
 .navitem{display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:14px;border:none;
   cursor:pointer;text-align:left;font-weight:500;font-size:15px;line-height:1;background:transparent;color:var(--navin);
   transition:background .14s,color .14s;width:100%}
@@ -413,7 +424,7 @@ th.r,td.r{text-align:right}
     flex-direction:row;align-items:stretch;gap:0;overflow:visible;
     padding:6px 6px calc(6px + env(safe-area-inset-bottom));
     border-right:none;border-top:1px solid #e0d8c8}
-  .sidebar .wordmark,.sidebar .navfoot,.sidebar .navsubs{display:none!important}
+  .sidebar .wordmark,.sidebar .qf-open,.sidebar .navfoot,.sidebar .navsubs{display:none!important}
   .navlist{flex:1;flex-direction:row!important;gap:0!important;justify-content:space-around}
   .navitem{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:4px;
     padding:8px 2px 6px;font-size:11px;border-radius:12px;text-align:center}
@@ -421,6 +432,9 @@ th.r,td.r{text-align:right}
   .navitem .hint,.navitem .pip{display:none}
   .navitem{position:relative}
   .navitem .nv-live{position:absolute;top:-14px;left:50%;transform:translateX(-50%);margin:0;font-size:12px;padding:5px 8px;border-radius:99px;background:var(--panel);box-shadow:0 1px 4px rgba(31,46,44,.18)}
+  .qf-ph{display:block;padding-left:9px;padding-right:9px} .td-main .td-catch .pcard-t{font-size:23px}
+  .qf-r{grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:11px 10px} .qf-r .n{grid-row:1;grid-column:2;text-align:right;overflow:hidden;text-overflow:ellipsis} .qf-r b{grid-column:1/-1;white-space:normal}
+  .veil:has(.qf){padding-top:16px}
   #subnav{display:flex;gap:4px;background:#ece6d9;padding:4px;border-radius:99px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none}
   #subnav:empty{display:none}
   #subnav::-webkit-scrollbar{display:none}
@@ -1343,6 +1357,8 @@ button.set-row:hover{background:#ebe3d4}
       <span><span class="a">Catching<br><i>Days</i></span><span class="b">a pond for your days</span></span>
     </button>
 
+    <button class="qf-open" onclick="quickFind()" aria-label="Find anything" title="Find anything (Ctrl+K)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.9"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Find</span><kbd>Ctrl K</kbd></button>
+
     <!-- Seven places. Plan, Journal and You each hold a few screens, listed
          under the place while you're in it (on a phone: a strip at the top
          of the page, see paintSubnav). NAV in the script is the map. -->
@@ -1394,7 +1410,10 @@ button.set-row:hover{background:#ebe3d4}
         <div class="pcard td-catch">
           <div class="pcard-h" style="margin-bottom:10px">
             <div class="pcard-t">Today’s catch</div>
-            <button class="pbtn sm" onclick="addToTodayModal()">+ From Plan</button>
+            <span class="row" style="gap:8px;margin-left:auto">
+              <button class="pbtn sm qf-ph" onclick="quickFind()" aria-label="Find anything"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+              <button class="pbtn sm" onclick="addToTodayModal()">+ From Plan</button>
+            </span>
           </div>
           <div id="dr-list"></div>
           <!-- outside #dr-list on purpose: paintDaily() rewrites that element,
@@ -1460,6 +1479,7 @@ button.set-row:hover{background:#ebe3d4}
 <script src="focus.js?v=2"></script>
 <script src="stats.js?v=2"></script>
 <script src="quick-add.js?v=1"></script>
+<script src="quick-find.js?v=1"></script>
 <script src="sync-core.js"></script>
 <script src="tab-merge.js?v=2"></script>
 <!-- the Journal app's daily writing reminder, so it also comes while only Catching Days is open -->
@@ -6182,6 +6202,11 @@ document.addEventListener('keydown',e=>{
     dismissModal();
     return;
   }
+  /* Ctrl+K (or / when you're not typing) finds anything, unless a window is already up */
+  if(((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k')||(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!isTyping(e.target))){
+    if($('modals').innerHTML&&!$('qf-q')||unlockOpen()) return;
+    e.preventDefault(); if(helloOpen()) helloGo(null); quickFind(); return;
+  }
   /* a new species on screen: Enter or Space finishes the reveal, then goes
      on; Escape closes it (and any still queued). Nothing behind it reacts,
      not even a field left focused under it. */
@@ -6354,7 +6379,7 @@ window.appReady=initServer();
 <script src="sync.js?v=2"></script>
 <script src="projects.js?v=4"></script>
 <script src="planner-ical.js?v=2"></script>
-<script src="planner.js?v=3"></script>
+<script src="planner.js?v=4"></script>
 <script src="exam-checkoff.js?v=3"></script>
 <script src="toad-art.js?v=1"></script>
 <script src="toads-design/toad-art-cast.js?v=1"></script>

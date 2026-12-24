@@ -73,6 +73,9 @@ A few small mechanics keep the day honest:
 | **Seasons** | The pond follows the calendar (and your hemisphere, from your time zone). Winter brings a frozen rim that thickens toward mid-January, snow on the lily pads and falling snow, straw-coloured reeds and a chickadee hopping on the ice. Spring has cherry blossoms and a mallard leading her ducklings across. Summer is the classic pond with a darting dragonfly. Autumn has floating maple leaves, golden pads and now and then the shadow of geese passing over. Pick a season or turn it off in Settings › The pond. Nothing moves with motion off or reduced motion. |
 | **Share your pond** | Collection › Share your pond draws a picture of your pond as it is today: your rarest finds swimming among lily pads that carry your last few moods, in the season's water, with your level and a few numbers. Save it as a PNG, share or copy it where the browser allows, or tap Rearrange to move the fish around. |
 | **Overdue work** | It never disappears. Overdue tasks wait in the reeds where you can see them. |
+| **Quick add** | Type a task the way you'd say it: `Read ch. 7 friday ~45m #chem !!` fills in the due date, the estimate, the class and the importance. A line under the box shows what it understood before you press Enter. |
+| **Find anything** | **Ctrl+K** (or **/**, or the magnifier on Today on a phone) searches tasks, tests, projects, journeys, journal pages, sticky notes, past sessions and the screens themselves. A line that isn't there yet can be added as a task from the same box. |
+| **Undo** | Deleting something shows **Undo** for a few seconds, and finished tasks stay under **Plan → Tasks → Finished** so a wrong tick is easy to take back. |
 | **Your day** | Today and the Calendar lay your day out hour by hour: your calendar's commitments, plus blocks of time you set aside for tasks. A task without an estimate gets a guess (marked `~`) from similar tasks and the kind of work it is. |
 | **Tests coming up** | Quizzes and exams in the next two weeks sit under Today's list as reminders (Settings changes how far ahead). On the day, tick one off: you're asked how it went from 1 to 5, and one of the toads answers. |
 
@@ -354,7 +357,7 @@ It needs Node.js. Double-click **desktop-pet/Install Desktop Toad.bat** on Windo
 
 ## Your data
 
-With the local server, changes save automatically to **focus-data.json** in the app folder. On the first launch of a new day, the app also creates a safety snapshot in **focus-data.backup.json** when there is data to back up. The server listens only on your computer's loopback address, `127.0.0.1`.
+With the local server, changes save automatically to **focus-data.json** in the app folder. Each day the app also keeps a safety copy, one per weekday (**focus-data.backup-mon.json** and so on), so the last week is always there. **Settings → Permanent memory → Daily backups** lists them, and going back to one keeps a copy of what you had first. The server listens only on your computer's loopback address, `127.0.0.1`.
 
 Use **Settings → Permanent memory → Export JSON** for a separate, dated backup. Import that JSON through Settings when you need to restore or move your data. A browser-hosted copy stores its data in that browser on that device.
 
