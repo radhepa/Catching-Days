@@ -271,6 +271,26 @@ test('import: date headings, dated file names, and plain files', () => {
 });
 
 /* ── round 7: activities, weather, place ── */
+test('a mood on its own is a page too, and keeps the streak', () => {
+  assert.equal(C.written({ body: '', mood: 'good' }), true);
+  assert.equal(C.streak([{ date: '2026-12-23', body: 'x' }, { date: '2026-12-24', body: '', mood: 'okay' }], '2026-12-24').current, 2);
+});
+
+test('lead: an untitled page goes by its opening sentence, and the rest follows on', () => {
+  assert.deepEqual(C.lead({ title: ' Lab day ', body: 'It **worked**.' }), { title: 'Lab day', rest: 'It worked.' });
+  assert.deepEqual(C.lead({ body: 'Woke up late but got to class. Talked with Maya.\n\n- one' }), { title: 'Woke up late but got to class', rest: 'Talked with Maya. one' });
+  assert.deepEqual(C.lead({ body: '> What went well?\n\nThe lab.' }), { title: 'What went well?', rest: 'The lab.' });
+  assert.deepEqual(C.lead({ body: 'short' }), { title: 'short', rest: '' });
+  assert.deepEqual(C.lead({ body: '', mood: 'good' }), { title: '', rest: '' });
+  const l = C.lead({ body: 'word '.repeat(40) });
+  assert.ok(l.title.length <= 71 && l.title.endsWith('word…') && l.rest.startsWith('…word'));
+});
+
+test('[[Topic]] links read as their name', () => {
+  assert.equal(C.plain('Went to [[Chemistry]] and [[Calc|the maths]]'), 'Went to Chemistry and the maths');
+  assert.match(C.renderText('[[Calc|the maths]] <b>'), /<span class="wk-t">the maths<\/span> &lt;b&gt;/);
+});
+
 test('a page with only activities ticked counts as written', () => {
   assert.equal(C.written({ body: '', acts: ['jc-health-1'] }), true);
   assert.equal(C.written({ body: '', acts: [] }), false);

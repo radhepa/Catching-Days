@@ -34,7 +34,7 @@
   var db = {}, lastStored = null, storeT = null, fileT = null, failed = false;
   /* focus-data.json: 'wait' until it has been read once, 'ok' when we may write it,
      'blocked' if it exists but can't be read (then nothing here writes over it) */
-  var disk = SERVER ? 'wait' : 'none', fileOk = true, retryT = null;
+  var disk = SERVER ? 'wait' : 'none', fileOk = true, fileWhy = '', retryT = null;
   var listeners = {};
   function on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); }
   function emit(ev, a) { (listeners[ev] || []).forEach(function (fn) { try { fn(a); } catch (e) { console.error(e); } }); }
@@ -123,7 +123,7 @@
     return readFile(3).then(function (txt) {
       if (txt === null) { disk = 'ok'; return 'none'; }
       var f = Merge && Merge.parse(txt);
-      if (!f || !Array.isArray(f.sessions) || !Array.isArray(f.assignments)) { block(); return 'bad'; }
+      if (!f || !Array.isArray(f.sessions) || !Array.isArray(f.assignments)) { block('bad'); return 'bad'; }
       var r = Merge.reconcile(f, lastStored === null ? null : db, Merge.readMark(localStorage));
       lastStored = read();
       db = norm(r.db);
@@ -132,9 +132,17 @@
       storeNow();
       if (r.from !== 'file') writeFile();
       return 'loaded';
-    }).catch(function () { block(); return 'none'; });
+    }).catch(function () { block('down'); return 'none'; });
   }
-  function block() { disk = 'blocked'; fileOk = false; emit('file', false); }
+  /* why: 'down' (no answer; keep asking) or 'bad' (can't be read; Catching Days repairs it when it opens) */
+  function block(why) {
+    disk = 'blocked'; fileWhy = why; fileOk = false; emit('file', false);
+    if (why === 'down') { clearTimeout(retryT); retryT = setTimeout(retryFile, 15000); }
+  }
+  function retryFile() {
+    if (disk === 'ok') return writeFile();
+    return adoptFile().then(function () { if (disk !== 'ok') return false; fileOk = true; emit('file', true); emit('external', 'file'); return true; });
+  }
   function writeFile() {
     fileT = null;
     if (disk !== 'ok') return Promise.resolve(false);
@@ -144,7 +152,7 @@
     return fetch(FILE_URL, { method: 'POST', body: JSON.stringify(db, null, 2) })
       .then(function (r) { if (!r.ok) throw 0; Merge.markFiled(localStorage, at); return true; })
       .catch(function () { retryT = setTimeout(writeFile, 15000); return false; })
-      .then(function (ok) { if (ok !== fileOk) { fileOk = ok; emit('file', ok); } return ok; });
+      .then(function (ok) { if (ok !== fileOk) { fileOk = ok; fileWhy = 'down'; emit('file', ok); } return ok; });
   }
   window.addEventListener('pagehide', function () {
     flush();
@@ -228,7 +236,7 @@
 
   window.JStore = {
     MODE: MODE, SERVER: SERVER,
-    get fileOk() { return fileOk; },
+    get fileOk() { return fileOk; }, get fileWhy() { return fileWhy; }, retryFile: retryFile,
     get db() { return db; },
     save: save, flush: flush, on: on,
     ready: adoptFile().then(function (r) { startSync(); return r; }),

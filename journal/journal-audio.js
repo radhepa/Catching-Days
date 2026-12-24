@@ -14,10 +14,12 @@
   const can = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 
   const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const key = () => S.entryId || 'draft:' + ((S.draft && S.draft.date) || '');
+  /* a recording belongs to the page it was started on, also once that page is saved or you've moved on */
+  const pageId = r => r.page.id || r.page.savedAs;
+  const here = r => S.view === 'write' && (S.entryId ? S.entryId === pageId(r) : S.draft === r.page);
 
   /* ── recording ── */
-  let rec = null; /* {mr, stream, ctx, an, chunks, levels, t0, timer, key, raf, cancelled} */
+  let rec = null; /* {mr, stream, ctx, an, chunks, levels, t0, page, timer, cancelled} */
   function mime() {
     const want = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'];
     return want.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
@@ -33,7 +35,7 @@
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const an = ctx.createAnalyser(); an.fftSize = 512;
     ctx.createMediaStreamSource(stream).connect(an);
-    rec = { mr, stream, ctx, an, chunks: [], levels: [], t0: Date.now(), key: key(), type: mr.mimeType || type };
+    rec = { mr, stream, ctx, an, chunks: [], levels: [], t0: Date.now(), page: A.page(), type: mr.mimeType || type };
     mr.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
     mr.onstop = finish;
     mr.start(1000);
@@ -48,7 +50,7 @@
   }
   function tick() {
     if (!rec) return;
-    if (!document.getElementById('w-audio') || key() !== rec.key) { stop(true); A.toast('Recording stopped'); return; }
+    if (!here(rec)) { stop(false); return; }
     const l = level(); rec.levels.push(l);
     const secs = (Date.now() - rec.t0) / 1000;
     const t = document.getElementById('rec-time'); if (t) t.textContent = fmt(secs);
@@ -89,13 +91,13 @@
     const blob = new Blob(r.chunks, { type: r.type || 'audio/webm' });
     const fr = new FileReader();
     fr.onload = () => {
-      if (key() !== r.key) { A.toast('Recording stopped'); return; }
       const memo = { id: A.uid(), src: fr.result, dur, peaks: peaksOf(r.levels), mime: blob.type, at: Date.now() };
-      const p = A.page();
-      A.edit('audio', (p.audio || []).concat(memo));
-      A.updateCount();
-      paint();
-      A.toast('Voice memo saved');
+      if (here(r)) { A.edit('audio', (A.page().audio || []).concat(memo)); A.updateCount(); paint(); A.toast('Voice memo saved'); return; }
+      let e = A.byId(pageId(r));
+      if (!e) { e = Object.assign({ sessionId: null, bioEntryId: null, acts: [], createdAt: r.t0 }, r.page, { id: pageId(r) || A.uid() }); delete e.savedAs; A.entries().push(e); }
+      e.audio = (e.audio || []).concat(memo); e.editedAt = Date.now();
+      A.ST.save(); A.paintRail();
+      A.toast('Memo saved on ' + A.shortDate(e.date), { label: 'Open', go() { A.openEntry(e.id, false); } });
     };
     fr.readAsDataURL(blob);
   }
@@ -140,7 +142,7 @@
     const box = document.getElementById('w-audio'); if (!box) return;
     const p = A.page(); if (!p) return;
     const list = p.audio || [];
-    const r = rec && rec.key === key();
+    const r = rec && here(rec);
     box.innerHTML = (r ? `<div class="rec-panel" role="status">
         <span class="rec-dot"></span><b>Recording</b><span id="rec-time" class="rec-time">0:00</span>
         <div class="rec-meter" id="rec-meter"></div>
@@ -167,7 +169,7 @@
   A.hooks.tools.push(() => can() ? `<button class="chip" id="w-rec" title="Record a voice memo (up to 3 minutes)">${icon('rec')}Memo</button>` : '');
   A.hooks.bindWrite.push(() => {
     stopPlaying();
-    if (rec && rec.key !== key()) { stop(true); A.toast('Recording stopped'); }
+    if (rec && !here(rec)) stop(false);
     const c = document.getElementById('w-rec');
     if (c) c.onclick = () => (rec ? stop(false) : start());
     paint();

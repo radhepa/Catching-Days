@@ -57,9 +57,10 @@
     [[MOD, '.'], 'Focus mode, on and off'],
     [[MOD, 'E'], 'Read or edit this page'],
     [['Alt', 'N'], 'Another page for this day'],
+    [[MOD, 'B'], 'Bold, and ' + MOD + '+I for italic'],
     [['Esc'], 'Close a sheet, or leave focus mode'],
     [['Tab'], 'Take the suggested @name'],
-    [['←', '→'], 'Step through pictures in the gallery'],
+    [['←', '→'], 'Step through pages you\'re reading, and gallery pictures'],
     [[MOD, 'Z'], 'Undo a stroke while sketching'],
     [['?'], 'This list']
   ];

@@ -71,7 +71,8 @@
         const b = ev.target.closest('[data-size]'); if (!b) return;
         st.size = +b.dataset.size; box.querySelectorAll('.sk-size').forEach(x => x.classList.toggle('on', x === b));
       };
-      box.querySelector('#sk-cancel').onclick = () => { if (!st.strokes.length || confirm('Leave without adding the sketch?')) A.closeSheet(); };
+      A.guardSheet(() => !st.strokes.length || confirm('Leave without adding the sketch?'));
+      box.querySelector('#sk-cancel').onclick = A.askClose;
       box.querySelector('#sk-add').onclick = () => {
         if (!st.strokes.length) { A.toast('Draw something first'); return; }
         /* flatten onto the page colour so it reads in any look */
