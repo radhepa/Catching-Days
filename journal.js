@@ -127,46 +127,43 @@ function diaryModal(entryId,presetDate,bioEntryId){
   diaryDraft=e?{mood:e.mood,tagId:e.tagId,title:e.title,body:e.body,photos:[...e.photos],date:e.date,bioEntryId:e.bioEntryId,acts:[...e.acts]}
              :{mood:null,tagId:defTag,title:linkedBio?`About ${linkedBio.title}`:'',body:'',photos:[],date,bioEntryId:linkedBio?.id||null,acts:[]};
   const tpls=db.journalTemplates||[];
-  modal(`<h2>${diaryEditId?'Edit entry':'New entry'}</h2>
+  modal(`<div class="dm-h"><h2>${diaryEditId?'Edit entry':'New entry'}</h2>
+      <input type="date" id="dm-date" aria-label="Date" value="${diaryDraft.date}"></div>
     ${linkedBio?`<p class="dim" style="font-size:12.5px;margin:5px 0 0">Journal about <b>${esc(linkedBio.title)}</b>. This entry also appears in your Journal calendar and history.</p>`:''}
 
     <label class="lbl" style="margin-top:16px">Type</label>
     <div class="row wrapf" id="dm-tags" style="gap:6px"></div>
+
+    <label class="lbl" id="dm-mood-lbl" style="margin-top:16px">Mood</label>
+    <div class="dm-moods" id="dm-moods">
+      ${MOODS.map(m=>`<button class="tile ${diaryDraft.mood===m.k?'on':''}" data-k="${m.k}" onclick="pickDiaryMood('${m.k}')">
+        <span class="mood-dot" style="background:${m.hex}"></span><span class="nm">${m.label}</span></button>`).join('')}
+    </div>
 
     ${tpls.length&&!diaryEditId?`<label class="lbl" style="margin-top:16px">Start from a template</label>
     <div class="row wrapf" style="gap:6px">
       ${tpls.map(t=>`<button class="chip" onclick="applyDiaryTemplate('${t.id}')">${esc(t.name)}</button>`).join('')}
     </div>`:''}
 
-    <label class="lbl" id="dm-mood-lbl" style="margin-top:16px">Mood</label>
-    <div class="row wrapf" id="dm-moods" style="gap:7px">
-      ${MOODS.map(m=>`<button class="tile ${diaryDraft.mood===m.k?'on':''}" data-k="${m.k}"
-          style="flex:1;min-width:58px" onclick="pickDiaryMood('${m.k}')">
-        <span class="mood-dot" style="background:${m.hex}"></span><span class="nm">${m.label}</span></button>`).join('')}
-    </div>
+    <label class="lbl" for="dm-text" style="margin-top:16px">What's on your mind?</label>
+    <input id="dm-title" value="${esc(diaryDraft.title)}" placeholder="Title, optional" aria-label="Title" autocomplete="off">
+    <textarea id="dm-text" style="min-height:150px;margin-top:8px" placeholder="Write as much or as little as you want...">${esc(diaryDraft.body)}</textarea>
+    <p class="faint" style="font-size:11.5px;margin:5px 2px 0">Write <b>[[Topic]]</b> to link this entry to a topic in your vault. Ctrl+Enter saves.</p>
+    <div id="dm-stats" style="margin-top:12px"></div>
 
     <div id="dm-acts"></div>
 
-    <div style="margin-top:18px">
-      <label class="lbl">Date</label>
-      <input type="date" id="dm-date" value="${diaryDraft.date}">
-      <div id="dm-stats" style="margin-top:12px"></div>
-      <label class="lbl" style="margin-top:14px">Title <span class="faint" style="text-transform:none;letter-spacing:0">— optional</span></label>
-      <input id="dm-title" value="${esc(diaryDraft.title)}" placeholder="A word for the day" autocomplete="off">
-      <label class="lbl" style="margin-top:14px">What's on your mind?</label>
-      <textarea id="dm-text" style="min-height:110px" placeholder="Write as much or as little as you want...">${esc(diaryDraft.body)}</textarea>
-      <p class="faint" style="font-size:11.5px;margin:5px 2px 0">Tip: write <b>[[Topic]]</b> to link this entry to a topic in your vault.</p>
-      <label class="lbl" style="margin-top:16px">Photos <span class="faint" style="text-transform:none;letter-spacing:0">— optional</span></label>
-      <div class="row wrapf" id="dm-photos" style="gap:8px"></div>
-      <input type="file" id="dm-file" accept="image/*" multiple class="hide" onchange="pickDiaryPhotos(this)">
-      <div class="row" style="gap:9px;margin-top:20px">
-        <button class="primary" id="dm-go">Save entry</button>
-        <button class="ghost" onclick="closeModal()">Cancel</button>
-      </div>
+    <label class="lbl" style="margin-top:16px">Photos <span class="faint" style="text-transform:none;letter-spacing:0">— optional</span></label>
+    <div class="row wrapf" id="dm-photos" style="gap:8px"></div>
+    <input type="file" id="dm-file" accept="image/*" multiple class="hide" onchange="pickDiaryPhotos(this)">
+    <div class="row dm-foot">
+      <button class="primary" id="dm-go">Save entry</button>
+      <button class="ghost" onclick="closeModal()">Cancel</button>
     </div>`,true);
   drawDiaryTags(); drawDiaryActs(); drawDiaryStats(); drawDiaryPhotos();
   $('dm-date').oninput=()=>{ diaryDraft.date=$('dm-date').value||diaryDraft.date; drawDiaryStats(); };
   $('dm-go').onclick=saveDiaryEntry;
+  $('dm-text').onkeydown=e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); saveDiaryEntry(); } };
 }
 /* The day's real numbers, shown while you write the Daily so you're not
    guessing at what the day actually held. */
@@ -226,17 +223,17 @@ function drawDiaryPhotos(){
 }
 function pickDiaryPhotos(inp){
   const files=[...(inp.files||[])]; if(!files.length) return;
-  const MAXD=1100;
+  const MAXD=1100, draft=diaryDraft;
   files.forEach(f=>{
     const r=new FileReader();
     r.onload=()=>{ const im=new Image(); im.onload=()=>{
         const scale=Math.min(1,MAXD/Math.max(im.width,im.height));
         const w=Math.round(im.width*scale), h=Math.round(im.height*scale);
         const c=document.createElement('canvas'); c.width=w; c.height=h;
-        c.getContext('2d').drawImage(im,0,0,w,h);
-        diaryDraft.photos.push(c.toDataURL('image/jpeg',.82));
-        drawDiaryPhotos();
-      }; im.src=r.result; };
+        const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);   // JPEG has no see-through
+        draft.photos.push(c.toDataURL('image/jpeg',.82));
+        if(draft===diaryDraft) drawDiaryPhotos();
+      }; im.onerror=()=>toast(`${f.name} could not be read as a picture.`); im.src=r.result; };
     r.readAsDataURL(f);
   });
   inp.value='';
@@ -244,10 +241,10 @@ function pickDiaryPhotos(inp){
 function removeDiaryPhoto(i){ diaryDraft.photos.splice(i,1); drawDiaryPhotos(); }
 function saveDiaryEntry(){
   const body=$('dm-text').value.trim();
-  if(!body){ toast('Write something before saving.'); return; }
+  const title=$('dm-title').value.trim();
+  if(!body&&!title&&!diaryDraft.mood&&!diaryDraft.photos.length&&!diaryDraft.acts.length){ toast('Write something, or pick how the day went.'); return; }
   // mood is what colors the calendar, so Daily is the one entry type that needs it
   if(diaryDraft.tagId==='daily'&&!diaryDraft.mood){ toast('Pick how the day went — that sets the calendar color.'); return; }
-  const title=$('dm-title').value.trim();
   const date=$('dm-date').value||today();
   db.diary=db.diary||[];
   const fields={mood:diaryDraft.mood,tagId:diaryDraft.tagId,title,body,
@@ -268,21 +265,21 @@ function saveDiaryEntry(){
   if(returnBio&&bioOn()){ paintBio(); bioJournalHub(returnBio); }
   else paintDiary();
 }
-function deleteDiaryEntryModal(id){
-  modal(`<h2>Delete this entry?</h2>
-    <p class="dim" style="font-size:13px">This can't be undone.</p>
-    <div class="row" style="gap:9px;margin-top:18px">
-      <button class="primary" style="background:var(--bad);color:#fff" onclick="deleteDiaryEntry('${id}')">Delete</button>
-      <button class="ghost" onclick="closeModal()">Cancel</button></div>`);
-}
 function deleteDiaryEntry(id){
-  const e=(db.diary||[]).find(x=>x.id===id);
-  db.diary=(db.diary||[]).filter(x=>x.id!==id);
-  db.vaultTags=(db.vaultTags||[]).filter(g=>g.entryId!==id);
-  db.vaultLinks=(db.vaultLinks||[]).filter(l=>l.a!==id&&l.b!==id);
-  save(); closeModal();
-  if(diaEntrySel===id){ diaEntrySel=null; diaSel=(e&&diaEntriesFor(e.date).length)?e.date:null; }
-  paintDiary();
+  const e=(db.diary||[]).find(x=>x.id===id); if(!e) return;
+  if(diaEntrySel===id){ diaEntrySel=null; diaSel=diaEntriesFor(e.date).length>1?e.date:null; }
+  removeWithUndo('diary',id,e.title||'Untitled',()=>{
+    const cut=(key,mine)=>{ const out=(db[key]||[]).filter(mine); db[key]=(db[key]||[]).filter(x=>!mine(x)); return ()=>db[key].push(...out); };
+    const back=[cut('vaultTags',g=>g.entryId===id),cut('vaultLinks',l=>l.a===id||l.b===id)];
+    return ()=>back.forEach(f=>f());
+  });
+}
+
+/* the Journal app, keeping ?mode= so a hosted test stays hosted */
+function journalUrl(k,v){
+  const u=new URL(location.protocol==='file:'?'journal/index.html':'journal/',location.href);
+  const m=new URLSearchParams(location.search).get('mode'); if(m) u.searchParams.set('mode',m);
+  if(k) u.searchParams.set(k,v); return u.href;
 }
 
 /* ── tags ── */
@@ -483,9 +480,14 @@ function diaOpenDay(dk){
   const es=diaEntriesFor(dk);
   // a day holding only the toad's check-ins opens on the day, so its Daily is written fresh
   diaSel=dk; diaEntrySel=es.length===1&&es[0].tagId!=='checkin'?es[0].id:null;
-  paintDiary();
+  paintDiary(); diaReveal('.jr-panel');
 }
-function diaOpenEntry(id){ diaEntrySel=id; paintDiary(); }
+function diaOpenEntry(id){ diaEntrySel=id; paintDiary(); diaReveal('.jr-panel'); }
+/* where the page sits under the calendar (phones, small windows), bring what was picked into view */
+function diaReveal(sel){
+  if(!matchMedia('(max-width:1180px)').matches) return;
+  const el=document.querySelector('#dia-body '+sel); if(el) el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
 function diaBack(){
   if(diaBackToInsights()&&(!diaEntrySel||diaEntriesFor(diaSel).length<=1)){
     diaFromInsights=null; diaMode='insights'; diaSel=null; diaEntrySel=null; paintDiary(); return;
@@ -493,7 +495,7 @@ function diaBack(){
   if(diaFromVault){ diaFromVault=false; diaMode='vault'; diaEntrySel=null; diaSel=null; paintDiary(); return; }
   if(diaEntrySel){ diaEntrySel=null; const es=diaEntriesFor(diaSel); if(es.length<=1) diaSel=null; }
   else diaSel=null;
-  paintDiary();
+  paintDiary(); if(!diaSel) diaReveal('.calp');
 }
 function diaHeader(){
   const vault=diaMode==='vault';
@@ -507,7 +509,7 @@ function diaHeader(){
       :`<button class="pbtn" onclick="tagsModal()">Tags</button>
         <button class="pbtn" onclick="catsModal()">Categories</button>
         <button class="pbtn" onclick="templatesModal()">Templates</button>
-        <a class="pbtn" href="journal/" target="_blank" rel="noopener" title="The Journal app: a quiet page just for writing, with the same entries" style="text-decoration:none;color:inherit">Writing app ↗</a>
+        <a class="pbtn" href="${esc(journalUrl())}" target="_blank" rel="noopener" title="The Journal app: a quiet page just for writing, with the same entries" style="text-decoration:none;color:inherit">Writing app ↗</a>
         <button class="pbtn go" onclick="diaryModal()">+ New entry</button>`}</div>
   </div>`;
 }
@@ -579,9 +581,10 @@ function paintDiary(){
     fixDiary(e);
     const mi=e.mood?diaMoodInfo(e.mood):null, tg=diaryTag(e.tagId);
     panel=`<div class="jr-top">
-        <button class="jr-back" onclick="diaBack()">${diaFromVault?'← Back to the Vault':diaEntriesFor(e.date).length>1?'← Back to the day':diaBackToInsights()?'← Back to Insights':`← Back to ${monthName}`}</button>
-        <div class="row" style="gap:8px"><button class="pbtn sm" onclick="diaryModal('${e.id}')">Edit</button>
-          <button class="pbtn sm" style="border-color:transparent;color:var(--faint)" onclick="deleteDiaryEntryModal('${e.id}')">Delete</button></div>
+        <button class="jr-back" onclick="diaBack()">${diaFromVault?'← The Vault':diaEntriesFor(e.date).length>1?'← The day':diaBackToInsights()?'← Insights':`← ${monthName}`}</button>
+        <div class="row" style="gap:8px"><a class="pbtn sm" href="${esc(journalUrl('open',e.id))}" target="_blank" rel="noopener" title="Open this page in the Journal app">Open ↗</a>
+          <button class="pbtn sm" onclick="diaryModal('${e.id}')">Edit</button>
+          <button class="pbtn sm" style="border-color:transparent;color:var(--faint)" onclick="deleteDiaryEntry('${e.id}')">Delete</button></div>
       </div>
       <div class="row" style="gap:18px;align-items:center">
         <div class="jr-orb" style="width:64px;height:64px">${entryGlyph(e,46)}</div>
@@ -596,7 +599,8 @@ function paintDiary(){
       </div>
       ${actChips(e)}
       ${e.tagId==='daily'&&window.DailyLetter?DailyLetter.render(e.date,{mood:e.mood,reader:true}):entryStatTiles(e.date)}
-      <p class="jr-body">${vaultBodyHTML(e.body)}</p>
+      ${(e.body||'').trim()?`<div class="jr-body">${vaultBodyHTML(e.body)}</div>`:''}
+      ${e.audio&&e.audio.length?`<p class="jr-meta">${e.audio.length===1?'A voice memo is':e.audio.length+' voice memos are'} on this page. Play ${e.audio.length===1?'it':'them'} in the writing app.</p>`:''}
       ${e.photos.length?`<div class="row wrapf" style="gap:8px">${e.photos.map(ph=>`<div class="dia-photo"><img src="${ph}"></div>`).join('')}</div>`:''}
       ${vaultEntryMeta(e)}`;
   } else if(selDay){
@@ -612,7 +616,7 @@ function paintDiary(){
       </div>`;
     } else {
       panel=`<div class="jr-top">
-          <button class="jr-back" onclick="diaBack()">← Back to ${diaBackToInsights()?'Insights':monthName}</button>
+          <button class="jr-back" onclick="diaBack()">← ${diaBackToInsights()?'Insights':monthName}</button>
           <button class="pbtn sm" onclick="diaryModal(null,'${selDay}')">+ Add another</button>
         </div>
         <div class="jr-title" style="font-size:30px">${esc(nice)}</div>

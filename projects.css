@@ -66,7 +66,7 @@
 .pj-hero h1{font:400 44px/1.05 var(--serif);margin:8px 0 0;color:#fbf8f2}
 .pj-hero .meta{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:13px;color:#cfe2dd;flex-wrap:wrap}
 .pj-hero .meta .st{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:#fbf8f2;color:var(--focus)}
-.pj-tabs{display:inline-flex;gap:4px;background:#ffffff1f;border-radius:999px;padding:4px;align-items:center}
+.pj-tabs{display:inline-flex;gap:4px;background:#1d4a50e0;border-radius:999px;padding:4px;align-items:center}
 .pj-tabs button{border:none;border-radius:999px;padding:9px 16px;font:700 12.5px/1 'Outfit',sans-serif;color:#e8f1ee;background:transparent}
 .pj-tabs button:hover{background:#ffffff1a;color:#fff}
 .pj-tabs button.on{background:#fbf8f2;color:var(--tx)}
@@ -285,9 +285,9 @@ a.pj-link{display:inline-block;text-decoration:none}
 .pj-mile .tx b{font-size:14px;font-weight:500}
 .pj-mile .tx span{font-size:12px;color:var(--faint)}
 .pj-mile.done .tx b{color:var(--faint);text-decoration:line-through}
-.pj-inl{display:flex;gap:8px;align-items:center}
-.pj-inl input{padding:8px 11px;font-size:13.5px}
-.pj-inl input[type=date]{width:150px;flex:none}
+.pj-inl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pj-inl input{padding:8px 11px;font-size:13.5px;flex:1 1 170px}
+.pj-inl input[type=date]{width:150px;flex:1 1 130px}
 .pj-lnk{display:flex;align-items:center;gap:8px}
 .pj-lnk a{font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pj-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
