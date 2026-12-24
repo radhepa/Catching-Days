@@ -33,7 +33,10 @@ function quickDay(v){
 function quickClass(tag){
   const n=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''), k=n(tag); if(!k) return null;
   const list=activeClasses(), hit=f=>list.find(c=>f(n(c.name))||f(n(clsShort(c.id))));
-  return hit(x=>x===k)||hit(x=>x.startsWith(k))||hit(x=>x.includes(k))||null;
+  /* the subject said in full where the class only has its code: #chem for CHM 11510, #physics for PHYS 172, #math for MA 161 */
+  const code=x=>(/^[a-z]+/.exec(x)||[''])[0], bare=k.replace(/[aeiou]/g,'');
+  return hit(x=>x===k)||hit(x=>x.startsWith(k))||hit(x=>x.includes(k))
+    ||hit(x=>{ const c=code(x); return c.length>2&&(k.startsWith(c)||bare===c)||k==='math'&&c==='ma'; })||null;
 }
 
 /* → {title, due, est, classId, imp}; only what the line says is set */
@@ -46,9 +49,9 @@ function quickTask(line){
   else if(m=/\s(!{1,3})(?=\s)/.exec(t)){ out.imp=m[1].length+2; cut(m[0]); }
   if(m=/\s(?:~\s?|for\s+|est\.?\s+)?(\d{1,3}(?:\.\d+)?)(h|m|\s?hrs?|\s?hours?|\s?mins?|\s?minutes?)(?=\s)/i.exec(t)){
     const est=Math.round(m[1]*(/h/i.test(m[2])?60:1)); if(est>0&&est<=1440){ out.est=est; cut(m[0]); } }
-  /* the day: after due/by/on anywhere, or bare at the very end */
+  /* the day: after due/by/on anywhere, or bare at the very end (a #tag that is no class of yours may follow) */
   if((m=new RegExp('\\s(?:due\\s+(?:on\\s+|by\\s+)?|by\\s+|on\\s+)('+QA_DAY+')[,;]?(?=\\s)','i').exec(t))&&quickDay(m[1])
-   ||(m=new RegExp('\\s('+QA_DAY+')[.,;]?\\s*$','i').exec(t))&&quickDay(m[1])){ out.due=quickDay(m[1]); cut(m[0]); }
+   ||(m=new RegExp('\\s('+QA_DAY+')[.,;]?(?=(?:\\s#\\S+)*\\s*$)','i').exec(t))&&quickDay(m[1])){ out.due=quickDay(m[1]); cut(m[0]); }
   out.title=t.replace(/\s+/g,' ').replace(/[\s,;–-]+$/,'').trim();
   /* nothing but recognized words ("Friday 2h"): then it was a title after all */
   if(!out.title) return {title:line.trim(),due:'',est:0,classId:null,imp:0};

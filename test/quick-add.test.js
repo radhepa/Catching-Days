@@ -18,6 +18,13 @@ test('a line with everything in it', () => {
   assert.deepEqual(q('Lab writeup due jan 14, 1.5 hours #chm'), { title: 'Lab writeup', due: '2027-01-14', est: 90, classId: 'c1', imp: 0 });
 });
 
+test('a class by its subject, and a tag that is no class at all', () => {
+  assert.equal(q('Lab #chem').classId, 'c1');
+  assert.equal(q('Set 9 #math').classId, 'c2');
+  assert.equal(q('Set 9 #physics').classId, null);
+  assert.deepEqual(q('Read ch. 7 friday #poems !!'), { title: 'Read ch. 7 #poems', due: '2026-12-25', est: 0, classId: null, imp: 4 });
+});
+
 test('days', () => {
   const due = l => q(l).due;
   assert.equal(due('Essay today'), '2026-12-24');
