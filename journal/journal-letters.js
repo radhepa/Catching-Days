@@ -32,11 +32,11 @@
     const opened = all.filter(l => state(l) === 'opened').sort((a, b) => (b.openedOn || '').localeCompare(a.openedOn || ''));
     $('view').innerHTML = `<section class="lib letters">
       <div class="lib-head"><h1 class="h1">Letters</h1><span class="count">to your future self</span><span class="grow"></span>
-        <button class="btn primary" id="lt-new">${icon('pen')}Write a letter</button></div>
+        <button class="btn primary" id="lt-new">${icon('pen')}${draft() ? 'Finish your letter' : 'Write a letter'}</button></div>
       <p class="lt-intro">Write to the person you'll be. It stays sealed until the day you choose, then arrives on your writing page.</p>
       ${!all.length ? `<div class="lt-empty">${envelope('big')}<h3>Your first letter</h3>
         <p>What do you hope has changed a year from now? What do you want future you to remember about right now?</p>
-        <button class="btn primary" id="lt-new2">${icon('pen')}Write to future you</button></div>` : ''}
+        <button class="btn primary" id="lt-new2">${icon('pen')}${draft() ? 'Finish your letter' : 'Write to future you'}</button></div>` : ''}
       ${rd.length ? `<h2 class="lt-h">Arrived</h2><div class="env-grid">${rd.map(l => card(l, 'ready', `<b>From you, ${esc(C.agoLabel(l.writtenOn, t))}</b><span>Ready to open</span>`)).join('')}</div>` : ''}
       ${sealed.length ? `<h2 class="lt-h">Sealed</h2><div class="env-grid">${sealed.map(l => card(l, 'sealed', `<b>Opens ${esc(C.untilLabel(t, l.openOn))}</b><span>${esc(longD(l.openOn))} · written ${esc(A.shortDate(l.writtenOn))}</span>`)).join('')}</div>` : ''}
       ${opened.length ? `<h2 class="lt-h">Opened</h2>
@@ -81,16 +81,20 @@
     });
   }
 
-  /* ── writing one ── */
+  /* ── writing one ── kept on this device until it's sealed, so closing the app doesn't lose it */
+  const DRAFT = 'catchingdays.journal.letter';
+  function draft() { try { const d = JSON.parse(localStorage.getItem(DRAFT)); return d && ((d.title || '') + (d.body || '')).trim() ? d : null; } catch (e) { return null; } }
+  function keepDraft(c) { try { if (c) localStorage.setItem(DRAFT, JSON.stringify(c)); else localStorage.removeItem(DRAFT); } catch (e) {} }
   function startCompose() {
-    S.compose = { title: '', body: '', openOn: C.addMonths(A.today(), 12) };
+    const d = draft();
+    S.compose = { title: d ? d.title || '' : '', body: d ? d.body || '' : '', openOn: d && d.openOn > A.today() ? d.openOn : C.addMonths(A.today(), 12) };
     A.go('letters');
   }
   function paintCompose() {
     const c = S.compose, t = A.today();
     $('view').innerHTML = `<section class="pg lt-compose">
       <header class="pg-head"><span class="pg-date" style="cursor:default">A letter to future you</span><span class="grow"></span>
-        <button class="btn ghost" id="lc-cancel">Not now</button></header>
+        <button class="btn ghost" id="lc-toss">Throw away</button><button class="btn soft" id="lc-cancel">Finish later</button></header>
       <div class="sheetpage letter-paper">
         <input class="pg-title" id="lc-title" placeholder="Dear me, a year from now," value="${esc(c.title)}" autocomplete="off" maxlength="140">
         <textarea class="pg-body" id="lc-body" placeholder="What is life like right now? What are you hoping for, worried about, proud of? What do you want to ask the person reading this?">${esc(c.body)}</textarea>
@@ -104,15 +108,20 @@
       </div></section>`;
     const ta = $('lc-body'), ti = $('lc-title');
     const sum = () => { $('lc-sum').textContent = `Opens ${C.untilLabel(t, c.openOn)}, on ${C.longDate(c.openOn, true)}.`; };
-    const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
-    ta.oninput = () => { c.body = ta.value; grow(); };
-    ti.oninput = () => { c.title = ti.value; };
-    $('lc-spans').onclick = ev => { const b = ev.target.closest('[data-d]'); if (!b) return; c.openOn = b.dataset.d; $('lc-date').value = c.openOn; mark(); };
-    $('lc-date').onchange = () => { const v = $('lc-date').value; if (v > t) { c.openOn = v; mark(); } };
+    const grow = () => { const y = window.scrollY; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; window.scrollTo(0, y); };
+    const some = () => { $('lc-toss').hidden = !(c.body + c.title).trim(); };
+    ta.oninput = () => { c.body = ta.value; keepDraft(c); grow(); some(); };
+    ti.oninput = () => { c.title = ti.value; keepDraft(c); some(); };
+    $('lc-spans').onclick = ev => { const b = ev.target.closest('[data-d]'); if (!b) return; c.openOn = b.dataset.d; $('lc-date').value = c.openOn; keepDraft(c); mark(); };
+    $('lc-date').onchange = () => { const v = $('lc-date').value; if (v > t) { c.openOn = v; keepDraft(c); mark(); } };
     const mark = () => { $('lc-spans').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.d ? x.dataset.d === c.openOn : !SPANS.some(([, m]) => C.addMonths(t, m) === c.openOn))); sum(); };
-    $('lc-cancel').onclick = () => { if ((c.body || c.title).trim() && !confirm('Leave this letter unsent? What you wrote is not kept.')) return; S.compose = null; A.render(); };
+    $('lc-cancel').onclick = () => { S.compose = null; A.render(); };
+    $('lc-toss').onclick = () => {
+      keepDraft(null); S.compose = null; A.render();
+      A.toast('Letter thrown away', { label: 'Undo', go() { keepDraft(c); startCompose(); } });
+    };
     $('lc-seal').onclick = seal;
-    sum(); grow();
+    sum(); grow(); some();
     if (!matchMedia('(pointer:coarse)').matches) ta.focus();
   }
   function seal() {
@@ -121,7 +130,7 @@
     const t = A.today();
     const l = { id: A.uid(), title: c.title.trim(), body: c.body, writtenOn: t, openOn: c.openOn, createdAt: Date.now(), openedOn: null };
     letters().push(l); A.ST.save();
-    S.compose = null;
+    S.compose = null; keepDraft(null);
     ceremony('seal', () => { A.render(); A.toast(`Sealed until ${longD(l.openOn)}`); });
   }
 

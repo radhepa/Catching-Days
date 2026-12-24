@@ -126,6 +126,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 }
 .pg-title::placeholder{color:var(--faint);opacity:.7}
 .pg-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 22px;padding-bottom:18px;border-bottom:1px dashed var(--line)}
+.pg-tools .tl{display:contents}
 .moods{display:flex;gap:7px;margin-right:6px}
 .mood{width:26px;height:26px;border-radius:50%;background:var(--m);opacity:.38;transition:transform .25s var(--ease),opacity .25s,box-shadow .25s;position:relative}
 .mood:hover{opacity:.85;transform:scale(1.12)}
@@ -165,6 +166,7 @@ html[data-font=type] .pg-body,html[data-font=type] .pg-read{font-size:calc(var(-
 .ph .del{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
 .ph .del svg{width:14px;height:14px}
 .ph:hover .del,.ph:focus-within .del{opacity:1}
+@media (hover:none){.ph .del{opacity:1}.search kbd{display:none}}
 
 .pg-foot{
   position:sticky;bottom:0;z-index:10;margin-top:26px;padding:12px 4px calc(12px + env(safe-area-inset-bottom));
@@ -186,9 +188,12 @@ html[data-font=type] .pg-body,html[data-font=type] .pg-read{font-size:calc(var(-
 .page-chip:hover{color:var(--ink)}
 
 /* ── the spark: greeting, prompt and memories on an empty page ── */
-.spark{margin:0 0 30px;animation:rise .7s var(--ease) both}
+.spark{margin:22px 0 0;animation:rise .7s var(--ease) both}
 .hello{font:clamp(28px,4vw,40px)/1.15 var(--serif);margin:6px 0 6px;color:var(--ink)}
-.hello-sub{color:var(--dim);margin:0 0 24px;font-size:15px}
+.hello-sub{color:var(--dim);margin:0 0 20px;font-size:15px}
+.pg.blank .pg-body{min-height:22vh}
+.steps{display:flex;gap:6px} .steps svg{width:14px;height:14px}
+.wk-t{color:var(--accent);font-weight:500}
 .prompt-card{
   position:relative;border-radius:22px;padding:22px 24px 18px;overflow:hidden;
   background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 14%,var(--page)),color-mix(in srgb,var(--koi) 9%,var(--page)));
@@ -203,6 +208,8 @@ html[data-font=type] .pg-body,html[data-font=type] .pg-read{font-size:calc(var(-
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
 .btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:12px;font-weight:500;font-size:14px;transition:background .2s,transform .15s,color .2s}
 .btn:active{transform:scale(.97)}
+.btn{white-space:nowrap}
+.btn[hidden]{display:none}
 .btn svg{width:17px;height:17px}
 .btn.primary{background:var(--accent);color:var(--page)}
 html[data-theme=night] .btn.primary{color:#0c181b}
@@ -381,6 +388,11 @@ a.link{color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,30px);z-index:60;background:var(--ink);color:var(--page);
   padding:11px 18px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s var(--ease);max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;padding-right:10px}
+.toast button{color:inherit;font-weight:600;padding:6px 12px;border-radius:9px;background:color-mix(in srgb,var(--page) 20%,transparent)}
+.nodisk{position:relative;z-index:30;margin-left:var(--rail);padding:11px 20px;font-size:13.5px;line-height:1.5;color:#8a3a33;background:#fbe9e6;border-bottom:1px solid #edc9c3}
+.nodisk button{font-weight:600;text-decoration:underline;color:inherit;margin-left:4px} .nodisk .link{color:inherit}
+html[data-theme=night] .nodisk{background:#3a211f;color:#f3c1ba;border-color:#5a322e}
 
 /* ── celebrations: a lotus opens where the goal ring was ── */
 .fx{position:fixed;inset:0;pointer-events:none;z-index:70}
@@ -409,7 +421,7 @@ a.link{color:var(--accent)}
 .milestone p{color:var(--dim);margin:0 0 20px}
 
 /* ── focus mode: only the words ── */
-.app.focus .rail,.app.focus .pg-tools,.app.focus .pg-head .chrome-x,.app.focus .pages,.app.focus .spark{display:none}
+.app.focus .rail,.app.focus .pg-tools,.app.focus .pg-head .chrome-x,.app.focus .pages,.app.focus .spark,.app.focus .hello-in,.app.focus .steps{display:none}
 .app.focus .view{margin-left:0}
 .app.focus .pg-ink{left:0}
 .app.focus .sheetpage{background:transparent;box-shadow:none;border-top-color:transparent}
@@ -441,6 +453,10 @@ a.link{color:var(--accent)}
   .icon-btn{width:36px;height:36px}
   .pg-ink{left:0}
   .sheetpage{padding:26px 20px 30px;border-radius:20px}
+  /* the tools run off to the side in one line, so the page starts higher */
+  .pg-tools .tl{flex:0 0 calc(100% + 40px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:4px -20px 0;padding:0 20px}
+  .pg-tools .tl::-webkit-scrollbar{display:none} .pg-tools .tl .chip{flex:none}
+  .pg-tools{margin-bottom:16px;padding-bottom:14px}
   .pg-foot{bottom:calc(64px + env(safe-area-inset-bottom))}
   .app.focus .pg-foot{bottom:0}
   .lib,.cal,.set{padding-top:22px}
@@ -459,7 +475,7 @@ a.link{color:var(--accent)}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 @media print{
-  .rail,.pg-tools,.pg-foot,.spark,.pg-ink,.toast{display:none!important}
+  .rail,.pg-tools,.pg-foot,.spark,.hello-in,.nodisk,.pg-ink,.toast{display:none!important}
   .view{margin:0}.sheetpage{box-shadow:none;padding:0}
   body{background:#fff}
 }

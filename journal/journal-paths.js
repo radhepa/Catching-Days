@@ -185,6 +185,15 @@
   A.paths = { start, takeStep, stamp, active };
   A.hooks.spark.push(sparkCard);
   A.hooks.bindWrite.push(bindSpark);
+  /* the page for today's step was deleted or left empty: the step is there to take again */
+  A.hooks.gone.push(e => {
+    const id = Object.keys(runs()).find(k => (runs()[k].steps || []).some(s => s.entryId === e.id && s.date === A.today()));
+    if (!id) return null;
+    const run = runs()[id], was = run.steps, on = J().pathOn, st = stamps(), fresh = J().stampNew, mine = id + '-' + A.today();
+    run.steps = was.filter(s => s.entryId !== e.id);
+    if (st.some(s => s.id === mine)) { J().stamps = st.filter(s => s.id !== mine); J().pathOn = id; delete J().stampNew; }
+    return () => { runs()[id].steps = was; J().stamps = st; if (on) J().pathOn = on; else delete J().pathOn; if (fresh) J().stampNew = fresh; };
+  });
   A.hooks.rail.push(() => {
     const b = document.querySelector('.nav[data-v=paths]'), a = active();
     if (b) b.classList.toggle('badge', !!(a && prog(a.path, a.run).canStep && prog(a.path, a.run).done));

@@ -91,7 +91,7 @@
     (entries || []).forEach(function (e) { if (e && e.date) (m[e.date] = m[e.date] || []).push(e); });
     return m;
   }
-  function written(e) { return !!(e && ((e.body && e.body.trim()) || (e.title && e.title.trim()) || (e.photos && e.photos.length) || (e.audio && e.audio.length) || (e.acts && e.acts.length))); }
+  function written(e) { return !!(e && ((e.body && e.body.trim()) || (e.title && e.title.trim()) || (e.photos && e.photos.length) || (e.audio && e.audio.length) || (e.acts && e.acts.length) || e.mood)); }
   /* Current streak counts back from today, or from yesterday when today is
      still unwritten (the evening isn't over yet). */
   function streak(entries, today) {
@@ -197,6 +197,7 @@
     return String(text || '')
       .replace(/^\s*(#{1,3}\s+|>\s?|[-*•]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/gm, '')
       .replace(/\*\*([^*\n]+)\*\*|~~([^~\n]+)~~/g, '$1$2')
+      .replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, function (all, name, shown) { return (shown || name).trim(); })
       .replace(/(^|[^*\w])\*(\S(?:[^*\n]*\S)?)\*(?!\w)/g, '$1$2')
       .replace(/(^|[^_\w])_(\S(?:[^_\n]*\S)?)_(?!\w)/g, '$1$2');
   }
@@ -207,6 +208,17 @@
     toks.some(function (t) { at = body.toLowerCase().indexOf(t); return at >= 0; });
     if (at > 60) { var s = body.lastIndexOf(' ', at - 40); body = '…' + body.slice(s < 0 ? at - 40 : s + 1); }
     return body.length > n ? body.slice(0, n).replace(/\s+\S*$/, '') + '…' : body;
+  }
+
+  /* what a page goes by in a list: its own title, else its opening sentence,
+     with `rest` picking up where that left off */
+  function lead(e) {
+    if (e.title && e.title.trim()) return { title: e.title.trim(), rest: snippet(e) };
+    var lines = plain(e.body).split('\n').map(function (l) { return l.trim(); }).filter(Boolean), first = lines.shift() || '', more = '';
+    var m = /^(.{12,70}?)([.!?…])\s+/.exec(first);
+    if (m) { more = first.slice(m[0].length); first = m[1] + (m[2] === '.' ? '' : m[2]); }
+    else if (first.length > 70) { var cut = first.slice(0, 70).replace(/\s+\S*$/, ''); more = '…' + first.slice(cut.length).trim(); first = cut + '…'; }
+    return { title: first, rest: snippet({ body: [more].concat(lines).join(' ') }) };
   }
 
   /* ── numbers for the year ── */
@@ -280,6 +292,7 @@
       .replace(/(^|[^*\w])\*(\S(?:[^*\n]*\S)?)\*(?!\w)/g, '$1<em>$2</em>')
       .replace(/(^|[^_\w])_(\S(?:[^_\n]*\S)?)_(?!\w)/g, '$1<em>$2</em>')
       .replace(/~~([^~\n]+)~~/g, '<s>$1</s>')
+      .replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, function (all, name, shown) { return '<span class="wk-t">' + (shown || name).trim() + '</span>'; })   // vault topics
       .replace(TAG_RE, '$1<span class="ht">#$2</span>')
       .replace(PERSON_RE, function (all, pre, name) { return name ? pre + '<span class="pp">@' + name + '</span>' : all; });
   }
@@ -779,7 +792,7 @@
     words: words, entryWords: entryWords, readMinutes: readMinutes, written: written,
     byDay: byDay, streak: streak, isMilestone: isMilestone, recentDays: recentDays, dayMood: dayMood,
     onThisDay: onThisDay, tokens: tokens, search: search, newestFirst: newestFirst, groupByMonth: groupByMonth,
-    plain: plain, snippet: snippet, stats: stats,
+    plain: plain, snippet: snippet, lead: lead, stats: stats,
     since: since, weeklyWords: weeklyWords, timeOfDay: timeOfDay, byWeekday: byWeekday, moodDays: moodDays, topWords: topWords,
     hashtags: hashtags, topHashtags: topHashtags, people: people, topPeople: topPeople, weekStart: weekStart, weekLabel: weekLabel, sentences: sentences, weekRecap: weekRecap, letterState: letterState, untilLabel: untilLabel, agoLabel: agoLabel, promptFor: promptFor, toMarkdown: toMarkdown,
     esc: esc, renderText: renderText, greeting: greeting, memoryNudge: memoryNudge, parseImport: parseImport,

@@ -73,13 +73,6 @@ const lastUpdate=p=>p.updates.reduce((m,u)=>!m||u.at>m.at?u:m,null);
 /* minutes: what the log says, plus focus time on the project's tasks (a.logged is in ms) */
 const projMins=p=>p.logs.reduce((n,l)=>n+(+l.mins||0),0)+tasksOf(p).reduce((n,a)=>n+(a.logged||0)/6e4,0);
 const healthChip=u=>u&&HEALTH[u.health]?chip(HEALTH[u.health].n,HEALTH[u.health].c):'';
-/* the Journal app, keeping ?mode= so a hosted test stays hosted */
-function journalUrl(k,v){
-  const u=new URL(location.protocol==='file:'?'journal/index.html':'journal/',location.href);
-  const m=new URLSearchParams(location.search).get('mode'); if(m) u.searchParams.set('mode',m);
-  u.searchParams.set(k,v); return u.href;
-}
-
 /* ── small formatting helpers ── */
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function fD(s){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?`${MON[+m[2]-1]} ${+m[3]}`:''; }
@@ -241,7 +234,9 @@ function scene(W,H,salt,n){
     out.push(P.swimmer(P.loop(cx,cy,rx,ry,6,.5),(k==='puffer'?42:24+R()*16).toFixed(1),i%2===1,
       P.fish(k,+((sp.s||1)*(H<170?.75:.98)).toFixed(2),(.6+R()*.4).toFixed(2))));
   });
-  out.push(P.pad(W-46,H-34,H<170?26:40,30+R()*200,'#5f9470',H<170?null:'good'),P.pad(W*.78,22,H<170?16:22,R()*300,'#6f9e7a',null),
+  /* a project's own band has its tabs in that corner */
+  if(!salt.startsWith('hero-')) out.push(P.pad(W-46,H-34,H<170?26:40,30+R()*200,'#5f9470',H<170?null:'good'));
+  out.push(P.pad(W*.78,22,H<170?16:22,R()*300,'#6f9e7a',null),
     P.ripple(W*.7,H*.6,150,0),P.ripple(W*.88,H*.3,110,3),P.glints(W,H,Math.round(W/90)),P.petals(H,2));
   return out.join('');
 }
@@ -848,6 +843,13 @@ function confirmBox(title,text,yes,fn){
 
 /* ═══════════ public actions ═══════════ */
 const cur_=()=>proj(S.sel);
+/* the little lists on an Overview: gone at once, with an Undo */
+function drop(key,id,what){
+  const p=cur_(), i=p?p[key].findIndex(x=>x.id===id):-1; if(i<0) return;
+  const [x]=p[key].splice(i,1); touch(p); paint();
+  toast(`Removed the ${what}`,{label:'Undo',go(){ const now=proj(p.id); if(!now||now[key].some(y=>y.id===id)) return;
+    now[key].splice(Math.min(i,now[key].length),0,x); touch(now); refresh(); }});
+}
 window.PJ={
   go(id){ if(id&&proj(id)){ S.sel=id; S.view='overview'; } go(); },
   paint(){ paint(); },
@@ -974,7 +976,7 @@ window.PJ={
 
   /* overview */
   req(id){ const p=cur_(), r=p.reqs.find(x=>x.id===id); if(r){ r.done=!r.done; touch(p); paint(); } },
-  reqDel(id){ const p=cur_(); p.reqs=p.reqs.filter(x=>x.id!==id); touch(p); paint(); },
+  reqDel(id){ drop('reqs',id,'requirement'); },
   reqAdd(el){ const p=cur_(), t=el.value.trim(); if(!t) return; p.reqs.push({id:uid(),t,done:false}); touch(p); paint(); const n=$('pj-rq'); if(n) n.focus(); },
   part(id){ partDialog(id); },
   partSave(id){ const p=cur_(); const name=$('pj-xn').value.trim(); if(!name){ toast('Name the part.'); return; }
@@ -982,14 +984,14 @@ window.PJ={
     if(id){ const x=p.parts.find(z=>z.id===id); if(x) Object.assign(x,o); } else p.parts.push({id:uid(),...o});
     touch(p); closeModal(); paint(); },
   partSt(id){ const p=cur_(), x=p.parts.find(z=>z.id===id); if(!x) return; const i=PART_ST.findIndex(s=>s.k===x.st); x.st=PART_ST[(i+1)%PART_ST.length].k; touch(p); paint(); },
-  partDel(id){ const p=cur_(); p.parts=p.parts.filter(z=>z.id!==id); touch(p); closeModal(); paint(); },
+  partDel(id){ closeModal(); drop('parts',id,'part'); },
   mile(id){ const p=cur_(), m=p.miles.find(x=>x.id===id); if(!m) return; m.done=!m.done; m.doneAt=m.done?Date.now():null; touch(p); paint(); if(m.done) toast(`Milestone reached: ${m.name}`); },
-  mileDel(id){ const p=cur_(); p.miles=p.miles.filter(x=>x.id!==id); touch(p); paint(); },
+  mileDel(id){ drop('miles',id,'milestone'); },
   mileAdd(){ const p=cur_(), n=$('pj-mn').value.trim(); if(!n){ $('pj-mn').focus(); return; } p.miles.push({id:uid(),name:n,date:$('pj-md').value,done:false}); touch(p); paint(); },
   linkAdd(){ const p=cur_(), u=$('pj-lu').value.trim(), l=$('pj-ll').value.trim(); if(!u){ $('pj-lu').focus(); return; }
     if(!safeUrl(u)){ toast('Links need to be web addresses (http or https).'); return; }
     p.links.push({id:uid(),label:l,url:u}); touch(p); paint(); },
-  linkDel(id){ const p=cur_(); p.links=p.links.filter(x=>x.id!==id); touch(p); paint(); },
+  linkDel(id){ drop('links',id,'link'); },
 
   /* check-ins */
   checkIn(){ checkInDialog(); },
@@ -1005,7 +1007,7 @@ window.PJ={
     ids.forEach(id=>q2.photos.push({id,cap:'',at:Date.now()})); touch(q2); paint(); toast(`${ids.length} picture${ids.length===1?'':'s'} added.`); },
   zoom(id,src,ref){ zoom(id,src,ref); },
   capSave(id){ const p=cur_(), ph=p.photos.find(x=>x.id===id); if(!ph) return; ph.cap=$('pj-cap').value.trim(); touch(p); closeModal(); paint(); },
-  photoDel(id){ const p=cur_(); p.photos=p.photos.filter(x=>x.id!==id); touch(p); closeModal(); imgDrop([id]); paint(); },
+  photoDel(id){ confirmBox('Delete this picture?','It goes for good.','Delete picture',()=>{ const p=cur_(); p.photos=p.photos.filter(x=>x.id!==id); touch(p); closeModal(); imgDrop([id]); paint(); }); },
 
   /* columns */
   editCols(){ colsDialog(); },

@@ -61,3 +61,40 @@ test('unreadable storage is ignored', () => {
   assert.equal(M.absorb(null, {}, 'not json', { core }), null);
   assert.equal(M.absorb(null, {}, '[1,2]', { core }), null);
 });
+
+/* ── the save file and this browser (the mark in catchingdays.unsaved) ── */
+const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) }; };
+const A = (id, title) => ({ id, title });
+
+test('an edit that never reached the file is found again at the next start', () => {
+  const s = store();
+  M.writeMark(s, 0, 100);                 // read the file as saved at 100
+  M.markStored(s, 105);                   // an edit, then the tab closed
+  const file = { savedAt: 100, assignments: [A('a', 'old')] }, cache = { savedAt: 105, assignments: [A('a', 'new')] };
+  const r = M.reconcile(file, cache, M.readMark(s), { core });
+  assert.equal(r.from, 'browser');
+  assert.equal(r.db.assignments[0].title, 'new');
+});
+
+test('with nothing unsaved the file wins, however new this browser\'s copy looks', () => {
+  const file = { savedAt: 100, assignments: [A('a', 'file')] }, cache = { savedAt: 999, assignments: [] };
+  assert.equal(M.reconcile(file, cache, { at: 0, disk: 100 }, { core }).from, 'file');
+  assert.equal(M.reconcile(file, null, { at: 0, disk: 0 }, { core }).from, 'file');
+});
+
+test('the file changed elsewhere while this browser had an unsaved edit: both are kept', () => {
+  const file = { savedAt: 200, assignments: [A('a', 'one'), A('b', 'from the other browser')] };
+  const cache = { savedAt: 105, assignments: [A('a', 'one'), A('c', 'typed here')] };
+  const r = M.reconcile(file, cache, { at: 105, disk: 100 }, { core });
+  assert.equal(r.from, 'both');
+  assert.deepEqual(r.db.assignments.map(x => x.id).sort(), ['a', 'b', 'c']);
+  assert.ok(r.db.savedAt > 200, 'newer than the file, so it gets written out');
+});
+
+test('a finished write clears the mark, unless something newer came in meanwhile', () => {
+  const s = store();
+  M.markStored(s, 105); M.markFiled(s, 105);
+  assert.deepEqual(M.readMark(s), { at: 0, disk: 105 });
+  M.markStored(s, 110); M.markStored(s, 120); M.markFiled(s, 110);
+  assert.deepEqual(M.readMark(s), { at: 120, disk: 110 });
+});

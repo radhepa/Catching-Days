@@ -68,9 +68,39 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
 };
 
+/* Only this computer's own pages may use the server. Binding to 127.0.0.1 keeps
+   other machines out, but any website open in the browser can still send requests
+   here: refuse the ones that come from another site (Origin), or that reach us
+   under another name (Host, a DNS-rebinding trick). */
+const LOCAL = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
+function ours(req) {
+  const o = req.headers.origin;
+  if (!LOCAL.test(req.headers.host || '')) return false;
+  if (!o) return true;
+  try { return LOCAL.test(new URL(o).host); } catch (e) { return false; }
+}
+
+/* A save replaces the file in one step, so a crash or a full disk half way
+   through can't leave half a file behind. */
+let tmpN = 0;
+function writeWhole(file, data, cb) {
+  const tmp = `${file}.${process.pid}-${++tmpN}.tmp`;
+  fs.writeFile(tmp, data, err => {
+    if (err) { fs.unlink(tmp, () => cb(err)); return; }
+    fs.rename(tmp, file, e2 => {
+      if (!e2) { cb(null); return; }
+      fs.unlink(tmp, () => {});
+      fs.writeFile(file, data, cb);          // something (a sync tool, a virus scanner) is holding the old file: write into it
+    });
+  });
+}
+
 const server = http.createServer((req, res) => {
-  const pathname = decodeURIComponent(url.parse(req.url).pathname);
+  let pathname;
+  try { pathname = decodeURIComponent(url.parse(req.url).pathname || '/'); } catch (e) { plain(res, 400, 'Bad address'); return; }
   const name = pathname.replace(/^\/+/, '');
+  if (name.includes('\0')) { plain(res, 400, 'Bad address'); return; }
+  if (!ours(req)) { plain(res, 403, 'Only Catching Days on this computer can use this.'); return; }
   if (req.method === 'GET' && pathname === '/cal-feed') { calFeed(req, res); return; }
 
   if (req.method === 'POST') {
@@ -80,7 +110,7 @@ const server = http.createServer((req, res) => {
     const chunks = [];
     req.on('data', c => chunks.push(c));
     req.on('end', () => {
-      fs.writeFile(path.join(ROOT, name), Buffer.concat(chunks), err => {
+      writeWhole(path.join(ROOT, name), Buffer.concat(chunks), err => {
         if (err) { res.writeHead(500); res.end(); return; }
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         res.end('ok');
@@ -91,7 +121,7 @@ const server = http.createServer((req, res) => {
 
   const file = name === '' ? 'catching-days.html' : name.endsWith('/') ? name + 'index.html' : name;
   const full = path.join(ROOT, file);
-  if (!full.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+  if (full !== ROOT && !full.startsWith(ROOT + path.sep)) { res.writeHead(403); res.end(); return; }
   // a folder (the Journal app at journal/) opens its index.html, as server.py does
   if (!name.endsWith('/') && name && fs.existsSync(path.join(full, 'index.html'))) {
     res.writeHead(301, { Location: pathname + '/' + (url.parse(req.url).search || '') }); res.end(); return;
@@ -101,7 +131,9 @@ const server = http.createServer((req, res) => {
     res.writeHead(404); res.end('Not found'); return;
   }
   fs.readFile(full, (err, data) => {
-    if (err) { res.writeHead(404); res.end('Not found'); return; }
+    // "it isn't there" and "it can't be read right now" are different answers:
+    // the app starts a new save file on the first, and must not on the second
+    if (err) { const gone = err.code === 'ENOENT' || err.code === 'EISDIR' || err.code === 'ENOTDIR'; res.writeHead(gone ? 404 : 500); res.end(gone ? 'Not found' : 'Could not read that file'); return; }
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(full)] || 'application/octet-stream',
       'Cache-Control': 'no-store',

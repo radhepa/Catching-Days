@@ -104,16 +104,15 @@ function vaultChip(t,extra){
 }
 const byWho=b=>b==='hermes'?'Hermes':b==='agent'?'agent':'you';
 
-/* the entry body with [[links]] made clickable */
+/* the entry body, formatted as in the Journal app, with [[links]] made clickable */
 function vaultBodyHTML(body){
-  const s=String(body||''); let out='', last=0;
-  s.replace(WIKI_RE,(m,name,shown,at)=>{
-    out+=esc(s.slice(last,at)); last=at+m.length;
+  const links=[];
+  const s=String(body||'').replace(/[\uE000\uE001]/g,'').replace(WIKI_RE,(m,name,shown)=>{
     const t=vTopicByName(name);
-    out+=`<span class="wikilink${t?'':' ghost'}" onclick="vaultWikiClick('${esc(encodeURIComponent(name.trim()))}')">${esc((shown||name).trim())}</span>`;
-    return m;
+    links.push(`<span class="wikilink${t?'':' ghost'}" onclick="vaultWikiClick('${esc(encodeURIComponent(name.trim()))}')">${esc((shown||name).trim())}</span>`);
+    return '\uE000'+(links.length-1)+'\uE001';
   });
-  return out+esc(s.slice(last));
+  return JournalCore.renderText(s).replace(/\uE000(\d+)\uE001/g,(m,i)=>links[i]);
 }
 function vaultWikiClick(enc){
   const name=decodeURIComponent(enc);

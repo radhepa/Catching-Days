@@ -263,7 +263,7 @@ function readState(name){
     const picks=(db.dailyPicks&&db.dailyPicks[t])||[];
     const picked=picks.filter(id=>!seen.has(id)).map(id=>db.assignments.find(a=>a.id===id))
       .filter(a=>a&&!inArchivedCls(a)&&journeyAssignmentIsActive(a));
-    const items=auto.concat(picked).filter(a=>!a.ann);       // announcements can't be completed
+    const items=auto.concat(picked).filter(countable);     // not announcements or skipped habits
     s.tasks={n:items.length,done:items.filter(a=>a.done).length};
   }catch(e){}
   try{

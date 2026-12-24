@@ -60,5 +60,51 @@
     return { db: merged, same: same };
   }
 
-  return { absorb: absorb, parse: parse };
+  /* ── the save file and this browser ──
+     With the local server, focus-data.json is written about a second after an
+     edit. Close the page inside that second (or let the server stop), and the
+     edit is only in this browser. So each save leaves a mark here,
+
+       { at: savedAt of the newest save not yet known to be in the file, 0 if none
+         disk: savedAt of the file as this browser last read or wrote it }
+
+     and the next start reads it before letting the file win. */
+  var MARK = 'catchingdays.unsaved';
+  function readMark(store) {
+    var m = null;
+    try { m = parse(store.getItem(MARK)); } catch (e) {}
+    return { at: (m && +m.at) || 0, disk: (m && +m.disk) || 0 };
+  }
+  function writeMark(store, at, disk) {
+    try { store.setItem(MARK, JSON.stringify({ at: at || 0, disk: disk || 0 })); } catch (e) {}
+  }
+  /* this browser stored a save made at savedAt; the file may not have it yet */
+  function markStored(store, savedAt) {
+    var m = readMark(store);
+    if ((savedAt || 0) > m.disk && savedAt !== m.at) writeMark(store, savedAt, m.disk);
+  }
+  /* the file now holds the save made at savedAt; anything newer is still to come */
+  function markFiled(store, savedAt) {
+    var m = readMark(store);
+    writeMark(store, m.at > (savedAt || 0) ? m.at : 0, savedAt);
+  }
+
+  /* At startup: which database is the real one? The file, unless this browser
+     holds edits the file never got. If nobody else has written the file since,
+     this browser's copy is simply ahead of it. If somebody has, both are kept,
+     record by record (with no common base, so a delete on one side may come back;
+     better that than losing work). */
+  function reconcile(file, cache, mark, opts) {
+    var core = (opts && opts.core) || (typeof RLSyncCore !== 'undefined' ? RLSyncCore : null);
+    var f = (file && file.savedAt) || 0, c = (cache && cache.savedAt) || 0;
+    if (!cache || !mark || !mark.at || c < mark.at || c === f) return { db: file, from: 'file' };
+    if (f === mark.disk) return { db: cache, from: 'browser' };
+    if (!core) return c > f ? { db: cache, from: 'browser' } : { db: file, from: 'file' };
+    var merged = core.merge3(undefined, cache, file, f > c ? 'remote' : 'local');
+    merged = Object.assign({}, merged, { savedAt: Math.max(f, c) + 1 });   // newer than either, so it gets written
+    return { db: merged, from: 'both' };
+  }
+
+  return { absorb: absorb, parse: parse, reconcile: reconcile,
+    readMark: readMark, writeMark: writeMark, markStored: markStored, markFiled: markFiled };
 });

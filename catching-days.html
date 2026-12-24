@@ -15,14 +15,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="reed-bugs.css?v=2">
 <link rel="stylesheet" href="pond-seasons.css?v=1">
-<link rel="stylesheet" href="projects.css?v=2">
+<link rel="stylesheet" href="projects.css?v=3">
 <link rel="stylesheet" href="toads.css?v=3">
 <link rel="stylesheet" href="toad-collection.css?v=2">
 <link rel="stylesheet" href="daily-letter.css?v=2">
 <link rel="stylesheet" href="journal-insights.css?v=1">
 <link rel="stylesheet" href="task-finish.css?v=1">
 <link rel="stylesheet" href="pond-share.css?v=1">
-<link rel="stylesheet" href="pond-events.css?v=8">
+<link rel="stylesheet" href="pond-events.css?v=9">
 <link rel="stylesheet" href="planner.css?v=3">
 <link rel="stylesheet" href="exam-checkoff.css?v=2">
 <!-- optional add-on: only drawn while it's switched on in Settings; if the folder is gone, nothing breaks -->
@@ -160,6 +160,17 @@ html[data-mode=hosted] .hide-hosted{display:none}
 .xpbar-fill{height:100%;border-radius:999px;background:var(--xpfill);transition:width .3s}
 /* five places, each may hold a few screens (see NAV in the script) */
 .navlist{display:flex;flex-direction:column;gap:4px}
+.qf-open{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px solid #ddd4c3;background:#f3eee3;color:var(--dim);font:500 13.5px/1 'Outfit',sans-serif;text-align:left}
+.qf-open:hover{background:var(--panel);color:var(--tx)}
+.qf-open kbd{margin-left:auto;font:500 11px/1 'Outfit',sans-serif;color:var(--faint)}
+.qf-ph{display:none}
+.veil:has(.qf){align-items:flex-start;padding-top:min(12vh,110px)}   /* the box stays put while the list grows and shrinks */
+.qf #qf-q{width:100%;font-size:17px;padding:14px 16px}
+#qf-list{max-height:min(56vh,460px);overflow:auto;margin:10px -8px -8px;padding:0 8px 8px}
+.qf-r{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:12px;align-items:baseline;width:100%;padding:10px 12px;border:none;border-radius:12px;background:none;text-align:left;font:400 14.5px/1.35 'Outfit',sans-serif;color:var(--tx)}
+.qf-r b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qf-r .k,.qf-r .n{font-size:12.5px;color:var(--faint);white-space:nowrap}
+.qf-r.on,.qf-r:hover{background:#efe8da}
 .navitem{display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:14px;border:none;
   cursor:pointer;text-align:left;font-weight:500;font-size:15px;line-height:1;background:transparent;color:var(--navin);
   transition:background .14s,color .14s;width:100%}
@@ -169,6 +180,9 @@ html[data-mode=hosted] .hide-hosted{display:none}
 .navitem svg{flex:none;width:20px;height:20px}
 .navitem .hint{margin-left:auto;font-size:12px;font-weight:500;color:var(--faint);white-space:nowrap}
 .navitem .pip{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--koi)}
+.navitem .nv-live{margin-left:auto;font:600 12.5px/1 'Outfit',sans-serif;color:var(--koi);font-variant-numeric:tabular-nums}
+.navitem .nv-live:empty{display:none}
+.navitem .nv-live:not(:empty)+.pip{display:none}
 .navitem.on .hint{display:none}
 .navitem:not(.on) .pip{display:none}
 /* a hint comes back softly when you leave its place */
@@ -254,6 +268,8 @@ html[data-mode=hosted] .hide-hosted{display:none}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#212a33;color:#fafcfe;
   border-radius:10px;padding:10px 18px;font-size:13.5px;z-index:99;box-shadow:0 10px 30px rgba(33,42,51,.35);
   max-width:calc(100vw - 32px);text-align:center;animation:rl-toast-in .2s cubic-bezier(.2,.8,.3,1)}
+.toast button{margin:-6px -8px -6px 14px;padding:6px 12px;border:none;border-radius:99px;background:rgba(251,248,242,.16);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.toast button:hover{background:rgba(251,248,242,.28)}
 .toast.out{animation:rl-toast-out .22s ease forwards}
 
 /* lists */
@@ -408,18 +424,23 @@ th.r,td.r{text-align:right}
     flex-direction:row;align-items:stretch;gap:0;overflow:visible;
     padding:6px 6px calc(6px + env(safe-area-inset-bottom));
     border-right:none;border-top:1px solid #e0d8c8}
-  .sidebar .wordmark,.sidebar .navfoot,.sidebar .navsubs{display:none!important}
+  .sidebar .wordmark,.sidebar .qf-open,.sidebar .navfoot,.sidebar .navsubs{display:none!important}
   .navlist{flex:1;flex-direction:row!important;gap:0!important;justify-content:space-around}
   .navitem{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:4px;
     padding:8px 2px 6px;font-size:11px;border-radius:12px;text-align:center}
   .navitem svg{width:22px;height:22px}
   .navitem .hint,.navitem .pip{display:none}
+  .navitem{position:relative}
+  .navitem .nv-live{position:absolute;top:-14px;left:50%;transform:translateX(-50%);margin:0;font-size:12px;padding:5px 8px;border-radius:99px;background:var(--panel);box-shadow:0 1px 4px rgba(31,46,44,.18)}
+  .qf-ph{display:block;padding-left:9px;padding-right:9px} .td-main .td-catch .pcard-t{font-size:23px}
+  .qf-r{grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:11px 10px} .qf-r .n{grid-row:1;grid-column:2;text-align:right;overflow:hidden;text-overflow:ellipsis} .qf-r b{grid-column:1/-1;white-space:normal}
+  .veil:has(.qf){padding-top:16px}
   #subnav{display:flex;gap:4px;background:#ece6d9;padding:4px;border-radius:99px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none}
   #subnav:empty{display:none}
   #subnav::-webkit-scrollbar{display:none}
   #subnav button{flex:1 0 auto;border:none;background:none;border-radius:99px;padding:9px 14px;font:600 13px/1 'Outfit',sans-serif;color:var(--dim);white-space:nowrap}
   #subnav button.on{background:var(--panel);color:var(--tx);box-shadow:0 2px 6px rgba(31,46,44,.1)}
-  .main,.main.wide{padding:18px 16px calc(84px + env(safe-area-inset-bottom));max-width:none}
+  .main,.main.wide,.main.wide.tight{padding:18px 16px calc(84px + env(safe-area-inset-bottom));max-width:none}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
   .veil{padding:12px}
   .modal{padding:20px;max-height:88vh;max-height:88dvh}
@@ -766,6 +787,8 @@ th.r,td.r{text-align:right}
 .td-add span{color:var(--faint);font-size:16px}
 .td-add input{flex:1;background:transparent;border:none;outline:none;box-shadow:none;padding:8px 0;font:400 15px/1 'Outfit',sans-serif;color:var(--tx)}
 .td-add input:focus{box-shadow:none}
+.td-hint{margin:6px 16px 0;font:500 13px/1.4 'Outfit',sans-serif;color:var(--focus)}
+.td-hint:empty{display:none}
 .td-add kbd{font:500 12px/1 'Outfit',sans-serif;color:#a8a898}
 .td-empty{padding:18px 12px;font:400 15px/1.5 'Outfit',sans-serif;color:var(--dim)}
 /* tests coming up (paintTests): reminders, so no tick circle; a date tile instead */
@@ -1084,7 +1107,15 @@ th.r,td.r{text-align:right}
 .cchip span{opacity:.6}
 .cchip.on{color:#fbf8f2;background:var(--deep);border-color:var(--deep)}
 .tk-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
-.tk-list{padding:10px 22px 18px;display:flex;flex-direction:column}
+.tk-list{padding:18px 22px;display:flex;flex-direction:column}
+.tk-top{display:flex;margin-bottom:6px}
+.an{display:flex;align-items:flex-start;gap:12px;padding:9px 4px;border-top:1px solid #ebe4d6}
+.an-i{color:var(--koi);font-size:12px;line-height:20px}
+.an>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.an b{font:500 14.5px/1.25 'Outfit',sans-serif;color:var(--tx)}
+.an .x{background:none;border:none;padding:4px 6px;color:var(--faint)}
+.an .x:hover{color:var(--bad)}
+.an div span{font:400 12.5px/1.2 'Outfit',sans-serif;color:var(--faint)}
 .tg{display:flex;flex-direction:column;padding:16px 0 8px;border-bottom:1px solid #ebe4d6}
 .tg-h{display:flex;align-items:center;gap:10px;padding:0 10px 8px}
 .tg-t{font:400 20px/1 var(--serif)}
@@ -1097,7 +1128,7 @@ th.r,td.r{text-align:right}
 .tg-more:hover{background:none;color:#286a65}
 .tr{display:flex;align-items:center;gap:14px;padding:11px 10px;border-radius:14px}
 .tr:hover{background:#f1ebdf}
-.tr-ck{width:32px;height:32px;flex:none;border-radius:50%;cursor:pointer;border:1.5px solid #cfc6b4;display:flex;align-items:center;justify-content:center;color:#fbf8f2;font:700 12px/1 'Outfit',sans-serif}
+.tr-ck{width:32px;height:32px;flex:none;padding:0;background:transparent;border-radius:50%;cursor:pointer;border:1.5px solid #cfc6b4;display:flex;align-items:center;justify-content:center;color:#fbf8f2;font:700 12px/1 'Outfit',sans-serif}
 .tr-ck:hover{border-color:var(--koi)}
 .tr.done .tr-ck{background:var(--deep);border-color:var(--deep)}
 .tr-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;cursor:pointer}
@@ -1129,10 +1160,14 @@ th.r,td.r{text-align:right}
 .jr-sample p{flex:1;margin:0;font:400 14.5px/1.4 'Outfit',sans-serif;color:#5a4520}
 .jr-sample b{font-weight:600}
 .jr-stream{height:330px;border-radius:30px;background:radial-gradient(ellipse at 50% 60%,var(--pw1,#2a7d78) 0%,var(--pw2,#1a5c60) 45%,var(--pw3,#0f3b41) 100%);box-shadow:inset 0 0 70px var(--pws,#07252a)}
+/* set in from the edges: in winter the water has a rim of ice */
+.jr-t{position:absolute;left:58px;top:46px;z-index:8;display:flex;flex-direction:column;gap:8px}
+.jr-nm{font:400 36px/1.05 var(--serif);color:#fbf8f2}
+.jr-ns{position:absolute;right:58px;top:42px;z-index:8;display:flex;gap:18px}
 .jr-n{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .jr-n b{font:400 30px/1 var(--serif);color:#fbf8f2;font-weight:400}
 .jr-n span{font:400 12px/1 'Outfit',sans-serif;color:#9fc2bb}
-.jr-key{position:absolute;left:34px;bottom:24px;z-index:8;display:flex;gap:16px;font:400 12.5px/1 'Outfit',sans-serif;color:#cfe2dd}
+.jr-key{position:absolute;left:58px;bottom:44px;z-index:8;display:flex;gap:16px;font:400 12.5px/1 'Outfit',sans-serif;color:#cfe2dd}
 .jr-key span{display:flex;align-items:center;gap:7px}
 .jr-key i{width:14px;height:10px;border-radius:50%}
 .jn-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
@@ -1227,6 +1262,14 @@ button.set-row:hover{background:#ebe3d4}
 .modal .lbl{font:600 11px/1 'Outfit',sans-serif;letter-spacing:.12em;color:var(--faint)}
 .modal input:not([type=checkbox]):not([type=range]):not([type=file]),.modal textarea,.modal select{background:#f1ebdf;border:1.5px solid transparent;border-radius:14px;padding:12px 14px;font:400 15px/1.35 'Outfit',sans-serif}
 .modal input:focus,.modal textarea:focus,.modal select:focus{border-color:var(--focus);background:var(--panel);box-shadow:none}
+.modal:focus{outline:none}
+.bk{display:flex;align-items:center;gap:14px;padding:11px 2px;border-top:1px solid #ebe4d6}
+.bk div{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.bk b{font:500 14.5px/1.25 'Outfit',sans-serif;color:var(--tx)}
+.bk span{font:400 12.5px/1.2 'Outfit',sans-serif;color:var(--dim)}
+.modal-q{position:sticky;bottom:-12px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:18px;padding:12px 14px;border-radius:16px;
+  background:var(--deep);color:#fbf8f2;font:500 13.5px/1.35 'Outfit',sans-serif;box-shadow:0 8px 24px rgba(15,59,65,.28)}
+.modal-q span{flex:1;min-width:170px}
 .modal button{border-radius:99px}
 .modal button.ghost{border-color:#d8cfbd;color:var(--label)}
 .modal .stars button.lit{color:#ec7a45}
@@ -1243,12 +1286,43 @@ button.set-row:hover{background:#ebe3d4}
   .tk-grid,.jn-grid,.set-grid{grid-template-columns:minmax(0,1fr)}
   .sk-set{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* phone: these screens were drawn for a desk; give each its own shape here */
+@media (max-width:760px){
+  .phead>div{min-width:0}
+  .phead>.row{width:100%;flex-wrap:wrap}
+  .phead>.row .vt-search{width:100%!important}
+  .phead>.row .pbtn{flex:1}
+  .pcard-h{flex-wrap:wrap;row-gap:4px}
+  .co-feat .cp{left:20px;right:20px;max-width:none}
+  .jr-t{left:40px;right:40px;top:40px} .jr-nm{font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jr-ns{left:40px;right:auto;top:104px} .jr-n{align-items:flex-start} .jr-key{left:40px}
+  .sk-new{flex-direction:column;align-items:stretch} .sk-new textarea{min-height:76px;flex:none}
+  .td-tap{display:none}
+  /* tasks: date and score stack at the right, so the title keeps its width */
+  .tk-list{padding:16px 12px}
+  .tg-h{padding:0 4px 6px} .tg-note{font-size:12px}
+  .tr{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:5px 12px;padding:11px 4px;align-items:center}
+  .tr-ck{width:36px;height:36px;grid-row:1/3} .tr-b{grid-column:2;grid-row:1/3}
+  .tr-sc{grid-column:3;grid-row:1;justify-self:end;align-self:end} .tr-due{grid-column:3;grid-row:2;width:auto;align-self:start}
+  .tg-more{padding-left:52px}
+  .chips-row{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+  .chips-row::-webkit-scrollbar{display:none}
+  .cchip{flex:none}
+  /* journeys: the week goes under the habit's name */
+  .hb{flex-wrap:wrap} .hb-b{flex:1 1 60%!important} .hb-wk{order:5;flex:1 1 100%;justify-content:space-between;padding-left:46px}
+  .sk{width:100%;min-height:0}
+  .sk-notes{gap:18px}
+  .sk-set{grid-template-columns:minmax(0,1fr)}
+  .set-f label{padding:12px 10px;min-width:0} .set-f input{width:100%;font-size:24px} .set-f{gap:8px}
+  .set-f div{min-width:0}
+}
+@media (hover:none){ .sk-set .a button.del,.cc-e{opacity:1} .sk-set .a button.del{font-size:20px;padding:4px 8px} }
 
 </style>
 <!-- after the <style> above on purpose: its rules used to sit there, after the shared ones -->
-<link rel="stylesheet" href="journal.css?v=1">
-<link rel="stylesheet" href="focus.css?v=1">
-<link rel="stylesheet" href="stats.css?v=1">
+<link rel="stylesheet" href="journal.css?v=3">
+<link rel="stylesheet" href="focus.css?v=2">
+<link rel="stylesheet" href="stats.css?v=2">
 
 <!-- ════ ONBOARDING ════ -->
 <div id="v-onboard" class="hide">
@@ -1282,7 +1356,8 @@ button.set-row:hover{background:#ebe3d4}
       <span id="wm-mark" class="wm-m"></span>
       <span><span class="a">Catching<br><i>Days</i></span><span class="b">a pond for your days</span></span>
     </button>
-    <span id="live" class="hide"></span>
+
+    <button class="qf-open" onclick="quickFind()" aria-label="Find anything" title="Find anything (Ctrl+K)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.9"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Find</span><kbd>Ctrl K</kbd></button>
 
     <!-- Seven places. Plan, Journal and You each hold a few screens, listed
          under the place while you're in it (on a phone: a strip at the top
@@ -1290,13 +1365,13 @@ button.set-row:hover{background:#ebe3d4}
     <nav class="navlist" id="navlist">
       <button id="grp-today" class="navitem" onclick="navGo('today')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.4v3.2M16 3.4v3.2M4 10h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.4 14.4l1.9 1.9 3.3-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Today<span class="pip"></span></button>
       <button id="grp-cal" class="navitem" onclick="navGo('cal')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.4v3.2M16 3.4v3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="7.4" y="9.6" width="6.2" height="3.4" rx="1.1" fill="currentColor"/><rect x="10.4" y="14.6" width="6.2" height="3.4" rx="1.1" fill="currentColor" opacity=".5"/></svg>Calendar<span class="pip"></span></button>
-      <button id="grp-focus" class="navitem" onclick="navGo('focus')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Focus<span class="pip"></span></button>
+      <button id="grp-focus" class="navitem" onclick="navGo('focus')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Focus<b class="nv-live" id="nv-live"></b><span class="pip"></span></button>
       <button id="grp-plan" class="navitem" onclick="navGo('plan')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nv-two">Plan<span class="hint"><span>Tasks · Journeys · Projects</span></span></span><span class="pip"></span></button>
       <div class="navsubs" id="subs-plan"></div>
       <button id="grp-journal" class="navitem" onclick="navGo('journal')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 19.5V6a2 2 0 0 1 2-2h13v14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 22a2 2 0 0 1-2-2M4 20h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 8h7M8 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nv-two">Journal<span class="hint"><span>Calendar · Vault · Insights</span></span></span><span class="pip"></span></button>
       <div class="navsubs" id="subs-journal"></div>
       <button id="grp-stk" class="navitem" onclick="navGo('stk')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5V14l-6 6H7.5A2.5 2.5 0 0 1 5 17.5v-11z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 14h-4a2 2 0 0 0-2 2v4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 8.5h7M8.5 11.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Sticky notes<span class="pip"></span></button>
-      <button id="grp-you" class="navitem" onclick="navGo('you')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>You<span class="hint">Bio · Collection</span><span class="pip"></span></button>
+      <button id="grp-you" class="navitem" onclick="navGo('you')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>You<span class="hint" id="you-hint">Collection · Stats</span><span class="pip"></span></button>
       <div class="navsubs" id="subs-you"></div>
     </nav>
 
@@ -1335,14 +1410,15 @@ button.set-row:hover{background:#ebe3d4}
         <div class="pcard td-catch">
           <div class="pcard-h" style="margin-bottom:10px">
             <div class="pcard-t">Today’s catch</div>
-            <button class="pbtn sm" onclick="addToTodayModal()">+ From Plan</button>
+            <span class="row" style="gap:8px;margin-left:auto">
+              <button class="pbtn sm qf-ph" onclick="quickFind()" aria-label="Find anything"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+              <button class="pbtn sm" onclick="addToTodayModal()">+ From Plan</button>
+            </span>
           </div>
           <div id="dr-list"></div>
           <!-- outside #dr-list on purpose: paintDaily() rewrites that element,
                which would blow away focus mid-typing -->
-          <label class="td-add"><span>+</span>
-            <input id="dr-add" autocomplete="off" placeholder="Add a task for today…"
-              onkeydown="if(event.key==='Enter')dailyQuickAdd(this)"><kbd>Enter</kbd></label>
+          <div id="dr-addbox"></div>
           <!-- quizzes and exams coming up: reminders, not tasks (paintTests) -->
           <div id="dr-tests"></div>
           <div id="dr-reeds"></div>
@@ -1397,11 +1473,15 @@ button.set-row:hover{background:#ebe3d4}
 <!-- optional add-on: loaded before the app so its saved data is shaped on the first read; Settings switches it on -->
 <script src="addons/bio/bio.js?v=1"></script>
 <!-- the Journal, its Vault, Focus and Stats share the app's globals the same way, so they load before it too -->
-<script src="journal.js?v=2"></script>
-<script src="journal-vault.js?v=1"></script>
-<script src="focus.js?v=1"></script>
-<script src="stats.js?v=1"></script>
-<script src="tab-merge.js?v=1"></script>
+<script src="journal/journal-core.js?v=13"></script>
+<script src="journal.js?v=4"></script>
+<script src="journal-vault.js?v=2"></script>
+<script src="focus.js?v=2"></script>
+<script src="stats.js?v=2"></script>
+<script src="quick-add.js?v=2"></script>
+<script src="quick-find.js?v=1"></script>
+<script src="sync-core.js"></script>
+<script src="tab-merge.js?v=2"></script>
 <!-- the Journal app's daily writing reminder, so it also comes while only Catching Days is open -->
 <script src="journal/journal-remind.js?v=1"></script>
 <script>
@@ -1482,7 +1562,7 @@ const blankStudy={
 
 /* v3 added settings.urgency + exams[]. Nothing branches on `v` yet — when a
    future change actually needs a migration, switch on it here. */
-const blank={v:3,settings:{focus:25,brk:5,sound:true,notify:false,tz:'America/New_York',goal:120,pondMotion:true,testsAhead:14,
+const blank={v:3,settings:{focus:25,brk:5,sound:true,notify:false,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York',goal:120,pondMotion:true,testsAhead:14,
     urgency:{wDue:40,wWork:25,wImp:20,wProc:15,capHrsPerDay:3}},
   classes:[],assignments:[],sessions:[],active:null,lastExport:null,lastSync:null,lastImport:null,lastBackup:null,
   loads:0,firstRun:null, motivationVisual:'plant',
@@ -1648,6 +1728,12 @@ function boot(){
   return clone(blank);
 }
 let saveT=null, fileT=null, saveWarned=false;
+/* the save file (local server only): 'wait' until it has been read once,
+   'ok' when it's ours to write, 'blocked' if it exists but can't be read, so
+   nothing here may write over it. diskDown: the last write didn't get through. */
+let disk=SERVER?'wait':'none', diskDown=false, diskRetryT=null;
+let fileBad='';               // the save file was damaged: what is on screen instead
+let leaving=false;            // erasing or restoring: the page closes without writing its old copy back
 
 /* Two places, best effort on each:
    1. localStorage — instant, but browsers throw it away on file:// origins.
@@ -1656,7 +1742,7 @@ let saveT=null, fileT=null, saveWarned=false;
 function save(){
   db.savedAt=Date.now();
   clearTimeout(saveT); saveT=setTimeout(cacheSave,60);
-  clearTimeout(fileT); fileT=setTimeout(()=>{ if(SERVER) syncOut(); },1200);
+  if(SERVER){ clearTimeout(fileT); fileT=setTimeout(()=>{ fileT=null; syncOut(); },1200); }
   if(window.RLSync) RLSync.dirty();
 }
 function cacheSave(){
@@ -1676,11 +1762,13 @@ function cacheSave(){
    anything new (record by record, like cloud sync; see tab-merge.js), and a
    save from another tab is merged in the moment it lands. */
 function storeDb(){
+  if(leaving) return;
   const now=localStorage.getItem(KEY);
   if(now!==null&&now!==lastStored) absorbStored(now);
   const txt=JSON.stringify(db);
   localStorage.setItem(KEY,txt);
   lastStored=txt;
+  if(SERVER&&disk!=='wait') CDTabMerge.markStored(localStorage,db.savedAt);   // until the file has it too
 }
 function absorbStored(txt){
   if(!window.CDTabMerge) return null;
@@ -1691,7 +1779,8 @@ function absorbStored(txt){
   return r;
 }
 window.addEventListener('storage',e=>{
-  if(e.key!==KEY||e.newValue==null||e.newValue===lastStored) return;
+  if(e.key!==KEY||e.newValue===lastStored) return;
+  if(e.newValue==null){ leaving=true; location.reload(); return; }   // erased in another tab: don't write ours back
   let r=null;
   try{ r=absorbStored(e.newValue); }catch(err){ return; }
   if(!r) return;
@@ -1841,9 +1930,11 @@ const inArchivedCls = a=>clsArchived(a.classId);
 function classDot(id){ return `<span class="dot" style="background:${clsCol(id)}"></span>`; }
 function classPill(id){ return id?`<span class="pill">${classDot(id)}${esc(clsName(id))}</span>`:''; }
 
+let _bell=null;               // one audio context for every chime: browsers only allow a handful
 function chime(up){
   if(db.settings.sound) try{
-    const a=new (window.AudioContext||window.webkitAudioContext)();
+    const a=_bell=_bell||new (window.AudioContext||window.webkitAudioContext)();
+    if(a.state==='suspended') a.resume();
     [0,.17].forEach((d,i)=>{const o=a.createOscillator(),g=a.createGain();
       o.type='sine'; o.frequency.value=up?(i?784:523):(i?523:784);
       g.gain.setValueAtTime(.0001,a.currentTime+d);
@@ -1852,7 +1943,8 @@ function chime(up){
       o.connect(g);g.connect(a.destination);o.start(a.currentTime+d);o.stop(a.currentTime+d+.38);});
   }catch(e){}
   if(db.settings.notify && window.Notification && Notification.permission==='granted')
-    try{ new Notification(up?'Break over':'Focus block done',{body:up?'Start your next cycle.':'Time to rate and take a break.'}); }catch(e){}
+    try{ const n=new Notification(up?'Break over':'Focus block done',{body:up?'Start your next cycle.':'Time to rate and take a break.',icon:'icons/icon-192.png',tag:'cd-timer'});
+      n.onclick=()=>{ window.focus(); tab('run'); n.close(); }; }catch(e){}
 }
 
 /* ═══════════════ onboarding ═══════════════ */
@@ -1956,7 +2048,9 @@ const anyItem = id=>asg(id)||exam(id)||null;
 /* Announcements can never be completed, so counting them in a "3 of 5 done"
    denominator would make 100% unreachable. Everything that measures progress
    filters through this. */
-const countable=x=>!isAnn(x);
+/* a journey habit you skipped is closed, but it isn't work you did */
+const isSkip=a=>a.habitOutcome==='skipped';
+const countable=x=>!isAnn(x)&&!isSkip(x);
 
 /* ── countdowns ──
    db.countdowns holds ids you've explicitly pinned (tasks OR exams). With
@@ -2181,14 +2275,21 @@ function classModal(edit){
   $('c-name').focus();
   $('c-go').onclick=()=>{
     const n=$('c-name').value.trim(); if(!n) return;
+    const c=edit?cls(edit):null;            // again: a sync may have swapped the record since this opened
     if(c){ c.name=n; c.color=$('c-col').value; } else addClass(n,$('c-col').value);
     save(); closeModal(); repaint();
   };
   $('c-name').onkeydown=e=>{ if(e.key==='Enter') $('c-go').click(); };
 }
+/* its tasks and tests stay, without a class */
 function delClass(id){
-  db.assignments.forEach(a=>{ if(a.classId===id) a.classId=null; });
-  db.classes=db.classes.filter(c=>c.id!==id); save(); closeModal(); repaint();
+  const c=cls(id); if(!c) return;
+  removeWithUndo('classes',id,c.name,()=>{
+    const lists=()=>[db.assignments,db.exams||[]], had=lists().map(l=>l.filter(x=>x.classId===id).map(x=>x.id));
+    const put=(from,to)=>lists().forEach((l,i)=>l.forEach(x=>{ if(x.classId===from&&had[i].includes(x.id)) x.classId=to; }));
+    put(id,null); if(asgFilter.cls===id) asgFilter.cls='all';
+    return ()=>put(null,id);
+  });
 }
 function archiveClass(id){
   const c=cls(id); if(!c) return;
@@ -2243,8 +2344,8 @@ function asgModal(edit){
       <span style="flex:1">
         <span style="font-size:13.5px">Announcement</span>
         <span class="faint" style="display:block;font-size:11.5px;margin-top:2px">
-          A dated reminder you can't tick off — like "Microsoft internships open".
-          Shows on Daily and Tasks until you delete it.</span>
+          A dated reminder you can't tick off, like "Microsoft internships open".
+          It stays in Tasks, and on Today from a week before, until you delete it.</span>
       </span>
     </label>
     <div class="row" style="gap:9px;margin-top:20px">
@@ -2273,13 +2374,16 @@ function asgModal(edit){
     $('a-imp').querySelectorAll('button').forEach(x=>{ const on=+x.dataset.i===impVal;
       x.classList.toggle('on',on); x.style.borderColor=on&&impVal?IMP[impVal].c:''; });
   });
-  $('a-sub').onkeydown=e=>{ if(e.key==='Enter'&&e.target.value.trim()){
-    subDraft.push({id:uid(),text:e.target.value.trim(),done:false,doneAt:null,created:Date.now()});
-    e.target.value=''; drawSubs(); e.stopPropagation(); } };
+  const addSub=()=>{ const v=$('a-sub').value.trim(); if(!v) return;
+    subDraft.push({id:uid(),text:v,done:false,doneAt:null,created:Date.now()});
+    $('a-sub').value=''; drawSubs(); };
+  $('a-sub').onkeydown=e=>{ if(e.key==='Enter'){ e.stopPropagation(); addSub(); } };
   $('a-d').oninput=prettyDue; prettyDue(); drawSubs(); $('a-t').focus();
   $('a-go').onclick=()=>{
-    const t=$('a-t').value.trim(); if(!t) return;
-    const o={title:t,classId:$('a-c').value||null,est:+$('a-e').value||0,due:$('a-d').value,
+    const t=$('a-t').value.trim(); if(!t){ $('a-t').focus(); return; }
+    addSub();                               // typed but never Entered: it still counts
+    const a=edit?asg(edit):null;            // again: a sync may have swapped the record since this opened
+    const o={title:t,classId:$('a-c').value||null,est:Math.max(0,+$('a-e').value||0),due:$('a-d').value,
       imp:impVal,assignedDate:$('a-assigned').value,ann:$('a-ann').checked};
     if($('a-p')) o.projectId=$('a-p').value||null;
     if(a){
@@ -2293,7 +2397,7 @@ function asgModal(edit){
   };
   $('a-t').onkeydown=e=>{ if(e.key==='Enter') $('a-go').click(); };
 }
-function delAsg(id){ db.assignments=db.assignments.filter(a=>a.id!==id); save(); closeModal(); repaint(); }
+function delAsg(id){ const a=asg(id); if(a) removeWithUndo('assignments',id,a.title); }
 
 /* ═══════════════ exams ═══════════════
    Structurally a sibling of assignments: same modal/row/list shapes, but the
@@ -2364,12 +2468,15 @@ function examModal(edit){
     $('e-conf').querySelectorAll('button').forEach(x=>{ const on=+x.dataset.i===confVal;
       x.classList.toggle('on',on); x.style.borderColor=on&&confVal?CONF[confVal].c:''; });
   });
-  $('e-rev').onkeydown=ev=>{ if(ev.key==='Enter'&&ev.target.value.trim()){
-    revDraft.push({id:uid(),text:ev.target.value.trim(),done:false,doneAt:null,created:Date.now()});
-    ev.target.value=''; drawRevs(); ev.stopPropagation(); } };
+  const addRev=()=>{ const v=$('e-rev').value.trim(); if(!v) return;
+    revDraft.push({id:uid(),text:v,done:false,doneAt:null,created:Date.now()});
+    $('e-rev').value=''; drawRevs(); };
+  $('e-rev').onkeydown=ev=>{ if(ev.key==='Enter'){ ev.stopPropagation(); addRev(); } };
   $('e-d').oninput=prettyDate; prettyDate(); drawRevs(); $('e-t').focus();
   $('e-go').onclick=()=>{
-    const t=$('e-t').value.trim(); if(!t) return;
+    const t=$('e-t').value.trim(); if(!t){ $('e-t').focus(); return; }
+    addRev();
+    const e=edit?exam(edit):null;
     const o={title:t,classId:$('e-c').value||null,examDate:$('e-d').value,confidence:confVal,kind:kindVal};
     db.exams=db.exams||[];
     if(e){ Object.assign(fixExam(e),o,{notes:$('e-n').value.trim(),reviewTasks:revDraft}); }
@@ -2378,7 +2485,7 @@ function examModal(edit){
   };
   $('e-t').onkeydown=ev=>{ if(ev.key==='Enter') $('e-go').click(); };
 }
-function delExam(id){ db.exams=(db.exams||[]).filter(e=>e.id!==id); save(); closeModal(); repaint(); }
+function delExam(id){ const e=exam(id); if(e) removeWithUndo('exams',id,e.title); }
 function toggleExam(id,on){
   const e=exam(id); if(!e) return;
   e.done=on; e.doneAt=on?Date.now():null;
@@ -2561,15 +2668,23 @@ function normDue(v){
   // verbatim, never convert, or every due date slides back a day.
   let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
   m=v.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
-  if(m){ let y=m[3]?+m[3]:new Date().getFullYear(); if(y<100) y+=2000;
-    if(+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31) return `${y}-${pad2(+m[1])}-${pad2(+m[2])}`; }
+  if(m) return dueKey(m[3],+m[1],+m[2]);
   // (?!\d) or "Aug 2026" parses its year as the day and lands on the 20th
   m=v.match(/\b([a-z]{3,9})\.?\s+(\d{1,2})(?!\d)(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?/i);
-  if(m){ const mo=MONTHS[m[1].slice(0,3).toLowerCase()];
-    if(mo&&+m[2]>=1&&+m[2]<=31){ const y=m[3]?+m[3]:new Date().getFullYear(); return `${y}-${pad2(mo)}-${pad2(+m[2])}`; } }
-  m=v.match(/\b(\d{1,2})\s+([a-z]{3,9})\.?(?:,?\s*(\d{4}))?/i);
-  if(m){ const mo=MONTHS[m[2].slice(0,3).toLowerCase()];
-    if(mo){ const y=m[3]?+m[3]:new Date().getFullYear(); return `${y}-${pad2(mo)}-${pad2(+m[1])}`; } }
+  if(m&&MONTHS[m[1].slice(0,3).toLowerCase()]){ const d=dueKey(m[3],MONTHS[m[1].slice(0,3).toLowerCase()],+m[2]); if(d) return d; }
+  m=v.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\.?(?:,?\s*(\d{4}))?/i);
+  if(m&&MONTHS[m[2].slice(0,3).toLowerCase()]) return dueKey(m[3],MONTHS[m[2].slice(0,3).toLowerCase()],+m[1]);
+  return '';
+}
+/* A real date, or ''. With no year written it's the one that makes sense for
+   something still to do: "Jan 14" pasted in December is next January, while a
+   date up to three months back is simply late. */
+function dueKey(y,mo,d){
+  const has=!!y; y=has?+y:+today().slice(0,4); if(y<100) y+=2000;
+  const key=yy=>{ const t=new Date(Date.UTC(yy,mo-1,d)); return t.getUTCMonth()===mo-1&&t.getUTCDate()===d?`${yy}-${pad2(mo)}-${pad2(d)}`:''; };
+  if(has) return key(y);
+  const late=addDays(today(),-92);
+  for(const yy of [y-1,y,y+1,y+2]){ const k=key(yy); if(k&&k>=late) return k; }
   return '';
 }
 function normEst(v){
@@ -2796,7 +2911,7 @@ function renderPreview(fmt){
     <div style="max-height:270px;overflow:auto;border:1px solid var(--line);border-radius:10px">
     <table><tr><th style="width:26px"></th><th>Title</th><th>Class</th><th>Imp.</th><th class="r">Est</th><th class="r">Due</th></tr>
     ${impRows.map((r,i)=>`<tr style="${r.dup?'opacity:.55':''}">
-      <td><input type="checkbox" ${r.ok?'checked':''} onchange="impRows[${i}].ok=this.checked"></td>
+      <td><input type="checkbox" ${r.ok?'checked':''} onchange="impRows[${i}].ok=this.checked;impCount()" aria-label="Import ${esc(r.title)}"></td>
       <td>${esc(r.title)}${r.dup?' <span class="pill">dupe</span>':''}${
         (r.subs||[]).length?` <span class="pill sub">${r.subs.length} sub</span>`:''}</td>
       <td>${r.cls?esc(r.cls):'<span class="faint">—</span>'}</td>
@@ -2804,9 +2919,11 @@ function renderPreview(fmt){
       <td class="r mono">${r.est?r.est+'m':'<span class="faint">—</span>'}</td>
       <td class="r">${r.due?esc(dDate(r.due)):'<span class="faint">—</span>'}</td></tr>`).join('')}
     </table></div>
-    <button class="primary" style="width:100%;margin-top:13px;padding:11px" onclick="commitImport()">
-      Import ${impRows.filter(r=>r.ok).length} assignment${impRows.filter(r=>r.ok).length===1?'':'s'}</button>`;
+    <button class="primary" id="imp-go" style="width:100%;margin-top:13px;padding:11px" onclick="commitImport()"></button>`;
+  impCount();
 }
+function impCount(){ const n=impRows.filter(r=>r.ok).length;
+  $('imp-go').textContent=`Import ${n} assignment${n===1?'':'s'}`; $('imp-go').disabled=!n; }
 function commitImport(){
   const rows=impRows.filter(r=>r.ok); if(!rows.length) return;
   rows.forEach(r=>{
@@ -2842,6 +2959,8 @@ async function rFile(name){
 async function initServer(){
   if(!SERVER) return;
   const got=await adoptFromFile();            // existing data on disk wins
+  dailyChores();
+  if(got==='ours') await syncOut();           // edits the file never got
   await wFile('AGENTS.md',agentBrief());
   if(await rFile('inbox.json')==null) await wFile('inbox.json',JSON.stringify({assignments:[]},null,2));
   rehydrate();  // always — this is what reveals the screen under SERVER, see the boot block below
@@ -2854,22 +2973,28 @@ async function initServer(){
 /* Once a day, on the first launch, snapshot the database as it stood before
    anything today touched it. focus-data.json is a single file that every save
    overwrites — this is the copy that survives a bad edit or an accidental
-   wipe. Cheap: one extra write per day, and only ever writes a full, already
-   loaded database. */
+   wipe. One file per weekday, so the last seven days are there to go back to
+   (Settings → Permanent memory), plus focus-data.backup.json, always the newest. */
+const backupFile=dk=>`focus-data.backup-${['sun','mon','tue','wed','thu','fri','sat'][weekdayOf(dk)]}.json`;
 async function dailyBackup(){
-  if(!SERVER) return;
+  if(disk!=='ok') return;
   const t=today();
-  if(db.lastBackup===t) return;
-  if(!db.assignments.length&&!db.sessions.length&&!(db.diary||[]).length) return;  // nothing worth keeping yet
-  const ok=await wFile('focus-data.backup.json',JSON.stringify(db,null,2));
+  if(db.lastBackup===t||!hasData(db)) return;
+  const txt=JSON.stringify(db,null,2);
+  const ok=await wFile('focus-data.backup.json',txt)&&await wFile(backupFile(t),txt);
   if(ok){ db.lastBackup=t; cacheSave(); }
 }
 async function syncOut(){
-  if(!SERVER) return false;
-  const ok=await wFile('focus-data.json',JSON.stringify(db,null,2));
-  if(ok){ db.lastSync=Date.now(); cacheSave();      // cacheSave, not save — save() re-queues this
+  if(!SERVER||disk!=='ok'||leaving) return false;
+  clearTimeout(diskRetryT);
+  const at=db.savedAt, ok=await wFile('focus-data.json',JSON.stringify(db,null,2));
+  const was=diskDown; diskDown=!ok;
+  if(ok){ CDTabMerge.markFiled(localStorage,at);
+    db.lastSync=Date.now(); cacheSave();      // cacheSave, not save — save() re-queues this
     if(cur==='set'){ paintSyncInfo(); paintHealth(); }
-    paintWarn(); }
+    if(was) toast('Saving to disk again'); }
+  else diskRetryT=setTimeout(syncOut,15000);
+  if(ok||!was) paintWarn();
   // Keep the agent digest in step with the real save. Deliberately not
   // awaited and never allowed to affect `ok` — this is a convenience file for
   // an outside reader, and it must never be able to make a real save look
@@ -2879,24 +3004,52 @@ async function syncOut(){
   return ok;
 }
 
-/* Under the local server, focus-data.json is the source of truth and always wins
-   at startup. The copy the browser keeps in localStorage can be stale (another
-   browser has written the file since) or can be a freshly seeded blank database
-   with a brand-new timestamp; letting either outrank the file would overwrite
-   real data on the next save. */
+/* Under the local server, focus-data.json is the source of truth at startup.
+   The copy the browser keeps in localStorage can be stale (another browser has
+   written the file since) or can be a freshly seeded blank database with a
+   brand-new timestamp; letting either outrank the file would overwrite real
+   data on the next save. The one exception is an edit this browser knows never
+   reached the file (closed too fast, or the server had stopped): see
+   reconcile() in tab-merge.js. */
+async function readSave(){
+  for(let i=0;;i++){
+    let r=null; try{ r=await fetch('/focus-data.json',{cache:'no-store'}); if(r.ok) return {txt:await r.text()}; }catch(e){ r=null; }
+    if(r&&r.status===404) return {txt:null};
+    if(i>=3) return {down:true};
+    await new Promise(ok=>setTimeout(ok,300*(i+1)));
+  }
+}
+const hasData=d=>!!(d.assignments.length||d.sessions.length||(d.diary||[]).length);
+const isSave=f=>!!f&&Array.isArray(f.sessions)&&Array.isArray(f.assignments);
 async function adoptFromFile(){
   if(!SERVER) return 'none';
-  const txt=await rFile('focus-data.json');
-  if(txt==null) return 'none';
-  let f; try{ f=JSON.parse(txt); }catch(e){ return 'bad'; }
-  if(!f||!Array.isArray(f.sessions)||!Array.isArray(f.assignments)) return 'bad';
+  const {txt,down}=await readSave();
+  if(down){ disk='blocked'; return 'down'; }
+  if(txt==null){ disk='ok'; return CACHE_HIT?'ours':'none'; }
+  const f=CDTabMerge.parse(txt);
+  if(!isSave(f)){
+    /* damaged (a power cut mid-write, a bad edit by hand). Keep it under
+       another name, then carry on from this browser's copy or the last backup. */
+    const kept=await wFile('focus-data.unreadable.json',txt);
+    fileBad='the copy your browser kept';
+    if(!hasData(db)){
+      const b=CDTabMerge.parse(await rFile('focus-data.backup.json'));
+      if(isSave(b)){ db=ensureSettings(Object.assign(clone(blank),b)); fileBad='your last daily backup'; }
+    }
+    disk=kept&&hasData(db)?'ok':'blocked';
+    return disk==='ok'?'ours':'bad';
+  }
   const loads=db.loads;
-  db=ensureSettings(Object.assign(clone(blank),f));
+  const r=CDTabMerge.reconcile(f,CACHE_HIT?db:null,CDTabMerge.readMark(localStorage));
+  db=ensureSettings(Object.assign(clone(blank),r.db));
   db.loads=Math.max(loads||0,f.loads||0);
   if(!db.onboarded && (db.classes.length||db.assignments.length||db.sessions.length)) db.onboarded=true;
   CACHE_HIT=true;                     // the file is now our restored copy
+  CDTabMerge.writeMark(localStorage,0,f.savedAt);
+  disk='ok';
+  lastStored=localStorage.getItem(KEY);   // whatever was cached is already accounted for
   cacheSave();
-  return 'loaded';
+  return r.from==='file'?'loaded':'ours';
 }
 function rehydrate(){
   window.PondEvents?.reconcile();
@@ -2910,6 +3063,7 @@ function rehydrate(){
        Otherwise just open the current tab normally (Daily on a cold start). */
     if(A){
       cur='run';
+      beeped=A.target-elapsed()<=0; beatAt=A.seen||0;     // it rang already, or the app was closed for it: beat() asks
       navSync();
       if(A.phase==='rating'&&A.pending){ run(); rateModal(); } else { openSeg(); run(); }
     }
@@ -2948,18 +3102,31 @@ async function clearInbox(){
   if(SERVER&&inboxPending){ await wFile('inbox.json',JSON.stringify({assignments:[]},null,2)); inboxPending=false; }
 }
 let toastEl=null, toastT=null;
-function toast(msg){
+/* act: a button on it, {label, go}, which also keeps it up longer (Undo) */
+function toast(msg,act){
   // one at a time — stacked toasts used to overlap illegibly at the same spot
   if(toastEl){ toastEl.remove(); clearTimeout(toastT); }
   const d=document.createElement('div');
-  d.className='toast';
+  d.className='toast'; d.setAttribute('role','status');
   d.textContent=msg;
+  const bye=()=>{ d.classList.add('out'); setTimeout(()=>{ d.remove(); if(toastEl===d) toastEl=null; },240); };
+  if(act){ const b=document.createElement('button'); b.textContent=act.label;
+    b.onclick=()=>{ clearTimeout(toastT); bye(); act.go(); }; d.append(b); }
   document.body.appendChild(d);
   toastEl=d;
-  toastT=setTimeout(()=>{
-    d.classList.add('out');
-    setTimeout(()=>{ d.remove(); if(toastEl===d) toastEl=null; },240);
-  },2400);
+  toastT=setTimeout(bye,act?8000:2400+Math.max(0,msg.length-40)*45);   // long ones need longer to read
+}
+/* take a record off one of the lists in db, with a moment to change your mind.
+   also: anything else to change with it, returning how to put that back. */
+function removeWithUndo(key,id,name,also){
+  const list=db[key]||[], i=list.findIndex(x=>x.id===id); if(i<0) return;
+  const rec=list[i], back=also&&also();
+  db[key]=list.filter(x=>x.id!==id);
+  save(); closeModal(); repaint();
+  toast(`Deleted “${name.length>44?name.slice(0,42)+'…':name}”`,{label:'Undo',go(){
+    if(db[key].some(x=>x.id===id)) return;
+    db[key].splice(Math.min(i,db[key].length),0,rec); if(back) back();
+    save(); repaint(); }});
 }
 
 function agentBrief(){
@@ -3244,7 +3411,7 @@ function agentContext(){
 
   // ── what has actually been finished lately ──
   const cutoff=addDays(t,-21);
-  const done=db.assignments.filter(a=>a.done&&a.doneAt&&dayKey(a.doneAt)>=cutoff&&!inArchivedCls(a))
+  const done=db.assignments.filter(a=>a.done&&!isSkip(a)&&a.doneAt&&dayKey(a.doneAt)>=cutoff&&!inArchivedCls(a))
     .sort((x,y)=>y.doneAt-x.doneAt);
   P(`## Completed in the last 21 days (${done.length})`);
   P('');
@@ -3425,10 +3592,13 @@ function asgTap(id){
   const on=!a.done; if(on) asgJustDone.set(id,doScore(a)||0);
   toggleAsg(id,on); paintAsg();
 }
+let asgFin=60;                // how many finished ones are listed
+function asgShow(done){ asgJustDone.clear(); asgFin=60; asgFilter.done=done; paintAsg(); }
 function asgSetCls(k){ asgJustDone.clear(); asgFilter.cls=asgFilter.cls===k&&k!=='all'?'all':k; asgMore=new Set(); paintAsg(); }
 function examReady(id,n){ const e=exam(id); if(!e) return; fixExam(e); e.confidence=e.confidence===n?0:n; save(); paintAsg(); }
 function paintAsg(){
-  const _q=$('asg-q'), qWas=!!_q&&document.activeElement===_q, qCaret=qWas?_q.selectionStart:0;
+  /* the whole screen is redrawn: carry over what's typed in its two boxes, and the caret */
+  const boxes=['asg-q','asg-add'].map($).filter(Boolean).map(e=>({id:e.id,v:e.value,at:document.activeElement===e?e.selectionStart:-1}));
   const live=db.assignments.filter(a=>!inArchivedCls(a)&&!a.ann&&journeyAssignmentIsActive(a));
   const openAll=live.filter(a=>!a.done);
   const q=(asgFilter.q||'').trim().toLowerCase();
@@ -3440,15 +3610,15 @@ function paintAsg(){
   const chips=[['all','All classes',openAll.length,'#1f2e2c'],...activeClasses().map(c=>[c.id,clsShort(c.id),nOpen(c.id),c.color]),
     ...(openAll.some(a=>!a.classId)?[['none','Unfiled',nOpen('none'),'#7a817d']]:[])];
   const mark={o:reedMark(),w:'<span class="gm-dot" style="background:#ec7a45"></span>',l:'<span class="gm-dot" style="background:#2f7a74"></span>',n:'<span class="gm-dot" style="background:#cfc6b4"></span>'};
-  const st=rows.some(a=>a.done)?pondState():null;
-  const row=a=>{ fix(a); const d=a.done, k=d&&st?st.rel.get(a.id):null, sc=d?null:doScore(a);
+  const st=asgFilter.done||rows.some(a=>a.done)?pondState():null;
+  const row=(a,fin)=>{ fix(a); const d=a.done, k=d&&st?st.rel.get(a.id):null, sc=d?null:doScore(a);
     const meta=[projName(a),a.est?'est '+a.est+'m':'',a.imp?IMP[a.imp].t:'',subProg(a)?subProg(a)+' subtasks':'',a.habitId?'↻ journey':''].filter(Boolean).join(' · ');
     return `<div class="tr${d?' done':''}">
-      <div class="tr-ck" onclick="asgTap('${a.id}')" title="${d?'Untick':'Finish it'}">${d?(k?P.fish(k,.4,0,'flat'):'✓'):''}</div>
-      <div class="tr-b" onclick="asgModal('${a.id}')" title="Edit">
+      <button class="tr-ck" onclick="asgTap('${a.id}')" title="${d?'Put it back on the list':'Finish it'}" aria-label="${d?'Put back':'Finish'} ${esc(a.title)}">${d?(k?P.fish(k,.4,0,'flat'):'✓'):''}</button>
+      <div class="tr-b" role="button" tabindex="0" onclick="asgModal('${a.id}')" title="Edit">
         <span class="t">${esc(a.title)}</span>
         <span class="m"><span class="c" style="color:${a.classId?clsCol(a.classId):'#7a817d'}"><i style="background:${a.classId?clsCol(a.classId):'#7a817d'}"></i>${a.classId?esc(clsShort(a.classId)):'Unfiled'}</span>${meta?`<span>${esc(meta)}</span>`:''}</span></div>
-      <span class="tr-due" style="color:${!d&&a.due&&dDelta(a.due)<0?'#b0524a':'#6f7a75'}">${d?'released':taskDueLabel(a)}</span>
+      <span class="tr-due" style="color:${!d&&a.due&&dDelta(a.due)<0?'#b0524a':'#6f7a75'}">${fin?fTime(a.doneAt):d?'released':taskDueLabel(a)}</span>
       <span class="tr-sc" title="Do-score" style="color:${sc==null?'#8f978f':scoreInk(sc)};background:${sc==null?'transparent':scoreInk(sc)+'1a'}">${sc==null?'':sc}</span>
     </div>`; };
   const groups=TASK_GROUPS.map(([g,title,color,chip,note])=>{
@@ -3459,9 +3629,22 @@ function paintAsg(){
     return `<div class="tg">
       <div class="tg-h">${mark[g]}<span class="tg-t" style="color:${color}">${title}</span>
         <span class="tg-n" style="color:${color};background:${chip}">${list.filter(a=>!a.done).length}</span><span class="tg-note">${note}</span></div>
-      ${shown.map(row).join('')}
+      ${shown.map(a=>row(a)).join('')}
       ${list.length>shown.length?`<button class="tg-more" onclick="asgMore.add('${g}');paintAsg()">Show ${list.length-shown.length} more</button>`:''}
     </div>`; }).join('');
+  /* finished ones, newest first, day by day: to look back on, or to put one back */
+  const doneAll=live.filter(a=>a.done&&!isSkip(a)&&inCls(a)).length;
+  let finished='';
+  if(asgFilter.done){
+    const list=live.filter(a=>a.done&&!isSkip(a)&&a.doneAt&&inCls(a)&&hit(a)).sort((x,y)=>y.doneAt-x.doneAt), shown=list.slice(0,asgFin);
+    const days=new Map(); shown.forEach(a=>{ const k=dayKey(a.doneAt); days.set(k,[...(days.get(k)||[]),a]); });
+    finished=[...days].map(([dk,l])=>`<div class="tg"><div class="tg-h"><span class="tg-t">${dDelta(dk)===0?'Today':dDelta(dk)===-1?'Yesterday':dMini(dk)}</span>
+        <span class="tg-n" style="color:#2f7a74;background:#2f7a741a">${l.length}</span></div>${l.map(a=>row(a,true)).join('')}</div>`).join('')
+      +(list.length>shown.length?`<button class="tg-more" style="padding:14px 10px" onclick="asgFin+=60;paintAsg()">Show earlier ones</button>`:'')
+      ||`<p class="td-empty">${q?'No finished tasks match that search.':'Nothing finished here yet.'}</p>`;
+  }
+  /* announcements can't be ticked off, so they'd never leave the groups above: a card of their own */
+  const anns=db.assignments.filter(a=>isAnn(a)&&!inArchivedCls(a)&&inCls(a)&&hit(a)).sort((x,y)=>(x.due||'9999').localeCompare(y.due||'9999'));
   /* classes and their species */
   const classes=activeClasses().map(c=>{ const k=db.pond.adopt[c.id], on=asgFilter.cls===c.id;
     return `<div class="cc${on?' on':''}" onclick="asgSetCls('${c.id}')">
@@ -3479,17 +3662,26 @@ function paintAsg(){
         <div class="cc-b"><span class="t">${esc(clsShort(c.id))}</span><span class="m">archived · edit to restore</span></div></div>`).join(''):''}`:'');
   /* tests: how ready you feel, as pebbles */
   const RL=['Not rated','Lost','Shaky','Getting there','Solid','Ready'];
-  const exams=(db.exams||[]).map(fixExam).filter(e=>!e.done&&!clsArchived(e.classId)&&e.examDate&&dDelta(e.examDate)>=0&&inCls(e))
-    .sort((a,b)=>a.examDate.localeCompare(b.examDate)).slice(0,6);
-  const tests=exams.map(e=>{ const d=dDelta(e.examDate), col=d<=3?'#c65f2e':d<=7?'#a8762f':'#2f7a74', r=e.confidence||0;
+  const allEx=(db.exams||[]).map(fixExam).filter(e=>!clsArchived(e.classId)&&inCls(e)), byDate=(a,b)=>a.examDate.localeCompare(b.examDate);
+  /* taken but never ticked, then what's ahead, then the ones still without a date */
+  const exams=allEx.filter(e=>!e.done&&e.examDate).sort(byDate).concat(allEx.filter(e=>!e.done&&!e.examDate));
+  const taken=allEx.filter(e=>e.done).sort((a,b)=>(b.examDate||'').localeCompare(a.examDate||''));
+  const EXN=6, exShown=asgMore.has('ex')?exams:exams.slice(0,EXN);
+  const exRow=e=>{ const d=e.examDate?dDelta(e.examDate):null, r=e.confidence||0, felt=e.felt&&window.TestCheck&&TestCheck.FEEL[e.felt];
+    const col=e.done?'#2f7a74':d==null?'#7a817d':d<0?'#b0524a':d<=3?'#c65f2e':d<=7?'#a8762f':'#2f7a74';
     return `<div class="ex">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
-        <div style="display:flex;flex-direction:column;gap:4px;min-width:0;cursor:pointer" onclick="examModal('${e.id}')">
+        <div style="display:flex;flex-direction:column;gap:4px;min-width:0;cursor:pointer" role="button" tabindex="0" onclick="examModal('${e.id}')">
           <span style="font:500 14.5px/1.2 'Outfit',sans-serif;color:var(--tx)">${esc(e.title)}</span>
-          <span style="font:400 12.5px/1 'Outfit',sans-serif;color:var(--faint)">${e.classId?esc(clsShort(e.classId))+' · ':''}${dMini(e.examDate)}</span></div>
-        <span style="font:400 20px/1 var(--serif);color:${col};white-space:nowrap">${d===0?'today':'in '+d+'d'}</span></div>
-      <div class="pebs">${[1,2,3,4,5].map(n=>`<button onclick="examReady('${e.id}',${n})" title="${RL[n]}" style="background:${n<=r?'#8fae7c':'transparent'};border-color:${n<=r?'#6f9e7a':'#cfc6b4'}"></button>`).join('')}
-        <span>${RL[r]}</span></div></div>`; }).join('');
+          <span style="font:400 12.5px/1 'Outfit',sans-serif;color:var(--faint)">${e.classId?esc(clsShort(e.classId))+' · ':''}${e.examDate?dMini(e.examDate):'no date yet'}</span></div>
+        <span style="font:400 ${e.done||d==null||d<0?16:20}px/1 var(--serif);color:${col};white-space:nowrap">${e.done?(felt?'felt '+felt.t.toLowerCase():'taken'):d==null?'':d<0?-d+'d ago':d===0?'today':'in '+d+'d'}</span></div>
+      ${e.done?'':d!=null&&d<0&&window.TestCheck?`<button class="pbtn sm" style="align-self:flex-start" onclick="TestCheck.open('${e.id}')">Took it? Tick it off</button>`
+      :`<div class="pebs">${[1,2,3,4,5].map(n=>`<button onclick="examReady('${e.id}',${n})" title="${RL[n]}" aria-label="${RL[n]}" aria-pressed="${n===r}" style="background:${n<=r?'#8fae7c':'transparent'};border-color:${n<=r?'#6f9e7a':'#cfc6b4'}"></button>`).join('')}
+        <span>${RL[r]}</span></div>`}</div>`; };
+  const tests=exShown.map(exRow).join('')
+    +(exams.length>EXN&&!asgMore.has('ex')?`<button class="tg-more" style="padding:10px 4px 2px" onclick="asgMore.add('ex');paintAsg()">Show ${exams.length-EXN} more</button>`:'')
+    +(taken.length?`<button class="tg-more" style="padding:10px 4px 2px" onclick="asgMore.has('tk')?asgMore.delete('tk'):asgMore.add('tk');paintAsg()">${asgMore.has('tk')?'Hide':'Show'} ${taken.length} taken</button>`:'')
+    +(asgMore.has('tk')?taken.map(exRow).join(''):'');
   $('asg-body').innerHTML=`<div class="scr" style="gap:22px">
     ${pHead('Tasks',`${openAll.length} open · sorted by do-score, so the most pressing sits on top.`,`<div class="row" style="gap:10px">
       <label class="vt-search" style="width:260px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="#8f978f" stroke-width="1.8"/><path d="M16 16l4 4" stroke="#8f978f" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -3498,11 +3690,18 @@ function paintAsg(){
       <button class="pbtn go" onclick="asgModal()">+ New task</button></div>`)}
     <div class="chips-row">${chips.map(([k,name,n,dot])=>`<button class="cchip${asgFilter.cls===k?' on':''}" onclick="asgSetCls('${k}')"><i style="background:${asgFilter.cls===k?'#fbf8f2':dot}"></i>${esc(name)}<span>${n}</span></button>`).join('')}</div>
     <div class="tk-grid">
-      <div class="pcard tk-list">${groups||`<p class="td-empty">${q?'No tasks match that search.':'Nothing open here. Enjoy the still water.'}</p>`}
-        <label class="td-add" style="margin:14px 0 4px"><span>+</span><input placeholder="Add a task…" autocomplete="off"
-          onkeydown="if(event.key==='Enter'&&this.value.trim()){const a=newAsg({title:this.value.trim(),classId:['all','none'].includes(asgFilter.cls)?null:asgFilter.cls});db.assignments.push(a);save();this.value='';paintAsg();}"><kbd>Enter</kbd></label>
+      <div class="pcard tk-list">
+        <div class="tk-top"><div class="seg-wrap" role="group" aria-label="Which tasks">
+          <button class="seg${asgFilter.done?'':' on'}" aria-pressed="${!asgFilter.done}" onclick="asgShow(false)">Open</button>
+          <button class="seg${asgFilter.done?' on':''}" aria-pressed="${!!asgFilter.done}" onclick="asgShow(true)">Finished${doneAll?' · '+doneAll:''}</button></div></div>
+        ${asgFilter.done?finished:`${quickAddHtml('asg-add',{classId:['all','none'].includes(asgFilter.cls)?null:asgFilter.cls})}
+        ${groups||`<p class="td-empty">${q?'No tasks match that search.':'Nothing open here. Enjoy the still water.'}</p>`}`}
       </div>
       <div style="display:flex;flex-direction:column;gap:22px">
+        ${anns.length?`<div class="pcard" style="padding:22px;display:flex;flex-direction:column;gap:4px">
+          <div class="pcard-h" style="margin-bottom:8px"><span class="pcard-t">Announcements</span><span class="pcard-s">dated reminders</span></div>
+          ${anns.map(a=>`<div class="an"><span class="an-i">◆</span><div role="button" tabindex="0" onclick="asgModal('${a.id}')"><b>${esc(a.title)}</b><span>${a.due?dMini(a.due)+' · '+dRel(a.due).toLowerCase():'no date'}</span></div>
+            <button class="x" onclick="delAsg('${a.id}')" title="Take it down" aria-label="Delete ${esc(a.title)}">✕</button></div>`).join('')}</div>`:''}
         <div class="pcard" style="padding:22px;display:flex;flex-direction:column;gap:6px">
           <div class="pcard-h" style="margin-bottom:8px"><span class="pcard-t">Classes</span><span class="pcard-s">and their species</span></div>${classes}</div>
         <div class="pcard" style="padding:22px;display:flex;flex-direction:column;gap:4px">
@@ -3512,7 +3711,9 @@ function paintAsg(){
         </div>
       </div>
     </div></div>`;
-  if(qWas){ const el=$('asg-q'); if(el){ el.focus(); try{ el.setSelectionRange(qCaret,qCaret); }catch(e){} } }
+  boxes.forEach(b=>{ const el=$(b.id); if(!el) return;
+    if(b.id==='asg-add'&&b.v){ el.value=b.v; $('asg-add-h').textContent=quickHint(b.v); }
+    if(b.at>=0){ el.focus({preventScroll:true}); try{ el.setSelectionRange(b.at,b.at); }catch(e){} } });
 }
 
 
@@ -3658,6 +3859,7 @@ function newHabit(o){ const freq=o.scheduleType==='freq'; return {id:uid(),name:
   days:freq?[]:(o.days&&o.days.length?o.days:[1,2,3,4,5]),
   timesPerWeek:freq?Math.max(1,Math.min(7,+o.timesPerWeek||3)):null,
   weekAnchor:null,skipsUsedThisWeek:0,genThrough:null,history:[],active:true,created:Date.now()}; }
+/* the first day after it: a 30-day journey from the 1st runs through the 30th */
 function journeyEndDate(j){ return addDays(j.start,j.days); }
 function findHabit(id){ for(const j of db.journeys||[]){ const h=j.habits.find(x=>x.id===id); if(h) return h; } return null; }
 function findHabitJourney(hid){ return (db.journeys||[]).find(j=>j.habits.some(h=>h.id===hid))||null; }
@@ -3714,14 +3916,14 @@ function generateHabitBacklog(journey,habit){
      logged, so unlike day-scheduled habits this only ever looks at today. */
   if(habit.scheduleType==='freq'){
     const t=today();
-    if(t>=journey.start && t<=journeyEndDate(journey) && freqDoneThisWeek(habit)<habit.timesPerWeek && !hasOccurrence(habit.id,t))
+    if(t>=journey.start && t<journeyEndDate(journey) && freqDoneThisWeek(habit)<habit.timesPerWeek && !hasOccurrence(habit.id,t))
       db.assignments.push(newAsg({title:habit.name,due:t,habitId:habit.id,journeyId:journey.id}));
     habit.genThrough=t; return;
   }
   if(!habit.genThrough) habit.genThrough=addDays(monday,-1);
   let d=addDays(habit.genThrough,1);
   while(d<=sunday){
-    if(d>=journey.start && d<=journeyEndDate(journey) && habit.days.includes(weekdayOf(d)) && !hasOccurrence(habit.id,d))
+    if(d>=journey.start && d<journeyEndDate(journey) && habit.days.includes(weekdayOf(d)) && !hasOccurrence(habit.id,d))
       db.assignments.push(newAsg({title:habit.name,due:d,habitId:habit.id,journeyId:journey.id}));
     habit.genThrough=d; d=addDays(d,1);
   }
@@ -3742,6 +3944,7 @@ function advanceHabit(habit){
   generateHabitBacklog(j,habit);
 }
 function journeyTick(){
+  const now=()=>JSON.stringify(db.journeys||[])+db.assignments.length, was=now();
   (db.journeys||[]).forEach(j=>{
     if(j.status!=='active'){ removeJourneyOccurrences(j.id); return; }
     j.habits.forEach(h=>{
@@ -3750,7 +3953,7 @@ function journeyTick(){
       generateHabitBacklog(j,h);
     });
   });
-  save();
+  if(now()!==was) save();     // this runs on every paint; only a real change is a save
 }
 function checkJourneyEnds(){
   let changed=false;
@@ -3985,7 +4188,7 @@ function journeyStream(days,states,todayIdx,W){
   const H=330, f=W/1104;
   const k=[P.deep('koi',P.loop(W/2,170,440*f,110,6,.3),60,false,1.7),P.caustics(W,H,.22),P.ripple(300*f,200,160,0),P.ripple(850*f,140,120,2.5)];
   const n=days, gap=(W-140)/Math.max(1,n-1);
-  const pts=Array.from({length:n},(_,i)=>[70+i*gap,205+Math.sin(i*.55)*42]);
+  const pts=Array.from({length:n},(_,i)=>W<600?[70+i*gap,226+Math.sin(i*.55)*28]:[70+i*gap,205+Math.sin(i*.55)*42]);
   k.push(`<svg width="${W}" height="${H}" style="position:absolute;inset:0;z-index:3"><path d="M${pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L')}" fill="none" stroke="#cfe9e3" stroke-opacity=".18" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
   const sz=Math.max(14,Math.min(26,gap*.78));
   pts.forEach(([x,y],i)=>{ const s=states[i], w=sz+(i%3)*3*(sz/26);
@@ -4056,10 +4259,10 @@ function paintJourneys(){
       :`<div class="jr-sample"><span>Sample</span><p>You haven’t started a journey yet, so this screen shows an example. Keeping one going for 30 days is how you find the <b>Turtle</b>.</p></div>`}
     <div class="water jr-stream">
       <div class="amb">${stones}</div>
-      <div style="position:absolute;left:34px;top:28px;z-index:8;display:flex;flex-direction:column;gap:8px">
+      <div class="jr-t">
         <span class="eyebrow" style="color:#9fc2bb;letter-spacing:.16em">${esc(head.eyebrow)}</span>
-        <span style="font:400 36px/1 var(--serif);color:#fbf8f2">${esc(head.name)}</span></div>
-      <div style="position:absolute;right:30px;top:28px;z-index:8;display:flex;gap:18px">
+        <span class="jr-nm">${esc(head.name)}</span></div>
+      <div class="jr-ns">
         <div class="jr-n"><b>${head.kept}</b><span>stones kept</span></div>
         <div class="jr-n"><b style="color:#f7c7a6">${head.streak}</b><span>day streak</span></div></div>
       <div class="jr-key"><span><i style="background:#8fae7c"></i>Kept</span><span><i style="background:#6c7f80"></i>Skipped</span><span><i style="border:1.5px dashed #cfe9e3aa"></i>Ahead</span></div>
@@ -4132,7 +4335,7 @@ function paintCollection(){
           <span class="nm">${esc(nx.sp.name)}</span>
           <p>${nx.sp.rar}. Turns up once you ${lowerFirst(nx.sp.goal.t)}.</p>
         </div>
-        <div><div class="pg"><span>${nx.p.cur} of ${nx.p.n} ${GOAL_UNIT[nx.sp.goal.m]}</span><span>${Math.max(0,nx.p.n-nx.p.cur)} to go</span></div>
+        <div><div class="pg"><span>${nx.p.cur} of ${nx.p.n} ${GOAL_UNIT[nx.sp.goal.m]}</span><span>${nx.p.cur>=nx.p.n?'any moment now':nx.p.n-nx.p.cur+' to go'}</span></div>
           <div class="pbar"><i style="width:${nx.p.pct}%"></i></div></div>
       </div></div>`
     :`<div class="co-feat water"><div class="amb">${P.caustics(820,230,.22)}${P.glints(820,230,6)}</div><div class="shade"></div>
@@ -4282,6 +4485,8 @@ function paintStickies(){
   const settled=all.filter(s=>s.archived).sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0));
   const P=PondArt; P.PF.motion=pondMotionOn();
   const el=$('stk-body'); if(!el) return;
+  /* what's typed but not stuck on yet survives the redraw */
+  const old=$('stk-new'), draft=old?old.value:'', at=old&&document.activeElement===old?old.selectionStart:-1;
   const W=Math.round(el.clientWidth||1100), f=W/1104;
   P.reseed(44);
   const water=[P.deep('koi',P.loop(560*f,240,420*f,170,6,.3),70,false,1.8),P.deep('catfish',P.loop(500*f,260,380*f,150,6,.3),85,true,2),P.caustics(W,600,.2),
@@ -4314,7 +4519,8 @@ function paintStickies(){
         :`<p class="pcard-s">Nothing has settled yet.</p>`}
     </div></div>`;
   const ta=$('stk-new');
-  if(ta) ta.onkeydown=e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); addSticky(); } };
+  ta.value=draft; if(at>=0){ ta.focus({preventScroll:true}); ta.setSelectionRange(at,at); }
+  ta.onkeydown=e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); addSticky(); } };
 }
 
 /* Today's plan: assignments due today, PLUS today's Journey habit occurrences
@@ -4355,10 +4561,12 @@ function prunePicks(){
   Object.keys(db.dailyPicks).forEach(k=>{ if(k<cut){ delete db.dailyPicks[k]; n++; } });
   return n;
 }
+/* an announcement stands on Today from a week before its day until it's deleted */
+const annShows=a=>isAnn(a)&&(!a.due||dDelta(a.due)<=7);
 function todaysItems(){
   journeyTick();
   const t=today();
-  const auto=db.assignments.filter(a=>a.due===t&&!inArchivedCls(a)&&journeyAssignmentIsActive(a));
+  const auto=db.assignments.filter(a=>(a.due===t||annShows(a))&&!inArchivedCls(a)&&journeyAssignmentIsActive(a));
   const seen=new Set(auto.map(a=>a.id));
   const picked=picksFor(t)
     .filter(id=>!seen.has(id))          // due today AND picked = show once
@@ -4375,7 +4583,7 @@ function addToTodayModal(){
     <p class="dim" style="font-size:12.5px;margin:5px 0 14px">
       Pulls a task onto today's plan. Its due date doesn't change.</p>
     <input id="atd-q" placeholder="Search tasks…" autocomplete="off" spellcheck="false"
-      oninput="_pickQ=this.value;renderPickList()">
+      data-live oninput="_pickQ=this.value;renderPickList()">
     <div id="atd-list" style="max-height:46vh;overflow:auto;margin-top:12px"></div>
     <div class="row" style="gap:9px;margin-top:18px">
       <button class="primary" id="atd-go" onclick="commitPicks()">Add selected</button>
@@ -4427,13 +4635,6 @@ function commitPicks(){
 /* Quick-add from the Daily tab. Dated to today so it lands on the list you're
    looking at — otherwise it would vanish into Tasks with no due date and feel
    like it silently failed. */
-function dailyQuickAdd(el){
-  const t=el.value.trim(); if(!t) return;
-  db.assignments.push(newAsg({title:t,due:today()}));
-  el.value=''; save(); repaint();
-  el.focus();          // keep going if you're adding several
-}
-
 /* Set while paintDaily() renders rows, so asgRow() can show the today-only
    "remove from today" control without it leaking onto the Tasks tab. Using a
    flag rather than an extra asgRow parameter on purpose: rows are rendered via
@@ -4547,7 +4748,7 @@ function pondState(){
   if(_pondCache&&key===_pondKey) return _pondCache;
   let changed=pondAdopt()||reset;
   const t=today(), goalMs=(+db.settings.goal||0)*MIN;
-  const done=db.assignments.filter(a=>a.done&&!a.ann&&a.doneAt>since);
+  const done=db.assignments.filter(a=>a.done&&!a.ann&&!isSkip(a)&&a.doneAt>since);
   /* habits */
   const netBy={};
   db.sessions.filter(s=>s.started>since).forEach(s=>{ const k=dayKey(s.started); netBy[k]=(netBy[k]||0)+summarize(s).net; });
@@ -5171,24 +5372,26 @@ function catchRow(a,st){
   if(a.due&&!a.done) meta.push(d<0?`<span style="color:var(--over)">${dRel(a.due)}</span>`:d===0?'due today':'due '+dRel(a.due).toLowerCase());
   const sp2=subProg(a); if(sp2) meta.push(sp2+' steps');
   if(a.log.length) meta.push(`✎ ${a.log.length}`);
-  if(a.done&&a.doneAt) meta.push('done '+fTime(a.doneAt));
+  if(a.done&&a.doneAt) meta.push((isSkip(a)?'skipped ':'done ')+fTime(a.doneAt));
   const cc=a.classId?clsCol(a.classId):hj?'var(--accent)':'var(--faint)';
   const cname=a.classId?esc(clsShort(a.classId)):hj?'↻ '+esc(hj.name):'Unfiled';
   const score=!a.done&&!a.ann?doScore(a):null;
   return `<div class="cr${a.done?' done':''}${a.ann?' ann':''}${open?' open':''}" data-aid="${a.id}" onclick="crTap(event,'${a.id}')">
-    <div class="cr-ic">${a.ann?'◆':a.done?PondArt.fish(k,.5,0,'flat'):`<i style="background:${asp?asp.c:'#8f978f'}"></i>`}</div>
+    ${a.ann?'<div class="cr-ic">◆</div>':`<button class="cr-ic" onclick="crFinish('${a.id}')" aria-label="${a.done?'Put back':'Finish'} ${esc(a.title)}">${
+      k?PondArt.fish(k,.5,0,'flat'):a.done?(isSkip(a)?'⤼':'✓'):`<i style="background:${asp?asp.c:'#8f978f'}"></i>`}</button>`}
     <div class="cr-b">
       <div class="cr-t">${esc(a.title)}</div>
       <div class="cr-m"><span class="cr-c" style="color:${cc}"><i style="background:${cc}"></i>${cname}</span>${meta.map(m=>`<span>${m}</span>`).join('')}</div>
     </div>
     ${a.ann?'':a.done
-      ?`<span class="cr-sw">${esc(sp.name)} swimming</span>`
+      ?`<span class="cr-sw">${sp?esc(sp.name)+' swimming':isSkip(a)?'Skipped, streak kept':'Done'}</span>`
       :`<span class="cr-rel">releases ${asp?'a '+esc(asp.name.toLowerCase())+', or a surprise':'a surprise'}</span>
         ${score!=null?`<span class="cr-sc" title="Do-score" style="color:${scoreInk(score)};background:${scoreInk(score)}1a">${score}</span>`:''}`}
     <div class="cr-act">
       <button onclick="toggleExp('${a.id}')" title="Subtasks and notes">${open?'▾':'▸'}</button>
       <button onclick="noteModal('${a.id}')" title="Journal">✎</button>
       ${a.habitId&&!a.done&&(!hb||hb.scheduleType!=='freq')?`<button onclick="skipHabitAsg('${a.id}')" title="Skip without breaking streak">⤼</button>`:''}
+      ${a.ann?`<button onclick="delAsg('${a.id}')" title="Take this announcement down">✕</button>`:''}
       ${isPicked(a.id)?`<button onclick="removeFromToday('${a.id}')" title="Take off today's plan — the task itself stays">✕</button>`:''}
       ${a.due&&!a.done?`<button class="${isPinned(a.id)?'on':''}" onclick="toggleCountdown('${a.id}')" title="${isPinned(a.id)?'Remove countdown':'Show a countdown for this'}">◷</button>`:''}
       ${a.habitId?'':`<button onclick="asgModal('${a.id}')">Edit</button>`}
@@ -5196,7 +5399,9 @@ function catchRow(a,st){
   </div>${open?`<div class="cr-detail">${asgDetailHTML(a)}</div>`:''}`;
 }
 function crTap(ev,id){
-  if(ev.target.closest('button,input,a,.cr-act')) return;
+  if(!ev.target.closest('button,input,a,.cr-act')) crFinish(id);
+}
+function crFinish(id){
   const a=asg(id); if(!a||a.ann) return;
   toggleAsg(id,!a.done); repaint();
 }
@@ -5502,12 +5707,43 @@ if(window.JournalRemind) JournalRemind.start({tz:TZ, entries:()=>db.diary, url:n
    the cycle rating is the only one, since escaping it would leave the timer
    mid-cycle with an unresolved pending block. */
 let modalLocked=false;
+let modalTyped=false, modalFrom=null;     // typed in since it opened · what had focus before it
 function modal(h,wide){
   document.onkeydown=null;          // never inherit the last modal's key handler
-  modalLocked=false;
-  $('modals').innerHTML=`<div class="veil"><div class="modal${wide?' wide':''}">${h}</div></div>`;
+  modalLocked=false; modalTyped=false;
+  if(!$('modals').firstChild) modalFrom=document.activeElement;
+  $('modals').innerHTML=`<div class="veil"><div class="modal${wide?' wide':''}" role="dialog" aria-modal="true" tabindex="-1">${h}</div></div>`;
+  const box=$('modals').querySelector('.modal'), t=box.querySelector('h2');
+  if(t){ t.id=t.id||'modal-t'; box.setAttribute('aria-labelledby',t.id); }
+  box.focus({preventScroll:true});  // so Tab and Escape start in here; most dialogs then focus a field
 }
-function closeModal(){ $('modals').innerHTML=''; document.onkeydown=null; modalLocked=false; }
+function closeModal(){
+  $('modals').innerHTML=''; document.onkeydown=null; modalLocked=false; modalTyped=false;
+  const f=modalFrom; modalFrom=null;
+  if(f&&f.isConnected&&f!==document.body) f.focus({preventScroll:true});
+}
+/* Escape, or a click beside the window. Writing in it isn't thrown away for a
+   slip: the first one asks. */
+function dismissModal(){
+  if(modalLocked) return;
+  if(!modalTyped){ closeModal(); return; }
+  const box=$('modals').querySelector('.modal'); if(!box) return;
+  let q=box.querySelector('.modal-q');
+  if(!q){ q=document.createElement('div'); q.className='modal-q'; q.setAttribute('role','alert');
+    q.innerHTML=`<span>Close without saving what you typed?</span><button class="sm" onclick="closeModal()">Discard</button><button class="sm primary" onclick="this.parentNode.remove()">Keep editing</button>`;
+    box.appendChild(q); }
+  q.querySelector('.primary').focus();
+}
+$('modals').addEventListener('input',e=>{
+  if(e.target.matches('textarea,input:not([type]),input[type=text]')&&!e.target.hasAttribute('data-live')) modalTyped=true; });
+/* Tab stays inside the open window */
+$('modals').addEventListener('keydown',e=>{
+  if(e.key!=='Tab') return;
+  const f=[...$('modals').querySelectorAll('a[href],button,input,select,textarea,[tabindex="0"]')].filter(x=>!x.disabled&&x.offsetParent);
+  if(!f.length) return;
+  const at=f.indexOf(document.activeElement), edge=e.shiftKey?at<=0:at===f.length-1;
+  if(edge){ e.preventDefault(); f[e.shiftKey?f.length-1:0].focus(); }
+});
 
 /* the windows that rate a cycle and save a session: focus.js */
 
@@ -5525,11 +5761,11 @@ function summarize(s){
 /* the current and best run of days in a list of day keys (the pond uses it too) */
 function computeStreak(days){
   const set=new Set(days);
-  let streak=0, d=new Date();
-  if(!set.has(dayKey(d.getTime()))) d=new Date(Date.now()-DAY);
-  while(set.has(dayKey(d.getTime()))){ streak++; d=new Date(d.getTime()-DAY); }
-  let best=0,cur2=0; const sorted=[...days].sort();
-  sorted.forEach((k,i)=>{ if(i&&(new Date(k)-new Date(sorted[i-1]))<=DAY*1.5) cur2++; else cur2=1; best=Math.max(best,cur2); });
+  let streak=0, d=today();
+  if(!set.has(d)) d=addDays(d,-1);
+  while(set.has(d)){ streak++; d=addDays(d,-1); }
+  let best=0,run=0;
+  [...set].sort().forEach(k=>{ run=set.has(addDays(k,-1))?run+1:1; best=Math.max(best,run); });
   return {streak,best};
 }
 /* a number tile: Stats, and the Journal's summary of a day */
@@ -5547,12 +5783,14 @@ function setNum(key,el){
   if(key==='goal') s.goal=Math.max(0,Math.min(1440,v||0));
   if(key==='cap') s.urgency.capHrsPerDay=Math.min(24,Math.max(0.5,v||3));
   if(key==='testsAhead') s.testsAhead=Math.max(0,Math.min(120,Math.round(v)||0));
+  el.value=key==='cap'?s.urgency.capHrsPerDay:s[key];       // show what was kept, if it was out of range
   setupF=null; save();
 }
 function setTz(el){
   const tz=el.value.trim()||'America/New_York';
   try{ new Intl.DateTimeFormat('en-US',{timeZone:tz}); db.settings.tz=tz; save(); }
-  catch(e){ toast('Unknown time zone — keeping '+db.settings.tz); el.value=db.settings.tz; }
+  catch(e){ toast('Unknown time zone, so it stays '+db.settings.tz+'. Try a city, like America/Chicago.'); }
+  el.value=db.settings.tz;
 }
 /* Add-ons are optional folders under addons/. Each is off until it's switched on
    here; off, it's gone from the app, and whatever it saved stays in the save. */
@@ -5606,7 +5844,8 @@ function paintSettings(){
         <div class="pcard set-card">
           <span class="pcard-t">Timer</span>
           <div class="set-f">${[['focus','Focus',s.focus],['brk','Break',s.brk],['goal','Daily goal',s.goal]].map(([k,l,v])=>`<label><span>${l}</span><div><input type="number" value="${v}" min="0" onchange="setNum('${k}',this)"><em>min</em></div></label>`).join('')}</div>
-          <label class="set-row"><span>Time zone</span><input value="${esc(s.tz)}" onchange="setTz(this)" spellcheck="false"></label>
+          <label class="set-row"><span>Time zone</span><input value="${esc(s.tz)}" list="tz-list" onfocus="this.select()" onchange="setTz(this)" spellcheck="false"></label>
+          <datalist id="tz-list">${(Intl.supportedValuesOf?.('timeZone')||[]).map(z=>`<option value="${z}">`).join('')}</datalist>
           ${tog('sound',s.sound,'Chime when the timer ends','a soft bell, not an alarm')}
           ${tog('notify',s.notify,'Desktop notification at zero','so you can leave the tab')}
         </div>
@@ -5637,7 +5876,7 @@ function paintSettings(){
           <span style="font:400 13.5px/1.5 'Outfit',sans-serif;color:var(--dim)">How the do-score weighs each signal.</span>
           <div class="u-bar">${URG.map(([k,,col])=>`<i id="ub-${k}" style="width:${tot?u[k]/tot*100:25}%;background:${col}"></i>`).join('')}</div>
           ${URG.map(([k,l,col])=>`<div class="u-row"><i style="background:${col}"></i><span>${l}</span>
-            <input type="range" min="0" max="100" value="${u[k]}" oninput="setWeight('${k}',this)" onchange="setWeightsDone()"><b id="uv-${k}">${u[k]}</b></div>`).join('')}
+            <input type="range" min="0" max="100" value="${u[k]}" aria-label="${l}" oninput="setWeight('${k}',this)" onchange="setWeightsDone()"><b id="uv-${k}">${u[k]}</b></div>`).join('')}
           <label class="set-row"><span>Full-pressure workload</span><div style="display:flex;align-items:baseline;gap:6px"><input type="number" step="0.5" min="0.5" max="24" value="${u.capHrsPerDay}" onchange="setNum('cap',this)" style="width:60px;text-align:right"><b>hours / day</b></div></label>
         </div>
         ${typeof paintBio==='function'?`<div class="pcard set-card" style="gap:16px">
@@ -5662,6 +5901,7 @@ function paintSettings(){
             <button class="mb2" onclick="$('imp').click()">Import JSON</button>
             <input type="file" id="imp" accept=".json" class="hide" onchange="importData(this)">
             <button class="mb3" onclick="wipe()">Drain the pond</button></div>
+          ${SERVER?`<button class="set-row" onclick="backupsModal()"><span>Daily backups</span><b style="color:#2f7a74">go back to an earlier day →</b></button>`:''}
           <span id="exp-info" class="pcard-s" style="line-height:1.4">${db.lastExport?'Last export: '+esc(fExact(db.lastExport)):'Never exported.'}</span>
           <div id="health" class="hide"></div>${hosted?'<div id="sync-card"></div>':''}
         </div>
@@ -5771,20 +6011,50 @@ function importData(inp){
   r.onload=async ()=>{ try{ let d=JSON.parse(r.result);
       if(d&&(d.app==='catching-days'||d.app==='radhe-labs-focus')&&d.data&&typeof d.data==='object') d=d.data;   // a copy downloaded from the sync repo's history
       if(!Array.isArray(d.sessions)) throw 0;
-      db=ensureSettings(Object.assign(clone(blank),d)); db.savedAt=Date.now();
-      cacheSave(); if(SERVER) await syncOut();
-      location.reload();
+      await replaceAll(d);
     }catch(e){ alert('That file does not look like a Catching Days backup.'); } };
   r.readAsText(f); inp.value='';
 }
+/* the daily copies (dailyBackup): pick a day to go back to. Today's data is kept
+   first, as focus-data.before-restore.json, which is on the list too. */
+async function backupsModal(){
+  modal(`<h2>Go back to an earlier day</h2><p class="mdim">A copy is kept each morning you open the app, for the last seven days it ran.</p><div id="bk-list" style="margin-top:16px"><p class="mdim">Looking…</p></div>
+    <div class="mrow"><button class="ghost" onclick="closeModal()">Close</button></div>`);
+  const names=['before-restore',...['sun','mon','tue','wed','thu','fri','sat'].map(d=>'backup-'+d),'backup'].map(n=>`focus-data.${n}.json`);
+  const got=(await Promise.all(names.map(async n=>({n,d:CDTabMerge.parse(await rFile(n))})))).filter(x=>isSave(x.d)&&x.d.savedAt)
+    .sort((a,b)=>b.d.savedAt-a.d.savedAt).filter((x,i,l)=>!i||x.d.savedAt!==l[i-1].d.savedAt);
+  const el=$('bk-list'); if(!el) return;
+  el.innerHTML=got.length?got.map((x,i)=>`<div class="bk"><div><b>${x.n.includes('before-restore')?'Before the last restore · ':''}${fDay(x.d.savedAt)}, ${fTime(x.d.savedAt)}</b>
+      <span>${x.d.assignments.length} tasks · ${x.d.sessions.length} sessions · ${(x.d.diary||[]).length} journal entries</span></div>
+      <button class="sm" data-i="${i}">Go back</button></div>`).join(''):'<p class="mdim">No backups yet. The first one is made the next time you open the app on a new day.</p>';
+  el.onclick=async e=>{ const b=e.target.closest('[data-i]'); if(!b) return;
+    if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='Replace today’s data?'; b.classList.add('primary'); return; }
+    b.disabled=true;
+    if(!await wFile('focus-data.before-restore.json',JSON.stringify(db,null,2))){ b.disabled=false; toast('Could not keep a copy of today’s data first, so nothing was changed.'); return; }
+    await replaceAll({...got[+b.dataset.i].d,active:null}); };
+}
+/* swap the whole database for another one (an import, a backup) and start over with it */
+async function replaceAll(d){
+  clearTimeout(saveT); clearTimeout(fileT);
+  db=ensureSettings(Object.assign(clone(blank),d)); db.savedAt=Date.now();
+  lastStored=localStorage.getItem(KEY);       // replace what's there, don't merge with it
+  cacheSave();
+  if(SERVER){ if(disk==='blocked') disk='ok'; await syncOut(); }
+  leaving=true; location.reload();
+}
 async function eraseAll(){
-  localStorage.removeItem(KEY);
-  if(SERVER){ try{ await fetch('/focus-data.json',{method:'POST',body:JSON.stringify(clone(blank))}); }catch(e){} }
+  clearTimeout(saveT); clearTimeout(fileT);
+  if(SERVER&&!await wFile('focus-data.json',JSON.stringify(clone(blank)))){
+    closeModal(); toast('Not erased: the save file could not be reached. Is Catching Days still running?'); return; }
+  leaving=true;                               // or the closing page would write it all straight back
+  if(window.RLSync) RLSync.forget();
+  localStorage.removeItem(KEY); CDTabMerge.writeMark(localStorage,0,0);
   location.reload();
 }
 function wipe(){
   modal(`<h2>Erase everything?</h2>
     <p class="dim" style="font-size:13px">Classes, assignments, sessions, journals. Cannot be undone. Export first.</p>
+    ${window.RLSync&&RLSync.state().connected?`<p class="dim" style="font-size:13px">Cloud sync is disconnected here too. The copy in your private repository, and on your other devices, stays until you delete it there.</p>`:''}
     <div class="row" style="gap:9px;margin-top:18px">
       <button class="primary" style="background:var(--bad);color:#fff" onclick="eraseAll()">Erase</button>
       <button class="ghost" onclick="closeModal()">Cancel</button></div>`);
@@ -5929,8 +6199,13 @@ document.addEventListener('keydown',e=>{
   // typing, but dismissing a dialog from inside its own text field is exactly
   // what you'd expect Escape to do.
   if(e.key==='Escape'&&$('modals').innerHTML){
-    if(!modalLocked) closeModal();
+    dismissModal();
     return;
+  }
+  /* Ctrl+K (or / when you're not typing) finds anything, unless a window is already up */
+  if(((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k')||(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!isTyping(e.target))){
+    if($('modals').innerHTML&&!$('qf-q')||unlockOpen()) return;
+    e.preventDefault(); if(helloOpen()) helloGo(null); quickFind(); return;
   }
   /* a new species on screen: Enter or Space finishes the reveal, then goes
      on; Escape closes it (and any still queued). Nothing behind it reacts,
@@ -5953,6 +6228,10 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.code==='Space'&&A&&cur==='run'){ e.preventDefault(); togglePause(); }
+});
+/* rows and cards that open something: Enter and Space work on them as on a button */
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&!e.repeat&&e.target.matches?.('[role=button]:not(button)')){ e.preventDefault(); e.target.click(); }
 });
 /* Keyboard play for the drill. Typed questions never reach here — the input has
    focus, so isTyping() above returns first and Enter is handled by the field
@@ -5984,16 +6263,20 @@ function sdKey(e){
 }
 // clicking the dimmed backdrop closes a dismissible dialog
 document.addEventListener('mousedown',e=>{
-  if(modalLocked) return;
-  if(e.target.classList&&e.target.classList.contains('veil')) closeModal();
+  if(e.target.classList&&e.target.classList.contains('veil')){ e.preventDefault(); dismissModal(); }
 });
 window.addEventListener('beforeunload',()=>{
+  if(leaving) return;
   clearTimeout(saveT); clearTimeout(fileT);
   try{ storeDb(); }catch(e){}
   // fetch() can get cancelled mid-flight when the tab closes; sendBeacon is
   // built for exactly this — it's queued by the browser and survives unload.
-  if(SERVER){ try{ navigator.sendBeacon('/focus-data.json', new Blob([JSON.stringify(db)],{type:'text/plain'})); }catch(e){} }
+  // Browsers cap it at 64 KB though; past that the unsaved mark (storeDb) tells
+  // the next launch that this browser's copy is ahead of the file.
+  if(disk==='ok'){ try{ navigator.sendBeacon('/focus-data.json', new Blob([JSON.stringify(db)],{type:'text/plain'})); }catch(e){} }
 });
+// switching away or minimising is often the last thing before closing: write now, while fetch still works
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&fileT){ clearTimeout(fileT); fileT=null; cacheSave(); syncOut(); } });
 setInterval(()=>{ if(A) save(); },20000);
 
 /* Phones dim and lock after ~30 seconds, which freezes the running timer's
@@ -6036,11 +6319,21 @@ function paintWarn(){
   if(MODE==='hosted'){ el.innerHTML=window.RLSync?RLSync.banner():''; return; }   // storage lives in the browser; only nudge towards sync
 
   if(SERVER){
+    const bad=disk==='blocked'
+      ? (fileBad?['Your save file is damaged',`<code>focus-data.json</code> can't be read, so nothing will be written over it. A copy is kept as <code>focus-data.unreadable.json</code>.
+            Go back to an earlier day in <b>Settings → Permanent memory</b>, or import a backup you exported.`]
+          :['The save file can\'t be reached',`Changes stay in this browser for now and nothing is written over <code>focus-data.json</code>. Check that Catching Days is still running (its launcher window), then try again.`])
+      : diskDown?['Not saving to disk',`The little server behind Catching Days isn't answering, so your changes are only in this browser for now. Open Catching Days with its launcher again and they go into <code>focus-data.json</code> by themselves.`]
+      : null;
+    if(bad){ el.innerHTML=`<div class="alarm" role="alert"><h3>${bad[0]}</h3><p>${bad[1]}</p>
+      <button class="sm ghost" onclick="${disk==='blocked'?'location.reload()':'syncOut()'}">Try again</button></div>`; return; }
+    if(fileBad){ el.innerHTML=`<div class="ok-note"><code>focus-data.json</code> was damaged, so this is ${fileBad}. The damaged file is saved as <code>focus-data.unreadable.json</code>.
+      <button class="xs ghost" onclick="fileBad='';paintWarn()">Got it</button></div>`; return; }
     el.innerHTML = db.loads<=2
       ? `<div class="ok-note">Autosaving to <code>focus-data.json</code> on
           <code>${esc(location.host||'this origin')}</code> — load #${db.loads}. Everything persists from here.
           <button class="xs ghost" style="margin-left:8px" onclick="syncOut().then(()=>toast('Written'))">Save now</button>
-          <button class="xs ghost" onclick="$('warn').innerHTML=''">Got it</button></div>`
+          <button class="xs ghost" onclick="db.loads=3;cacheSave();paintWarn()">Got it</button></div>`
       : '';
     return;
   }
@@ -6073,24 +6366,27 @@ if(!SERVER) rehydrate();
 if(MODE==='hosted'&&'serviceWorker' in navigator){
   window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
-if(prunePicks()) save();   // drop day-plans older than 30 days
+function dailyChores(){
+  if(prunePicks()) save();   // drop day-plans older than 30 days
+  importGoogleTasks();       // seed Google Tasks into the assignment store (deduped, runs once)
+  checkJourneyEnds(); journeyTick();
+}
+$('dr-addbox').innerHTML=quickAddHtml('dr-add',{due:'today'});
+if(!SERVER) dailyChores();   // under SERVER they wait for the file, so they work on the real data
 paintWarn();
 window.appReady=initServer();
-importGoogleTasks();   // seed Google Tasks into the assignment store (deduped, runs once)
-checkJourneyEnds(); journeyTick();
 </script>
-<script src="sync-core.js"></script>
-<script src="sync.js"></script>
-<script src="projects.js?v=3"></script>
+<script src="sync.js?v=2"></script>
+<script src="projects.js?v=4"></script>
 <script src="planner-ical.js?v=2"></script>
-<script src="planner.js?v=3"></script>
+<script src="planner.js?v=4"></script>
 <script src="exam-checkoff.js?v=3"></script>
 <script src="toad-art.js?v=1"></script>
 <script src="toads-design/toad-art-cast.js?v=1"></script>
 <script src="toad-companions.js?v=2"></script>
 <script src="toad-collection.js?v=5"></script>
 <script src="toad-lines.js?v=1"></script>
-<script src="toads.js?v=4"></script>
+<script src="toads.js?v=5"></script>
 <script src="daily-letter.js?v=2"></script>
 <script src="journal-insights.js?v=1"></script>
 <script src="task-finish.js?v=1"></script>

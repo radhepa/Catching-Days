@@ -32,6 +32,9 @@
   var SERVER = MODE === 'server';
 
   var db = {}, lastStored = null, storeT = null, fileT = null, failed = false;
+  /* focus-data.json: 'wait' until it has been read once, 'ok' when we may write it,
+     'blocked' if it exists but can't be read (then nothing here writes over it) */
+  var disk = SERVER ? 'wait' : 'none', fileOk = true, fileWhy = '', retryT = null;
   var listeners = {};
   function on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); }
   function emit(ev, a) { (listeners[ev] || []).forEach(function (fn) { try { fn(a); } catch (e) { console.error(e); } }); }
@@ -63,6 +66,7 @@
     var txt = JSON.stringify(db);
     try {
       localStorage.setItem(KEY, txt); lastStored = txt;
+      if (SERVER && disk !== 'wait') Merge.markStored(localStorage, db.savedAt);   // until the file has it too
       if (failed) { failed = false; emit('saved', true); }
       return true;
     } catch (e) {
@@ -79,16 +83,17 @@
     dirty();
     emit('change');
   }
+  /* leaving the page for now: everything out at once */
   function flush() {
     if (storeT) storeNow();
-    if (SERVER && fileT) { clearTimeout(fileT); fileT = null; beacon(); }
+    if (fileT) { clearTimeout(fileT); writeFile(); }
   }
 
   /* another tab (the main app, or this app twice) saved */
   window.addEventListener('storage', function (e) {
     if (e.key !== KEY) return;
     if (e.newValue === null) {                 // "Erase everything" in the main app
-      clearTimeout(storeT); storeT = null;
+      clearTimeout(storeT); clearTimeout(fileT); storeT = fileT = null;
       db = norm({}); lastStored = null; emit('external', 'erase'); return;
     }
     if (e.newValue === lastStored || !Merge) return;
@@ -101,30 +106,62 @@
 
   /* ── local server: focus-data.json is the save file ── */
   var FILE_URL = '../focus-data.json';
+  /* read it, trying again for a moment if the server isn't answering yet */
+  function readFile(tries) {
+    return fetch(FILE_URL, { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw 0;
+      return r.text();
+    }).catch(function (e) {
+      if (tries <= 0) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 400); }).then(function () { return readFile(tries - 1); });
+    });
+  }
+  /* the file wins, as in the main app, unless this browser has edits it never got (see reconcile in tab-merge.js) */
   function adoptFile() {
     if (!SERVER) return Promise.resolve('none');
-    return fetch(FILE_URL, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (txt) {
-      if (txt == null) return 'none';
+    return readFile(3).then(function (txt) {
+      if (txt === null) { disk = 'ok'; return 'none'; }
       var f = Merge && Merge.parse(txt);
-      if (!f || !Array.isArray(f.sessions) || !Array.isArray(f.assignments)) return 'bad';
-      lastStored = read();                       // the file wins, as it does in the main app
-      db = norm(f);
+      if (!f || !Array.isArray(f.sessions) || !Array.isArray(f.assignments)) { block('bad'); return 'bad'; }
+      var r = Merge.reconcile(f, lastStored === null ? null : db, Merge.readMark(localStorage));
+      lastStored = read();
+      db = norm(r.db);
+      Merge.writeMark(localStorage, 0, f.savedAt);
+      disk = 'ok';
       storeNow();
+      if (r.from !== 'file') writeFile();
       return 'loaded';
-    }).catch(function () { return 'none'; });
+    }).catch(function () { block('down'); return 'none'; });
+  }
+  /* why: 'down' (no answer; keep asking) or 'bad' (can't be read; Catching Days repairs it when it opens) */
+  function block(why) {
+    disk = 'blocked'; fileWhy = why; fileOk = false; emit('file', false);
+    if (why === 'down') { clearTimeout(retryT); retryT = setTimeout(retryFile, 15000); }
+  }
+  function retryFile() {
+    if (disk === 'ok') return writeFile();
+    return adoptFile().then(function () { if (disk !== 'ok') return false; fileOk = true; emit('file', true); emit('external', 'file'); return true; });
   }
   function writeFile() {
     fileT = null;
-    if (!SERVER) return Promise.resolve(false);
+    if (disk !== 'ok') return Promise.resolve(false);
+    clearTimeout(retryT);
     if (storeT) storeNow();
+    var at = db.savedAt;
     return fetch(FILE_URL, { method: 'POST', body: JSON.stringify(db, null, 2) })
-      .then(function (r) { if (!r.ok) throw 0; emit('file', true); return true; })
-      .catch(function () { emit('file', false); return false; });
+      .then(function (r) { if (!r.ok) throw 0; Merge.markFiled(localStorage, at); return true; })
+      .catch(function () { retryT = setTimeout(writeFile, 15000); return false; })
+      .then(function (ok) { if (ok !== fileOk) { fileOk = ok; fileWhy = 'down'; emit('file', ok); } return ok; });
   }
-  function beacon() {
-    try { navigator.sendBeacon(FILE_URL, new Blob([JSON.stringify(db)], { type: 'text/plain' })); } catch (e) {}
-  }
-  window.addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', function () {
+    flush();
+    /* fetch can be cut off as the page goes; a beacon isn't, up to 64 KB. Past
+       that, the mark tells the next launch this browser is ahead of the file. */
+    if (disk === 'ok' && Merge.readMark(localStorage).at) {
+      try { navigator.sendBeacon(FILE_URL, new Blob([JSON.stringify(db)], { type: 'text/plain' })); } catch (e) {}
+    }
+  });
   document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
 
   /* ── cloud sync (the installed app): the same engine and connection as the main app ── */
@@ -199,6 +236,7 @@
 
   window.JStore = {
     MODE: MODE, SERVER: SERVER,
+    get fileOk() { return fileOk; }, get fileWhy() { return fileWhy; }, retryFile: retryFile,
     get db() { return db; },
     save: save, flush: flush, on: on,
     ready: adoptFile().then(function (r) { startSync(); return r; }),

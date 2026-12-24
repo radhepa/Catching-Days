@@ -55,9 +55,14 @@
   function shortDate(dk) { const p = dk.split('-'); return C.MONTHS[+p[1] - 1].slice(0, 3) + ' ' + C.ord(+p[2]) + (p[0] !== today().slice(0, 4) ? ', ' + p[0] : ''); }
 
   let toastT = null;
-  function toast(msg) {
-    const t = $('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
+  /* act: {label, go}, a button such as Undo that stays up a little longer */
+  function toast(msg, act) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show'); t.classList.toggle('act', !!act);
+    if (act) {
+      const b = document.createElement('button'); b.textContent = act.label;
+      b.onclick = () => { t.classList.remove('show', 'act'); act.go(); }; t.appendChild(b);
+    }
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show', 'act'), act ? 8000 : 2800);
   }
 
   /* ── the page on screen: a saved entry, or a draft that becomes one on the first word ── */
@@ -68,12 +73,12 @@
     S.entryId = null; S.reading = false;
     S.draft = { date: date || today(), title: '', body: '', mood: null, tagId: null, photos: [], star: false };
   }
-  function openEntry(id, reading) {
+  function openEntry(id, reading, how) {
     const e = byId(id); if (!e) return;
     leavePage();
     S.entryId = id; S.draft = null;
     S.reading = reading === undefined ? (e.date < today() && !!(e.body || '').trim()) : !!reading;
-    go('write');
+    go('write', how);
   }
   /* today's page: the newest one you wrote today, or a fresh one */
   function openToday() {
@@ -95,7 +100,8 @@
     if (d.place) e.place = d.place;
     if (d.projects && d.projects.length) e.projects = d.projects;
     entries().push(e);
-    S.entryId = e.id; S.draft = null; S.made.add(e.id);
+    S.entryId = d.savedAs = e.id; S.draft = null; S.made.add(e.id);
+    keepPlace();
     const after = C.streak(entries(), today());
     if (after.current > before.current) streakUp(after.current);
     return e;
@@ -105,6 +111,7 @@
     const e = cur();
     if (e && S.made.has(e.id) && !written(e)) {
       db().diary = entries().filter(x => x.id !== e.id);
+      JApp.hooks.gone.forEach(fn => fn(e));
       ST.save();
     }
   }
@@ -117,13 +124,31 @@
   }
 
   /* ── navigation ── */
-  function go(view) {
+  /* each screen, and each page you open, is a step the browser's Back can retrace */
+  const place = () => ({ v: S.view, id: S.view === 'write' ? S.entryId : null, r: S.reading, cal: S.calMode });
+  const urlOf = () => (S.view === 'write' ? location.pathname + location.search : '#' + (S.view === 'calendar' && S.calMode === 'insights' ? 'insights' : S.view));
+  function keepPlace() { try { history.replaceState(place(), '', urlOf()); } catch (e) {} }
+  function go(view, how) {
     S.view = view;
     if (view !== 'write') exitFocus();
-    try { history.replaceState(null, '', view === 'write' ? location.pathname + location.search : '#' + view); } catch (e) {}
+    const was = history.state || {}, now = place();
+    try {
+      if (how === 'replace' || (was.v === now.v && was.id === now.id)) history.replaceState(now, '', urlOf());
+      else { history.replaceState(Object.assign({}, was, { y: window.scrollY }), ''); history.pushState(now, '', urlOf()); }
+    } catch (e) {}
     render();
     window.scrollTo(0, 0);
   }
+  window.addEventListener('popstate', ev => {
+    if (!$('sheet').classList.contains('hide')) closeSheet();
+    exitFocus(); leavePage();
+    const st = ev.state && ev.state.v ? ev.state : hashPlace();
+    if (st.cal) S.calMode = st.cal;
+    S.view = st.v;
+    if (st.v === 'write') { if (st.id && byId(st.id)) { S.entryId = st.id; S.draft = null; S.reading = !!st.r; } else openToday(); }
+    render();
+    window.scrollTo(0, st.y || 0);
+  });
   function render() {
     paintRail();
     if (JApp.views[S.view]) JApp.views[S.view]();
@@ -148,25 +173,25 @@
     let p = page();
     if (!p) { openToday(); p = page(); }
     const t = today(), e = cur(), m = moodHex(p.mood);
-    const isToday = p.date === t, empty = !written(p);
+    const isToday = p.date === t, empty = !written(Object.assign({}, p, { mood: null, acts: [] }));
     const showSpark = empty && !S.reading && pref('spark', true) !== false && p.date >= C.addDays(t, -1);
     const reading = S.reading && e;
     const sameDay = dayEntries(p.date);
     const when = isToday ? C.partOfDay(hour()) : C.daysBetween(p.date, t) === 1 ? 'yesterday' : '';
     $('view').innerHTML = `
       <div class="pg-ink" id="ink"><i></i></div>
-      <section class="pg" id="pg" style="${m ? `--mood:${m}` : ''}">
+      <section class="pg ${showSpark ? 'blank' : ''}" id="pg" style="${m ? `--mood:${m}` : ''}">
         <header class="pg-head chrome">
           <button class="pg-date" id="w-date" title="Change the day"><span class="long">${esc(C.longDate(p.date, p.date.slice(0, 4) !== t.slice(0, 4)))}</span><span class="short">${esc(C.WEEKDAYS[C.weekday(p.date)].slice(0, 3) + ', ' + shortDate(p.date))}</span></button>
           <span class="pg-when">${esc(when)}</span>
           <span class="grow"></span>
-          <span class="saved" id="saved">${e ? 'Saved' : ''}</span>
+          <span class="saved" id="saved">${e ? savedWord() : ''}</span>
           ${e ? `<button class="icon-btn chrome-x" id="w-read" title="${reading ? 'Edit (Ctrl+E)' : 'Read (Ctrl+E)'}">${icon(reading ? 'pen' : 'read')}</button>` : ''}
           <button class="icon-btn chrome-x ${p.star ? 'on' : ''}" id="w-star" title="${p.star ? 'Unstar' : 'Star this page'}">${icon('star')}</button>
           <button class="icon-btn" id="w-focus" title="Focus mode (Ctrl+.)">${icon(S.focus ? 'x' : 'focus')}</button>
           <button class="icon-btn chrome-x" id="w-more" title="More">${icon('more')}</button>
         </header>
-        ${showSpark ? sparkHTML() : ''}
+        ${showSpark ? helloHTML() : ''}
         <div class="sheetpage">
           ${reading
             ? `<h1 class="pg-title">${esc(p.title || '')}</h1>`
@@ -175,10 +200,10 @@
             <div class="moods" role="group" aria-label="Mood">${C.MOODS.map(x => `<button class="mood ${p.mood === x.k ? 'on' : ''}" data-mood="${x.k}" style="--m:${x.hex}" title="${x.label}" aria-label="${x.label}"></button>`).join('')}</div>
             <span class="mood-name" id="w-moodname">${esc((C.mood(p.mood) || {}).label || 'Mood')}</span>
             <button class="chip" id="w-type">${typeChip(p.tagId)}</button>
-            ${reading ? '' : `<button class="chip" id="w-tpl" title="Start from a template">${icon('layers')}Template</button>
+            <div class="tl">${reading ? '' : `<button class="chip" id="w-tpl" title="Start from a template">${icon('layers')}Template</button>
             <button class="chip" id="w-spark" title="A prompt to write about">${icon('spark')}Prompt</button>`}
             <button class="chip" id="w-photo" title="Add photos">${icon('image')}Photo</button>
-            ${reading ? '' : JApp.hooks.tools.map(fn => fn()).join('')}
+            ${reading ? '' : JApp.hooks.tools.map(fn => fn()).join('')}</div>
           </div>
           <div class="pg-meta" id="w-meta"><span id="w-meta-wx"></span><span id="w-meta-acts"></span></div>
           <div id="w-live"></div>
@@ -188,12 +213,13 @@
           <div class="pg-photos" id="w-photos">${photosHTML(p)}</div>
           <div class="memos" id="w-audio"></div>
         </div>
+        ${showSpark ? sparkHTML() : ''}
         <footer class="pg-foot chrome" id="w-foot">${footHTML(p, sameDay)}</footer>
       </section>`;
     bindWrite();
     grow();
     paintInk();
-    if (!reading && !showSpark && $('w-body') && !matchMedia('(pointer:coarse)').matches) {
+    if (!reading && $('w-body') && !matchMedia('(pointer:coarse)').matches) {
       const ta = $('w-body'); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);
     }
   }
@@ -226,21 +252,36 @@
         <svg class="ring" viewBox="0 0 34 34"><circle class="tr" cx="17" cy="17" r="${R}"/><circle class="fi" cx="17" cy="17" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - (isToday ? frac : 0))}"/></svg>
         <span id="w-count">${label}</span></div>
       <span class="grow"></span>
+      ${S.reading && S.entryId ? stepsHTML() : ''}
       <div class="pages">${chips}${S.entryId ? `<button class="page-chip" id="w-new" title="Another page for this day (Alt+N)">${icon('plus')}<span>New page</span></button>` : ''}</div>`;
   }
-  function sparkHTML() {
-    const t = today(), p = page(), isToday = p.date === t;
-    const pr = C.promptFor(P.PROMPTS, t, S.skip, J().used);
-    const mem = C.onThisDay(entries(), t).slice(0, 3);
+  /* reading: the page before this one and the page after */
+  function beside() {
+    const l = entries().filter(written).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt || 0) - (b.createdAt || 0)));
+    const i = l.findIndex(e => e.id === S.entryId);
+    return i < 0 ? [] : [l[i - 1], l[i + 1]];
+  }
+  function stepsHTML() {
+    const [a, b] = beside(), day = e => esc(shortDate(e.date));
+    return `<div class="steps">${a ? `<button class="page-chip" data-step="${a.id}" title="The page before (←)">${icon('left')}<span>${day(a)}</span></button>` : ''}${b ? `<button class="page-chip" data-step="${b.id}" title="The page after (→)"><span>${day(b)}</span>${icon('right')}</button>` : ''}</div>`;
+  }
+  const savedWord = () => (ST.SERVER && !ST.fileOk ? 'Saved in this browser only' : 'Saved');
+  function helloHTML() {
+    const t = today(), isToday = page().date === t;
     const name = (db().settings && db().settings.name) || '';
     const s = C.streak(entries(), t);
     const sub = !isToday ? 'Yesterday is still close enough to remember.'
       : s.current && !s.wroteToday ? `${plural(s.current, 'day')} in a row so far. A few lines keeps it going.`
       : s.wroteToday ? 'Another page for today.' : 'A few honest lines is plenty.';
+    return `<div class="chrome hello-in"><p class="hello">${esc(C.greeting(hour(), name))}</p><p class="hello-sub">${esc(sub)}</p></div>`;
+  }
+  /* what waits under a blank page, for when it's hard to begin */
+  function sparkHTML() {
+    const t = today();
+    const pr = C.promptFor(P.PROMPTS, t, S.skip, J().used);
+    const mem = C.onThisDay(entries(), t).slice(0, 3);
     const starters = P.TEMPLATES.slice(0, 4);
     return `<div class="spark chrome" id="spark">
-      <p class="hello">${esc(C.greeting(hour(), name))}</p>
-      <p class="hello-sub">${esc(sub)}</p>
       ${JApp.hooks.spark.map(fn => fn()).join('')}
       ${pr ? `<div class="prompt-card">
         <span class="eyebrow">Today's spark · ${esc(P.THEMES[pr.theme] || '')}</span>
@@ -250,12 +291,12 @@
           <button class="btn ghost" id="sp-next">${icon('shuffle')}Another</button>
         </div></div>` : ''}
       ${mem.length ? `<div class="memories">${mem.map(m => {
-        const e = m.entries[m.entries.length - 1];
+        const e = m.entries[m.entries.length - 1], l = C.lead(e);
         return `<button class="memory" data-open="${e.id}" style="--c:${moodHex(C.dayMood(m.entries)) || 'var(--faint)'}">
           <span class="eyebrow"><i></i>${esc(m.label)} · ${esc(shortDate(m.date))}</span>
-          <b>${esc(e.title || 'On this day')}</b><p>${esc(C.snippet(e, '', 160))}</p></button>`;
+          <b>${esc(l.title || 'On this day')}</b><p>${esc(l.rest)}</p></button>`;
       }).join('')}</div>` : ''}
-      <div class="starters"><span class="lbl">Or start with</span>${starters.map(x => `<button class="chip" data-tpl="${x.id}"><span style="color:var(--koi)">${x.icon}</span>${esc(x.name)}</button>`).join('')}</div>
+      <div class="starters"><span class="lbl">Or start from</span>${starters.map(x => `<button class="chip" data-tpl="${x.id}"><span style="color:var(--koi)">${x.icon}</span>${esc(x.name)}</button>`).join('')}</div>
     </div>`;
   }
 
@@ -264,6 +305,7 @@
     if (ta) {
       ta.addEventListener('input', () => { edit('body', ta.value); afterType(); });
       ta.addEventListener('keydown', listKeys);
+      ta.addEventListener('keydown', wrapKeys);
     }
     if (ti) {
       ti.addEventListener('input', () => { edit('title', ti.value); afterType(); });
@@ -283,7 +325,15 @@
     document.querySelectorAll('#pg .mood').forEach(b => b.onclick = () => pickMood(b.dataset.mood));
     $('w-photos').onclick = ev => {
       const d = ev.target.closest('[data-del]'), im = ev.target.closest('[data-ph]');
-      if (d) { const p = page(); p.photos.splice(+d.dataset.del, 1); edit('photos', p.photos); $('w-photos').innerHTML = photosHTML(page()); }
+      if (d) {
+        const p = page(), i = +d.dataset.del, src = p.photos[i], id = S.entryId;
+        const draw = () => { if (S.view === 'write' && S.entryId === id) { $('w-photos').innerHTML = photosHTML(page()); updateCount(); } };
+        edit('photos', p.photos.filter((x, j) => j !== i)); draw();
+        toast('Photo removed', { label: 'Undo', go() {
+          const e = id ? byId(id) : S.draft; if (!e) return;
+          e.photos = (e.photos || []).slice(0, i).concat([src], (e.photos || []).slice(i)); ST.save(); draw();
+        } });
+      }
       else if (im) lightbox(im.getAttribute('src'));
     };
     bindFoot();
@@ -308,7 +358,8 @@
   function bindFoot() {
     const f = $('w-foot'); if (!f) return;
     f.onclick = ev => {
-      const o = ev.target.closest('[data-open]');
+      const o = ev.target.closest('[data-open]'), st = ev.target.closest('[data-step]');
+      if (st) { openEntry(st.dataset.step, true, 'replace'); return; }
       if (o && o.dataset.open !== S.entryId) { openEntry(o.dataset.open, false); return; }
       if (ev.target.closest('#w-new')) { newDraft(page().date); paintWrite(); }
     };
@@ -321,7 +372,7 @@
     const sv = $('saved');
     if (sv) { sv.textContent = 'Saving…'; sv.className = 'saved busy'; }
     clearTimeout(savedT);
-    savedT = setTimeout(() => { const s = $('saved'); if (s && cur()) { s.textContent = 'Saved'; s.className = 'saved'; } }, 900);
+    savedT = setTimeout(() => { const s = $('saved'); if (s && cur()) { s.textContent = savedWord(); s.className = 'saved'; } }, 900);
     if ($('spark') && written(page())) { const sp = $('spark'); sp.style.transition = 'opacity .4s'; sp.style.opacity = '0'; setTimeout(() => sp.remove(), 400); }
     if (pref('fade', true) !== false) $('app').classList.add('typing');
     grow();
@@ -372,11 +423,27 @@
     if (!m) return;
     ev.preventDefault();
     let ins;
-    if (!m[5].trim()) { ta.setRangeText('', start, pos, 'end'); ins = '\n'; }
-    else if (m[3]) ins = '\n' + m[1] + (+m[3] + 1) + m[4] + ' ';
+    if (!m[5].trim()) { ta.setSelectionRange(start, pos); put(ta, ''); return; }
+    if (m[3]) ins = '\n' + m[1] + (+m[3] + 1) + m[4] + ' ';
     else ins = '\n' + m[1] + m[2].replace(/\[[xX]\]/, '[ ]');
-    ta.setRangeText(ins, ta.selectionStart, ta.selectionStart, 'end');
+    put(ta, ins);
+  }
+  /* type for the writer, in a way Ctrl+Z can take back */
+  function put(ta, s) {
+    ta.focus({ preventScroll: true });
+    if (document.execCommand(s ? 'insertText' : 'delete', false, s)) return;
+    ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, 'end');
     ta.dispatchEvent(new Event('input'));
+  }
+  /* Ctrl+B and Ctrl+I put the marks around what's selected, or take them off */
+  function wrapKeys(ev) {
+    const k = (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && { b: '**', i: '*' }[ev.key.toLowerCase()];
+    if (!k) return;
+    ev.preventDefault();
+    const ta = ev.target, v = ta.value, a = ta.selectionStart, b = ta.selectionEnd, s = v.slice(a, b), n = k.length;
+    const on = v.slice(a - n, a) === k && v.slice(b, b + n) === k && (n === 2 || v.slice(a - 2, a) !== '**' || v.slice(a - 3, a) === '***');
+    if (on) { ta.setSelectionRange(a - n, b + n); put(ta, s); ta.setSelectionRange(a - n, a - n + s.length); }
+    else { put(ta, k + s + k); ta.setSelectionRange(a + n, a + n + s.length); }
   }
 
   /* ── moods and types ── */
@@ -464,7 +531,13 @@
     const files = [...(this.files || [])]; this.value = '';
     if (!files.length) return;
     const MAXD = 1100;
-    let left = files.length;
+    let left = files.length, bad = 0;
+    const done = () => {
+      if (--left) return;
+      const ok = files.length - bad;
+      if (ok && S.view === 'write') { $('w-photos').innerHTML = photosHTML(page()); updateCount(); }
+      toast((ok ? (ok > 1 ? ok + ' photos added' : 'Photo added') : '') + (ok && bad ? '. ' : '') + (bad ? `${plural(bad, 'file')} could not be read as a picture` : ''));
+    };
     files.forEach(f => {
       const r = new FileReader();
       r.onload = () => {
@@ -472,12 +545,12 @@
         im.onload = () => {
           const k = Math.min(1, MAXD / Math.max(im.width, im.height));
           const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);   // JPEG has no see-through
           const p = page(); p.photos = (p.photos || []).concat([c.toDataURL('image/jpeg', .82)]);
           edit('photos', p.photos);
-          if (--left === 0) { if (S.view === 'write') { $('w-photos').innerHTML = photosHTML(page()); updateCount(); } toast(files.length > 1 ? files.length + ' photos added' : 'Photo added'); }
+          done();
         };
-        im.onerror = () => { if (--left === 0) toast('That file could not be read as a picture.'); };
+        im.onerror = () => { bad++; done(); };
         im.src = r.result;
       };
       r.readAsDataURL(f);
@@ -511,27 +584,30 @@
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copied'), () => toast('Copy did not work in this browser'));
           closeSheet();
         } else if (a === 'print') { closeSheet(); S.reading = true; paintWrite(); setTimeout(() => window.print(), 150); }
-        else if (a === 'del') confirmDelete();
+        else if (a === 'del') { closeSheet(); deletePage(); }
       };
     });
   }
-  function confirmDelete() {
+  function deletePage() {
     const e = cur(); if (!e) return;
-    sheet(`<h2>Delete this page?</h2><p class="sub">It's removed here and from your Journal in Catching Days. This can't be undone.</p>
-      <div class="row"><button class="btn danger" id="del-go">Delete</button><button class="btn ghost" id="del-no">Keep it</button></div>`, () => {
-      $('del-no').onclick = closeSheet;
-      $('del-go').onclick = () => {
-        const d = e.date;
-        db().diary = entries().filter(x => x.id !== e.id);
-        if (Array.isArray(db().vaultTags)) db().vaultTags = db().vaultTags.filter(g => g.entryId !== e.id);
-        if (Array.isArray(db().vaultLinks)) db().vaultLinks = db().vaultLinks.filter(l => l.a !== e.id && l.b !== e.id);
-        ST.save(); closeSheet(); toast('Page deleted');
-        S.entryId = null;
-        const rest = dayEntries(d);
-        if (rest.length) { S.entryId = rest[rest.length - 1].id; S.reading = d < today(); } else if (d === today()) newDraft(d); else { newDraft(today()); }
-        paintWrite();
-      };
-    });
+    const d = db(), was = {};
+    const cut = (key, mine) => { if (Array.isArray(d[key])) { was[key] = d[key].filter(mine); d[key] = d[key].filter(x => !mine(x)); } };
+    cut('diary', x => x.id === e.id);
+    cut('vaultTags', g => g.entryId === e.id);
+    cut('vaultLinks', l => l.a === e.id || l.b === e.id);
+    const back = JApp.hooks.gone.map(fn => fn(e));
+    ST.save();
+    S.entryId = null;
+    const rest = dayEntries(e.date);
+    if (rest.length) { S.entryId = rest[rest.length - 1].id; S.reading = e.date < today(); keepPlace(); paintWrite(); paintRail(); }
+    else if (e.date < today()) go('entries', 'replace');
+    else { newDraft(today()); keepPlace(); paintWrite(); paintRail(); }
+    toast('Page deleted', { label: 'Undo', go() {
+      if (byId(e.id)) return;
+      Object.keys(was).forEach(k => { db()[k] = (db()[k] || []).concat(was[k]); });
+      back.forEach(fn => fn && fn());
+      ST.save(); openEntry(e.id, undefined, 'replace');
+    } });
   }
   function pickDate() {
     const p = page();
@@ -542,6 +618,7 @@
       $('dt-no').onclick = closeSheet;
       $('dt-go').onclick = () => {
         const v = $('dt-in').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+        if (v > today()) { toast('That day has not happened yet'); return; }
         if (cur()) { edit('date', v); toast('Moved to ' + shortDate(v)); } else page().date = v;
         closeSheet(); paintWrite();
       };
@@ -740,10 +817,10 @@
     const day = +e.date.slice(8, 10), wd = C.WEEKDAYS[C.weekday(e.date)].slice(0, 3);
     ai = ai || C.actIndex(C.cats(db()));
     const an = (e.acts || []).map(a => (ai[a] || {}).name).filter(Boolean);
-    const title = e.title || C.snippet(e, '', 60) || (an.length ? an.slice(0, 4).join(', ') : 'Untitled');
+    const l = C.lead(e), title = l.title || (an.length ? an.slice(0, 4).join(', ') : m ? m.label + ' day' : 'Untitled'), text = S.q ? C.snippet(e, S.q) : l.rest;
     return `<button class="card" data-open="${e.id}" style="--c:${m ? m.hex : t ? t.hex : 'transparent'}">
       <div class="card-date"><b>${day}</b><span>${wd}</span></div>
-      <div class="card-main"><h3>${mark(title)}</h3>${e.title || (e.body || '').length > 60 ? `<p>${mark(C.snippet(e, S.q))}</p>` : ''}
+      <div class="card-main"><h3>${mark(title)}</h3>${text ? `<p>${mark(text)}</p>` : ''}
         <div class="meta">${m ? `<span>${m.label}</span>` : ''}${t ? `<span class="tag" style="--c:${t.hex}">${esc(t.name)}</span>` : ''}
           <span>${plural(w, 'word')}</span>${(e.photos || []).length ? `<span>${plural(e.photos.length, 'photo')}</span>` : ''}${(e.audio || []).length ? `<span>${plural(e.audio.length, 'voice memo')}</span>` : ''}${e.weather ? `<span>${esc(C.weatherLabel(e.weather))}</span>` : ''}${e.place ? `<span>${esc(e.place)}</span>` : ''}${an.length && (e.title || C.snippet(e, '', 5)) ? `<span class="acts">${esc(an.slice(0, 3).join(', '))}${an.length > 3 ? ' +' + (an.length - 3) : ''}</span>` : ''}${e.star ? '<span class="st">★</span>' : ''}</div></div>
       ${(e.photos || []).length ? `<img class="card-thumb" src="${esc(e.photos[0])}" alt="" loading="lazy">` : ''}
@@ -909,7 +986,8 @@
     return `<div class="toggle" data-pref="${k}" role="switch" aria-checked="${on}" tabindex="0"><div><b>${esc(title)}</b><span>${esc(sub)}</span></div><span class="switch ${on ? 'on' : ''}"></span></div>`;
   }
   function syncHTML() {
-    if (ST.MODE === 'server') return `<div class="sync-line"><i class="ok"></i>Saving to <code>focus-data.json</code> on this computer</div>
+    if (ST.MODE === 'server') return !ST.fileOk ? `<div class="sync-line"><i class="warn"></i>Not saving to disk right now</div>
+      <p class="sub" style="margin:0">New pages are only in this browser until <code>focus-data.json</code> can be written again.</p>` : `<div class="sync-line"><i class="ok"></i>Saving to <code>focus-data.json</code> on this computer</div>
       <p class="sub" style="margin:0">The same file Catching Days uses, so both always agree.</p>`;
     if (ST.MODE === 'file') return `<div class="sync-line"><i class="warn"></i>Nothing can be saved here</div>
       <p class="sub" style="margin:0">This page was opened straight from the disk. Start Catching Days with its launcher and open the Journal from there.</p>`;
@@ -962,20 +1040,28 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
 
   /* ── sheets ── */
+  let guard = null;                       // a sheet holding unsaved work asks before a stray tap closes it
+  const askClose = () => { if (!guard || guard()) closeSheet(); };
   function sheet(html, bind) {
     const sh = $('sheet');
+    guard = null;
     sh.className = 'sheet';
     sh.innerHTML = `<div class="box">${html}</div>`;
-    sh.onclick = ev => { if (ev.target === sh) closeSheet(); };
+    sh.onclick = ev => { if (ev.target === sh) askClose(); };
     if (bind) bind(sh.firstChild);
     const f = sh.querySelector('input,button'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus();
   }
-  function closeSheet() { const sh = $('sheet'); sh.className = 'sheet hide'; sh.innerHTML = ''; }
+  function closeSheet() { guard = null; const sh = $('sheet'); sh.className = 'sheet hide'; sh.innerHTML = ''; }
 
   /* ── wiring ── */
   $('rail').onclick = ev => {
     const b = ev.target.closest('[data-v]'); if (!b) return;
-    if (b.dataset.v === 'write') { if (S.view === 'write') { openToday(); } go('write'); }
+    if (b.dataset.v === 'write') {
+      /* today's page, unless you were in the middle of writing another one */
+      const p = page(), mid = p && !S.reading && (p.date === today() || Date.now() - lastInput < 6e5);
+      if (S.view === 'write' || !mid) openToday();
+      go('write');
+    }
     else go(b.dataset.v);
   };
   /* the chrome comes back as soon as you reach for the mouse */
@@ -988,8 +1074,12 @@
   document.addEventListener('focusout', e => { if (e.target.id === 'w-body') setTimeout(() => { if (document.activeElement !== $('w-body')) $('app').classList.remove('typing'); }, 200); });
   document.addEventListener('keydown', e => {
     const mod = e.ctrlKey || e.metaKey;
+    if ((e.key === ' ' || e.key === 'Enter') && e.target.matches && e.target.matches('[role=switch]')) { e.preventDefault(); e.target.click(); return; }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !mod && !e.altKey && S.view === 'write' && S.reading && $('sheet').classList.contains('hide') && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) {
+      const to = beside()[e.key === 'ArrowLeft' ? 0 : 1]; if (to) openEntry(to.id, true, 'replace'); return;
+    }
     if (e.key === 'Escape') {
-      if (!$('sheet').classList.contains('hide')) { closeSheet(); return; }
+      if (!$('sheet').classList.contains('hide')) { askClose(); return; }
       const ms = document.querySelector('.milestone'); if (ms) { ms.click(); return; }
       if (S.focus) { exitFocus(); return; }
     }
@@ -1005,7 +1095,8 @@
     if (why === 'erase') { S.entryId = null; S.draft = null; S.made.clear(); openToday(); render(); return; }
     if (S.view !== 'write') {
       const q = document.activeElement && document.activeElement.id === 'q';
-      if (S.view === 'entries' && q) paintList(); else if (S.view !== 'settings' || !document.activeElement || document.activeElement.tagName !== 'INPUT') render();
+      if (document.querySelector('.lt-compose,.lt-read')) paintRail();       // a letter being written or read stays as it is
+      else if (S.view === 'entries' && q) paintList(); else if (S.view !== 'settings' || !document.activeElement || document.activeElement.tagName !== 'INPUT') render();
       return;
     }
     const typing = document.activeElement && (document.activeElement.id === 'w-body' || document.activeElement.id === 'w-title');
@@ -1023,36 +1114,66 @@
     else { paintRail(); updateCount(); }
   });
   ST.on('error', msg => toast(msg));
+  /* the save file can't be written: say so, and stay up until it can */
+  function paintDisk() {
+    let el = $('nodisk');
+    const sv = $('saved'); if (sv && cur()) sv.textContent = savedWord();
+    if (S.view === 'settings') paintSettings();
+    if (!ST.SERVER || ST.fileOk) { if (el) { el.remove(); toast('Saving to disk again'); } return; }
+    if (!el) { el = document.createElement('div'); el.id = 'nodisk'; el.className = 'nodisk'; el.setAttribute('role', 'alert'); $('app').before(el); }
+    el.innerHTML = ST.fileWhy === 'bad'
+      ? '<b>The save file can\'t be read.</b> Your pages are kept in this browser. Open Catching Days and it will repair the file. <a class="link" href="../catching-days.html">Open Catching Days</a>'
+      : '<b>Not saving to disk.</b> The little server behind the Journal isn\'t answering, so new pages are only in this browser. Open it with its launcher again and they go into the file by themselves. <button>Try again</button>';
+    const b = el.querySelector('button'); if (b) b.onclick = () => { b.disabled = true; ST.retryFile().then(() => { b.disabled = false; }); };
+  }
+  ST.on('file', paintDisk);
   ST.on('sync', () => { if (S.view === 'settings' && !(document.activeElement && document.activeElement.id === 'sync-code')) paintSettings(); });
 
-  /* midnight: an untouched page rolls over to the new day */
-  let lastDay = null;
-  setInterval(() => {
+  /* midnight: a blank page becomes the new day's. So does a window left open on
+     yesterday's page, once you've been away from it for half an hour. */
+  let lastDay = null, hiddenAt = 0;
+  function newDay() {
     const t = today();
     if (lastDay && t !== lastDay) {
-      if (S.view === 'write' && !cur() && S.draft && !written(S.draft) && S.draft.date === lastDay) { S.draft.date = t; paintWrite(); }
+      const p = S.view === 'write' && $('sheet').classList.contains('hide') ? page() : null;
+      if (p && p.date === lastDay && !cur() && !written(p)) { p.date = t; paintWrite(); }
+      else if (p && p.date === lastDay && cur() && !S.reading && Date.now() - lastInput > 30 * 6e4) { openToday(); keepPlace(); paintWrite(); window.scrollTo(0, 0); }
+      else if (S.view === 'calendar') render();
       paintRail();
+      lastDay = t; return true;
     }
     lastDay = t;
-  }, 30000);
+  }
+  setInterval(newDay, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    /* back after a while: "Good morning" may be out of date */
+    if (!newDay() && Date.now() - hiddenAt > 36e5 && S.view === 'write' && !written(page() || {}) && $('sheet').classList.contains('hide')) paintWrite();
+  });
 
   /* ── for the other journal files (letters, insights, recap, lock, voice, reminder) ── */
   const JApp = window.JApp = {
-    S, C, P, ST, $, esc, db, today, tz, hour, uid, icon, lotus, toast, sheet, closeSheet, go, render, paintRail,
+    S, C, P, ST, $, esc, db, today, tz, hour, uid, icon, lotus, toast, sheet, closeSheet, askClose, guardSheet: fn => { guard = fn; }, go, render, paintRail,
     plural, fmtN, shortDate, moodHex, tags, tag, entries, byId, written, openEntry, newDraft, page, edit, focusEnd, grow,
     afterType: () => afterType(), updateCount: () => updateCount(), libSeg, bindLibSeg, cur, applyLook, bloom, ripple, emptyState, pref, applyTemplate,
-    views: {}, hooks: { rail: [], spark: [], tools: [], bindWrite: [], start: [], settings: [], bindSettings: [] }
+    views: {}, hooks: { gone: [], rail: [], spark: [], tools: [], bindWrite: [], start: [], settings: [], bindSettings: [] }
   };
 
   /* ── start ── */
   applyLook();
-  const hashView = (location.hash || '').slice(1);
-  if (['entries', 'calendar', 'settings', 'write', 'letters', 'recap', 'book', 'gallery', 'highlights', 'year', 'paths'].indexOf(hashView) >= 0) S.view = hashView;
-  if (hashView === 'insights') { S.view = 'calendar'; S.calMode = 'insights'; }
+  function hashPlace() {
+    const h = (location.hash || '').slice(1);
+    if (h === 'insights') return { v: 'calendar', cal: 'insights' };
+    return { v: ['entries', 'calendar', 'settings', 'letters', 'recap', 'book', 'gallery', 'highlights', 'year', 'paths'].indexOf(h) >= 0 ? h : 'write' };
+  }
+  { const h = hashPlace(); S.view = h.v; if (h.cal) S.calMode = h.cal; }
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
   document.addEventListener('DOMContentLoaded', () => ST.ready.then(() => {
     lastDay = today();
     openToday();
     render();
+    keepPlace();
+    if (!ST.fileOk) paintDisk();
     JApp.hooks.start.forEach(fn => fn());
   }));
   if (ST.MODE === 'hosted' && 'serviceWorker' in navigator) {
