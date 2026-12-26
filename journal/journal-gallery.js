@@ -72,6 +72,7 @@
 
   /* the big view: arrows step through, Open page goes to it */
   function view(pics, i) {
+    A.closeSheet();
     const sh = $('sheet');
     const show = () => {
       const x = pics[i]; if (!x) return;
@@ -101,6 +102,7 @@
     let sx = null;
     sh.ontouchstart = ev => { sx = ev.touches[0].clientX; };
     sh.ontouchend = ev => { if (sx == null || !sh.classList.contains('gal-lb')) return; const dx = ev.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); };
+    sh.galleryKey = key;
     document.addEventListener('keydown', key);
     show();
   }

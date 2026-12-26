@@ -96,7 +96,7 @@ function attach(hero){
   size(); paintVeil(); loop();
 }
 function size(){
-  if(!P.hero||!P.cv) return;
+  if(!P.hero||!P.cv||!S.on||!S.visible) return;
   const w=P.hero.clientWidth, h=P.hero.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
   if(w===P.w&&h===P.h&&dpr===P.dpr) return;
   P.w=w; P.h=h; P.dpr=dpr;
@@ -248,7 +248,7 @@ function gEnsure(){
   window.addEventListener('scroll',()=>{ G.rt=0; },{passive:true});
 }
 function gSize(){
-  if(!G.cv) return;
+  if(!G.cv||!S.on||!S.visible) return;
   G.w=window.innerWidth; G.h=window.innerHeight;
   G.cv.width=G.w; G.cv.height=G.h;               // 1:1 is plenty for soft streaks
 }
@@ -337,7 +337,7 @@ setInterval(()=>{ if(S.on&&(!S.visible||!S.motion||document.hidden)) weather(.25
    of different lengths and stereo, so they never line up the same way. */
 const Snd=(()=>{
   let ac=null, g=null, playing=false, fadeTo=-1, schedT=null, unlockBound=false, nextDrip=0, drift=0, lastTick=0;
-  let raw=null;                       // the written drops: { sr, parts:{dense,fine,drips,heavy}, subs:[] }
+  let raw=null, releaseTimer=null;
 
   /* the drop layers. sec: loop length. rate: drops a second. size/near:
      how strongly they lean small and far (higher = more of them). tau: how
@@ -424,7 +424,17 @@ const Snd=(()=>{
   function rawData(sr,cb){
     if(!raw||raw.sr!==sr){
       const R=raw={ sr, parts:{}, subs:[] }, seed=(Math.random()*4294967296)>>>0;
-      const got=(k,v)=>{ if(R.parts[k]) return; R.parts[k]=v; R.subs.forEach(f=>f(k,v)); };
+      // Live and offline graphs can join an in-progress job. Once each
+      // AudioBuffer has its own copy, discard the worker's Float32Arrays.
+      const got=(k,v)=>{
+        if(R.parts[k]) return;
+        R.parts[k]=v;
+        R.subs.forEach(f=>f(k,v));
+        if(Object.keys(R.parts).length===PARTS.length){
+          R.subs.length=0;
+          if(raw===R) raw=null;
+        }
+      };
       const jobs=PARTS.map((part,i)=>({ sr, part, layers:LAYERS, drips:DRIPS, seed:(seed+i*0x9e3779b1)>>>0 }));
       /* no worker: write them here, one part per turn, so the page still breathes in between */
       const here=()=>{ let i=0; const next=()=>{ while(i<jobs.length&&R.parts[jobs[i].part]) i++;
@@ -445,7 +455,10 @@ const Snd=(()=>{
     }else for(const k in raw.parts) cb(k,raw.parts[k]);
     raw.subs.push(cb);
   }
-  const rawAll=sr=>new Promise(done=>{ const need=new Set(PARTS); rawData(sr,k=>{ need.delete(k); if(!need.size) done(); }); });
+  const rawAll=(sr,G)=>new Promise(done=>{
+    const need=new Set(PARTS);
+    rawData(sr,(k,v)=>{ fill(G,k,v,0); need.delete(k); if(!need.size) done(); });
+  });
 
   /* smooth noise for the far wash and the low roar; the loop's end is
      cross-faded into its start (equal power, so there's no dip) */
@@ -592,7 +605,7 @@ const Snd=(()=>{
   function unlock(){
     if(unlockBound) return; unlockBound=true;
     const off=()=>{ ['pointerdown','keydown','touchstart'].forEach(t=>window.removeEventListener(t,go,true)); unlockBound=false; };
-    const go=()=>{ if(!ac||!S.on) return off(); ac.resume().then(()=>{ if(ac.state==='running') off(); }).catch(()=>{}); };
+    const go=()=>{ if(!ac||!S.on) return off(); ac.resume().then(()=>{ if(ac?.state==='running') off(); }).catch(()=>{}); };
     ['pointerdown','keydown','touchstart'].forEach(t=>window.addEventListener(t,go,true));
   }
   function volume(){ return Math.pow(clamp(S.vol,0,100)/100,1.6)*2.2; }
@@ -603,7 +616,7 @@ const Snd=(()=>{
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
     try{ ac=ac||new AC(); }catch(e){ return false; }
     const G=g=graph(ac);
-    rawData(ac.sampleRate,(k,v)=>fill(G,k,v));
+    rawData(ac.sampleRate,(k,v)=>{ if(g===G) fill(G,k,v); });
     return true;
   }
   /* every ~120 ms while it rains: the mix follows the weather, and close
@@ -625,6 +638,7 @@ const Snd=(()=>{
   }
   function update(){
     if(S.on){
+      clearTimeout(releaseTimer);
       if(!ensure()) return;
       if(ac.state==='suspended') ac.resume().catch(()=>{});
       if(ac.state!=='running') unlock();
@@ -635,7 +649,12 @@ const Snd=(()=>{
     }else if(g&&playing){
       fade(0,1.6); playing=false; lastTick=0;
       clearInterval(schedT); schedT=null;
-      setTimeout(()=>{ if(!S.on&&ac&&ac.state==='running') ac.suspend().catch(()=>{}); },1800);
+      releaseTimer=setTimeout(()=>{
+        if(S.on||!ac) return;
+        ac.close().catch(()=>{});
+        ac=g=an=null;
+        nextDrip=drift=0;
+      },1800);
     }
   }
   function plop(pn,k){ if(g&&ac.state==='running') plopAt(g,ac.currentTime,clamp(pn,-1,1),k||1); }
@@ -653,7 +672,7 @@ const Snd=(()=>{
     sr=sr||48000; sec=sec||20; o=o||{};
     const LV=LEVELS[level]||LEVELS.rain, lv=o.solo?Object.fromEntries(Object.entries(LV.snd).map(([k,v])=>[k,['bed','fine','dense','heavy','low','wind','dripVol'].includes(k)&&k!==o.solo?0:v])):LV.snd;
     const ctx=new OfflineAudioContext(2,Math.round(sec*sr),sr), G=graph(ctx,true);
-    await rawAll(sr); for(const k in raw.parts) fill(G,k,raw.parts[k],0);
+    await rawAll(sr,G);
     G.master.gain.value=volume();
     let d=0;
     for(let t=0;t<sec;t+=.12){ gustStep(.12,LV); d=wander(d,.12,lv.sway); mix(G,lv,t,t?.8:.005,Math.exp(d),Math.min(1,Math.abs(W.gust))); }
@@ -666,12 +685,18 @@ const Snd=(()=>{
 })();
 
 /* ───────────── public ───────────── */
+let clearTimer=null;
 function set(o){
   const was=S.on, lvWas=S.level;
   Object.assign(S,o||{});
   if(!LEVELS[S.level]) S.level='rain';
   if(S.level!==lvWas){ W.nextBolt=0; }
-  if(S.on&&S.visible) gEnsure();
+  if(S.on&&S.visible){
+    clearTimeout(clearTimer);
+    gEnsure();
+    if(!G.w) gSize();
+    if(!P.w) size();
+  }
   paintVeil(); Snd.update();
   if(!S.on||!S.visible){ halt(); clear(); }
   else if(!S.motion){ halt(); still(); }
@@ -680,9 +705,15 @@ function set(o){
 }
 function clear(){
   /* let what's on screen fade with the canvases (opacity transition), then drop it */
-  setTimeout(()=>{ if(S.on&&S.visible) return;
+  if(!P.w&&!G.w) return;
+  clearTimeout(clearTimer);
+  clearTimer=setTimeout(()=>{ if(S.on&&S.visible) return;
     P.drops=[]; P.rings=[]; P.bits=[]; G.drops=[]; G.bits=[];
-    if(P.cx) P.cx.clearRect(0,0,P.cv.width,P.cv.height); if(G.cx) G.cx.clearRect(0,0,G.w,G.h); },1300);
+    // A cleared full-size canvas still owns its backing store.
+    if(P.cv) P.cv.width=P.cv.height=P.w=P.h=0;
+    if(G.cv) G.cv.width=G.cv.height=G.w=G.h=0;
+    G.rt=0;
+  },1300);
 }
 function visible(v){ if(S.visible!==!!v) set({visible:!!v}); }
 

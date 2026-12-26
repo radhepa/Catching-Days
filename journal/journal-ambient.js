@@ -12,7 +12,7 @@
   const pref = () => Object.assign({ sound: 'rain', vol: 55 }, A.ST.prefs().ambient || {});
   const setPref = o => A.ST.setPrefs({ ambient: Object.assign(pref(), o) });
 
-  let ac = null, out = null, nodes = [], timers = [], playing = null;
+  let ac = null, out = null, nodes = [], crackleTimer = null, playing = null;
 
   function ctx() {
     if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); }
@@ -53,7 +53,7 @@
       if (playing !== 'fire') return;
       const n = 1 + Math.floor(Math.random() * (Math.random() < 0.2 ? 6 : 2));
       for (let i = 0; i < n; i++) pop(c.currentTime + i * (0.015 + Math.random() * 0.05), 0.12 + Math.random() * 0.4);
-      timers.push(setTimeout(crackle, 60 + Math.random() * (Math.random() < 0.3 ? 900 : 260)));
+      crackleTimer = setTimeout(crackle, 60 + Math.random() * (Math.random() < 0.3 ? 900 : 260));
     };
     crackle();
   }
@@ -88,9 +88,10 @@
   }
 
   function stopAll() {
-    timers.forEach(clearTimeout); timers = [];
+    clearTimeout(crackleTimer); crackleTimer = null;
     nodes.forEach(n => { try { n.stop && n.stop(); } catch (e) {} try { n.disconnect(); } catch (e) {} });
     nodes = [];
+    if (ac) { ac.close().catch(() => {}); ac = out = null; }
     if (window.Rain) window.Rain.set({ on: false });
   }
   function play(k) {

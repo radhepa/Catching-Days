@@ -47,7 +47,11 @@
       const wk = box.querySelector('#wel-keys'); if (wk) wk.onclick = () => { keep(); A.render(); keys(); };
       box.querySelector('#wel-name').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); done(); } };
       /* tapping outside counts as seen too */
-      box.parentNode.addEventListener('click', ev => { if (ev.target === box.parentNode) A.ST.setPrefs({ welcomed: Date.now() }); });
+      box.parentNode.onclick = ev => {
+        if (ev.target !== ev.currentTarget) return;
+        A.ST.setPrefs({ welcomed: Date.now() });
+        A.closeSheet();
+      };
     });
   }
 

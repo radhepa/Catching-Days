@@ -540,6 +540,7 @@ function paintDiary(){
      (tab() fades the whole view itself and sets diaShownMode first) */
   const swap=cur==='dia'&&diaShownMode!==diaMode; diaShownMode=diaMode;
   if(diaMode==='vault'){ paintVault(); if(swap) flashIn($('v-dia')); return; }
+  if(typeof releaseVault==='function') releaseVault();
   if(diaMode==='insights'&&window.JournalInsights){ JournalInsights.paint(); if(swap) flashIn($('v-dia')); return; }
   if(!diaCal) diaCal=today().slice(0,7);
   const y=+diaCal.slice(0,4), mo=+diaCal.slice(5,7);

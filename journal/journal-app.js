@@ -146,13 +146,22 @@
     if (st.cal) S.calMode = st.cal;
     S.view = st.v;
     if (st.v === 'write') { if (st.id && byId(st.id)) { S.entryId = st.id; S.draft = null; S.reading = !!st.r; } else openToday(); }
-    render();
+    render(st.y);
     window.scrollTo(0, st.y || 0);
   });
-  function render() {
+  let listObserver = null;
+  function stopList() {
+    if (listObserver) listObserver.disconnect();
+    listObserver = null;
+  }
+  function render(restoreY) {
+    stopList();
+    // A browser may retain the last focused search field for restoration.
+    // Detach the cards separately so the field cannot pin the whole archive.
+    if (S.view !== 'entries') $('lib-list')?.replaceChildren();
     paintRail();
     if (JApp.views[S.view]) JApp.views[S.view]();
-    else if (S.view === 'entries') paintEntries();
+    else if (S.view === 'entries') paintEntries(restoreY);
     else if (S.view === 'calendar') paintCalendar();
     else if (S.view === 'settings') paintSettings();
     else paintWrite();
@@ -557,6 +566,7 @@
     });
   });
   function lightbox(src) {
+    closeSheet();
     const sh = $('sheet');
     sh.className = 'sheet lightbox';
     sh.innerHTML = `<img src="${esc(src)}" alt="">`;
@@ -715,7 +725,7 @@
     el.onclick = ev => { const b = ev.target.closest('[data-m]'); if (b && b.dataset.m !== curV) go(b.dataset.m); };
     if (curV !== 'entries') { const nav = document.querySelector('.rail .nav[data-v=entries]'); if (nav) nav.classList.add('on'); }
   }
-  function paintEntries() {
+  function paintEntries(restoreY) {
     const all = entries().filter(written);
     const usedTags = tags().filter(t => all.some(e => e.tagId === t.id));
     const years = [...new Set(all.map(e => (e.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
@@ -743,7 +753,11 @@
       </div>
       <div id="lib-list"></div></section>`;
     let qt = null;
-    $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { S.q = $('q').value; paintList(); }, 110); });
+    $('q').addEventListener('input', ev => {
+      const input = ev.target;
+      clearTimeout(qt);
+      qt = setTimeout(() => { if (input.isConnected) { S.q = input.value; paintList(); } }, 110);
+    });
     $('lib-new').onclick = () => { newDraft(today()); go('write'); };
     bindLibSeg('entries');
     if ($('lib-random')) $('lib-random').onclick = () => {
@@ -768,9 +782,10 @@
       const lt = ev.target.closest('[data-ltq]'); if (lt) { S.ltq = lt.dataset.ltq; go('letters'); return; }
       const c = ev.target.closest('[data-open]'); if (c) openEntry(c.dataset.open);
     };
-    paintList();
+    paintList(restoreY);
   }
-  function paintList() {
+  function paintList(restoreY) {
+    stopList();
     const ai = C.actIndex(C.cats(db()));
     const list = C.search(entries(), Object.assign({ q: S.q }, S.f), tagName, a => (ai[a] || {}).name || '');
     const all = entries().filter(written).length;
@@ -799,14 +814,22 @@
       if (ym !== lastYm) { lastYm = ym; h = `<div class="month"><h2>${esc(C.monthLabel(ym))}</h2><span>${plural(months[ym].n, 'page')} · ${fmtN(months[ym].w)} words</span></div>`; }
       return h + card(e, mark, ai);
     }).join('');
-    el.innerHTML = hit + chunk(120) + (shown < list.length ? '<div class="lib-more" id="lib-more" aria-hidden="true"></div>' : '');
+    // Keep a screenful in reserve. On Back, rebuild enough rows for the
+    // saved scroll offset before the browser tries to restore it.
+    const batch = Math.max(20, Math.ceil(window.innerHeight / 40));
+    el.innerHTML = hit + chunk(window.IntersectionObserver ? batch : list.length) + (shown < list.length ? '<div class="lib-more" id="lib-more" aria-hidden="true"></div>' : '');
     const more = $('lib-more');
     if (more) {
-      const io = new IntersectionObserver(es => {
-        if (!more.isConnected) { io.disconnect(); return; }
+      const append = () => more.insertAdjacentHTML('beforebegin', chunk(batch));
+      while (shown < list.length && restoreY > 0 && more.getBoundingClientRect().top + window.scrollY < restoreY + window.innerHeight) append();
+      if (shown >= list.length) { more.remove(); return; }
+      const io = listObserver = new IntersectionObserver(es => {
+        if (listObserver !== io || !more.isConnected) { io.disconnect(); return; }
         if (!es.some(x => x.isIntersecting)) return;
-        more.insertAdjacentHTML('beforebegin', chunk(200));
-        if (shown >= list.length) { io.disconnect(); more.remove(); }
+        io.unobserve(more);
+        append();
+        if (shown >= list.length) { stopList(); more.remove(); }
+        else io.observe(more);
       }, { rootMargin: '900px 0px' });
       io.observe(more);
     }
@@ -1044,14 +1067,21 @@
   const askClose = () => { if (!guard || guard()) closeSheet(); };
   function sheet(html, bind) {
     const sh = $('sheet');
-    guard = null;
+    closeSheet();
     sh.className = 'sheet';
     sh.innerHTML = `<div class="box">${html}</div>`;
     sh.onclick = ev => { if (ev.target === sh) askClose(); };
     if (bind) bind(sh.firstChild);
     const f = sh.querySelector('input,button'); if (f && !matchMedia('(pointer:coarse)').matches) f.focus();
   }
-  function closeSheet() { guard = null; const sh = $('sheet'); sh.className = 'sheet hide'; sh.innerHTML = ''; }
+  function closeSheet() {
+    guard = null;
+    const sh = $('sheet');
+    if (sh.galleryKey) document.removeEventListener('keydown', sh.galleryKey);
+    sh.galleryKey = sh.onclick = sh.ontouchstart = sh.ontouchend = null;
+    sh.className = 'sheet hide';
+    sh.replaceChildren();
+  }
 
   /* ── wiring ── */
   $('rail').onclick = ev => {

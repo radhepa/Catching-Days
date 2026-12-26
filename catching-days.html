@@ -1469,13 +1469,13 @@ button.set-row:hover{background:#ebe3d4}
 <script src="pond-seasons.js?v=1"></script>
 <script src="pond-lore.js?v=4"></script>
 <script src="reed-bugs.js?v=3"></script>
-<script src="rain.js?v=2"></script>
+<script src="rain.js?v=3"></script>
 <!-- optional add-on: loaded before the app so its saved data is shaped on the first read; Settings switches it on -->
 <script src="addons/bio/bio.js?v=1"></script>
 <!-- the Journal, its Vault, Focus and Stats share the app's globals the same way, so they load before it too -->
 <script src="journal/journal-core.js?v=13"></script>
-<script src="journal.js?v=4"></script>
-<script src="journal-vault.js?v=2"></script>
+<script src="journal.js?v=6"></script>
+<script src="journal-vault.js?v=3"></script>
 <script src="focus.js?v=2"></script>
 <script src="stats.js?v=2"></script>
 <script src="quick-add.js?v=2"></script>
@@ -5220,10 +5220,12 @@ function helloGo(t){
   else if(_helloResized) pondsReflow();   // it was resized or zoomed while covered
   _helloResized=false;
   clearTimeout(_helloT);
-  /* the scene stays in place, out of rendering (display:none stops its
-     animations): tearing out all those nodes is a hitch of its own, and next
-     time Hello opens it's redrawn in place, keeping the fish it can */
-  _helloT=setTimeout(()=>{ v.classList.add('hide'); v.classList.remove('out'); },pondMotionOn()?700:0);
+  // Wait for the exit animation. helloShow rebuilds both panels on each visit.
+  _helloT=setTimeout(()=>{
+    v.classList.add('hide'); v.classList.remove('out');
+    $('hl-scene').replaceChildren();
+    $('hl-body').replaceChildren();
+  },pondMotionOn()?700:0);
 }
 /* back after a while on a new day: say hello again */
 document.addEventListener('visibilitychange',()=>{
@@ -6119,11 +6121,29 @@ function navSync(){
   const m=$('main'); if(m){ m.classList.toggle('wide',WIDE_VIEWS.includes(cur));
     m.classList.toggle('tight',cur==='daily'||(cur==='run'&&!!A)||cur==='bio'); }
 }
+// These views are rendered afresh on entry. Keep their controls' state in
+// the existing view models and let the browser release the hidden markup.
+// Focus, notes and the persistent quick-add fields have their own lifetime.
+function releaseView(view){
+  if(view==='daily'){
+    _tdScene=_tdFry=_reedsSig=_pathSig='';
+    for(const id of ['td-scene','td-fry','td-pips','dr-list','dr-tests','dr-reeds','td-path','td-lotus']){
+      $(id)?.replaceChildren();
+    }
+    window.Planner?.release?.('td-plan');
+  }else if(view==='cal'){
+    window.Planner?.release?.('cal-body');
+  }else if(['asg','jrn','stats','coll','proj','dia'].includes(view)){
+    if(view==='dia'&&typeof releaseVault==='function') releaseVault();
+    $(view+'-body')?.replaceChildren();
+  }
+}
 function tab(t){
   if(t==='log') t='stats';                 // History lives inside Stats & history now
   if(t==='bio'&&!bioOn()) t='stats';      // Bio is an add-on: off, or its folder isn't there
   if(!VIEWS.includes(t)) t='daily';
   if(cur==='set'&&t!=='set') setWeightsDone();
+  if(t!==cur) releaseView(cur);
   cur=t;
   VIEWS.forEach(k=>{ if(k!=='run') $('v-'+k).classList.add('hide'); });
   $('v-run').classList.add('hide'); $('v-setup').classList.add('hide');
@@ -6379,7 +6399,7 @@ window.appReady=initServer();
 <script src="sync.js?v=2"></script>
 <script src="projects.js?v=4"></script>
 <script src="planner-ical.js?v=2"></script>
-<script src="planner.js?v=4"></script>
+<script src="planner.js?v=6"></script>
 <script src="exam-checkoff.js?v=3"></script>
 <script src="toad-art.js?v=1"></script>
 <script src="toads-design/toad-art-cast.js?v=1"></script>

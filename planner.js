@@ -967,7 +967,7 @@ function paint(){
   if(sig===S.calSig&&el.firstChild){ syncNow(); return; }
   S.calSig=sig;
   const q=document.activeElement&&document.activeElement.id==='pl-q', caret=q?document.activeElement.selectionStart:0;
-  const trayScroll=el.querySelector('.pl-tray-l')?el.querySelector('.pl-tray-l').scrollTop:0;
+  const trayScroll=el.querySelector('.pl-tray-l')?.scrollTop??S.trayScroll??0;
   rememberScroll(el);
   el.innerHTML=html;
   restoreScroll(el,days);
@@ -1702,6 +1702,15 @@ function agentLines(){
 
 /* ═══════════════ public ═══════════════ */
 window.Planner={
+  release(id){
+    const root=$(id); if(!root) return;
+    rememberScroll(root);
+    if(id==='cal-body'){
+      S.trayScroll=root.querySelector('.pl-tray-l')?.scrollTop||0;
+      S.calSig='';
+    }else S.todaySig='';
+    root.replaceChildren();
+  },
   paint(){ closePop(); if(S.followToday) S.day=today(); try{ journeyTick(); }catch(e){} S.calSig=''; paint(); refreshFeeds(false,S.day); },
   refresh, paintToday(){ try{ paintToday(); }catch(e){ console.warn('Planner (Today):',e); } },
   agentLines, refreshFeeds, connect:connectModal, settings:settingsModal,

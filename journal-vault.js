@@ -224,6 +224,7 @@ const entryInk=e=>e.mood?MOOD_INK[e.mood]||diaMoodInfo(e.mood).hex:tagWater(e.ta
 /* ── the vault page ── */
 let VX=null;     // index for the current paint
 function paintVault(){
+  releaseVault();
   VX=vaultIndex();
   const topics=vTopics(), n=(db.diary||[]).length;
   const loose=(db.diary||[]).filter(e=>!(VX.byEntry.get(e.id)||[]).length).length;
@@ -418,7 +419,18 @@ function vaultDeleteTopic(id){
    them together, a weak pull keeps everything near the middle. Positions are
    kept by node id between repaints so the picture doesn't reshuffle every
    time you click something. */
-let VG=null;
+let VG=null, vgView=null, vgFocus=null;
+// Keep pan, zoom and positions across visits, but release the canvas,
+// its pixel buffer and references to journal entries when the graph closes.
+function releaseVault(){
+  VX=null;
+  if(!VG) return;
+  vgView=VG.view; vgFocus=VG.focus;
+  VG.observer.disconnect();
+  cancelAnimationFrame(VG.raf);
+  VG.cv.width=VG.cv.height=0;
+  VG=null;
+}
 const VG_POS=new Map();
 function vgBuild(){
   const nodes=[], edges=[], by=new Map();
@@ -447,13 +459,13 @@ function vgBuild(){
 function vgInit(){
   const cv=$('vg'); if(!cv) return;
   const g=vgBuild();
-  const keep=VG&&VG.view?VG.view:null;
+  const keep=vgView;
   VG={cv,ctx:cv.getContext('2d'),...g,view:keep||{x:0,y:0,k:1},alpha:1,hover:null,drag:null,
-    focus:VG&&VG.focus||null,raf:0,fitted:!!keep,ptrs:new Map()};
+    focus:vgFocus,raf:0,fitted:!!keep,ptrs:new Map()};
   const newcomers=g.nodes.some(n=>!VG_POS.has(n.id));
   if(!newcomers) VG.alpha=0.25;
   vgSize();
-  const ro=new ResizeObserver(()=>{ if(!cv.isConnected){ ro.disconnect(); return; } vgSize(); vgDraw(); });
+  const ro=VG.observer=new ResizeObserver(()=>{ if(!cv.isConnected||VG?.cv!==cv){ ro.disconnect(); return; } vgSize(); vgDraw(); });
   ro.observe(cv.parentNode);
   cv.addEventListener('pointerdown',vgDown);
   cv.addEventListener('pointermove',vgMove);
