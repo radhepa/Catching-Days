@@ -200,3 +200,14 @@ test('every toad has three blockTask lines that fill in cleanly',()=>{
     v.blockTask.forEach(s=>assert.doesNotMatch(s.replace('{task}','x').replace('{min}','1'),/\{/,`${k}: ${s}`));
   }
 });
+
+test('a desktop pick has no deadline and skipped habits do not count',()=>{
+  const db=sample();
+  db.assignments[4].habitOutcome='skipped';
+  const ops=[{id:'op1',k:'add',aid:'p1',plan:'2026-10-10',due:'',t:NOW-10,title:'Read'}];
+  const view=core.buildView(db,ops,NOW);
+  assert.ok(view.tasks.today.some(r=>r.id==='p1'&&!r.due));
+  assert.equal(view.counts.done,0);
+  const next=core.buildView(db,ops,NOW+86400000);
+  assert.ok(!next.tasks.reeds.some(r=>r.id==='p1'));
+});

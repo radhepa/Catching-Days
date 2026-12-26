@@ -17,6 +17,7 @@
 /* what people do, longest phrases first. cat: P study/work, X exercise, C chores,
    H self-care, E food, S people, R rest, D drift, W watching/games, I idle */
 const LEX=[
+  [/\b(on (my|the) way|walk(ing|ed)?|driv(e|ing)|drove|bik(e|ing)|cycl(e|ing)|head(ing|ed)?|commut(e|ing|ed)|go(ing)?|went) (back )?(to|from) (my |the )?(work(?!\s+on\b)|campus|class|school|home|office)\b|\bcommut(e|ing|ed)\b|\bon (my|the) way home\b|\b(walk(ing|ed)?|driv(e|ing)|drove|head(ing|ed)?|go(ing)?|went) (back )?home\b/,'your commute','C'],
   [/\bdoomscroll\w*/,'doom scrolling','D'],
   [/\bbed ?rot\w*|\brotting in bed\b|\blying in bed\b/,'bed rotting','D'],
   [/\bnot doing (anything|much)\b|\bdoing nothing\b|\bnothing (much|really|productive)\b|\bnot much\b|\bnothing\b/,'nothing much','I'],
@@ -45,13 +46,13 @@ const LEX=[
   [/\bproject\b/,'the project','P'],
   [/\b(writ(e|ing)|drafting)\b/,'writing','P'],
   [/\bread(ing)?\b(?!\s+(on\s+)?(reddit|twitter|tiktok|instagram|comments|the news|news))/,'reading','P'],
-  [/\b(my )?(work|job|shift|emails?|meeting)\b/,m=>/email/.test(m)?'email':/meeting/.test(m)?'a meeting':'work','P'],
+  [/\b(my )?(work(ing|ed)?|job|shift|emails?|meetings?)\b/,m=>/email/.test(m)?'email':/meeting/.test(m)?'a meeting':'work','P'],
   [/\b(clean\w*|tid(y|ying|ied)( up)?|laundry|dishes|chores?|vacuum\w*|organi[sz]\w*|errands?|groceries|grocery shopping)\b/,m=>/clean|tid/.test(m)?'cleaning':/laundry/.test(m)?'laundry':/dishes/.test(m)?'doing dishes':/errand|grocer/.test(m)?'running errands':/organi/.test(m)?'organizing':'housework','C'],
   [/\b(cook\w*|meal prep\w*)\b/,'cooking','C'],
   [/\b(meditat\w*|journal\w*|shower\w*|a bath|skincare|drank water|drinking water|hydrat\w*|fresh air|went outside|going outside|sunlight|therapy|pray\w*|planning (my|the) (day|week))\b/,m=>/meditat/.test(m)?'meditating':/journal/.test(m)?'journaling':/shower|bath/.test(m)?'a shower':/water|hydrat/.test(m)?'water':/outside|fresh air|sunlight/.test(m)?'fresh air':/plan/.test(m)?'planning':m,'H'],
   [/\b(eat\w*|ate|lunch|dinner|breakfast|brunch|snack\w*|food|a meal)\b/,m=>/lunch|dinner|breakfast|brunch/.test(m)?m:/snack/.test(m)?'a snack':'food','E'],
   [/\b(hang\w* out|friends?|family|mom|dad|parents|sister|brother|girlfriend|boyfriend|partner|roommates?|facetim\w*)\b/,m=>/hang/.test(m)?'friends':m,'S'],
-  [/\b(sleep\w*|slept|naps?|napping|napped|lying down|lay down)\b/,m=>/nap/.test(m)?'a nap':'sleep','R'],
+  [/\b(sleep(ing)?|slept|asleep|naps?|napping|napped|lying down|lay down)\b/,m=>/nap/.test(m)?'a nap':'sleep','R'],
   [/\b(on|taking|take|took) a (short |quick |little )?break\b|\bbreak\b|\bbreather\b|\brelax\w*|\bunwind\w*|\bchill(ing|ed)?\b/,'a break','R']
 ];
 const FEEL_BAD=/\b(tired|exhausted|sleepy|drained|stress(ed)?|anxious|anxiety|overwhelm\w*|burn(ed|t) ?out|sad|depressed|frustrated|stuck|bored|sick|headache|cramps|unmotivated|no motivation|lonely|panick\w*|falling behind|struggling|confus\w*|difficult)\b|\b(it is|this is|so|really|too) hard\b|\b(feeling|feel|felt|am|so|bit|kinda|pretty) down\b/g;
@@ -74,6 +75,10 @@ function norm(t){
     /* typed without the apostrophe, the way people text */
     .replace(/\b(do|did|does|ca|wo|is|are|was|were|have|has|should|could|would)nt\b/g,'$1 not').replace(/'re\b/g,' are').replace(/'ve\b/g,' have')
     .replace(/'ll\b/g,' will').replace(/\bgonna\b/g,'going to').replace(/\bwanna\b/g,'want to').replace(/\bgotta\b/g,'got to')
+    .replace(/\b(going|heading|headed|off|getting ready) to bed\b|\bgetting ready for bed\b|\b(off|heading) to sleep\b/g,'going to sleep')
+    .replace(/\b(go|head) to bed\b/g,'go to sleep').replace(/\bwent to bed\b/g,'slept')
+    .replace(/\b(calling it a night|hitting the hay|hitting the sack|time for bed|bedtime|turning in for (the )?night)\b/g,'going to sleep')
+    .replace(/\bturning in(?=\s*([.,;!?]|$))/g,'going to sleep')
     .replace(/doom[\s-]*scroll/g,'doomscroll').replace(/tik[\s-]*tok/g,'tiktok').replace(/you[\s-]*tube/g,'youtube').replace(/work[\s-]out/g,'workout')
     .replace(/[^a-z0-9'.,;!?\s]/g,' ').replace(/\s+/g,' ')+' ';
 }
@@ -124,6 +129,15 @@ function read(text,ctx){
       h.past=h.state==='intent'&&PAST_INTENT.test(win);
       if(GOOD.includes(h.cat)&&RELUCTANT.test(win)) h.state='reluctant';
       h.started=STARTED.test(win);
+      if(h.state!=='reluctant'&&/\bnot\s+((going|about) to|planning (to|on)|(want|need) to)\s*$/.test(win)) h.state='rejected';
+      if(GOOD.includes(h.cat)&&/\b((do|does|can|ca|could) not|cannot|unable to)\s+(understand|figure out|solve|follow)\b/.test(win)){
+        h.state='done'; h.trying=true;
+      }
+      /* Adjacent names in one activity share its tense: about to work on a project. */
+      if(i&&/^\s*((on|for|in)\s+)?((my|the|a|an)\s*)?$/.test(s.slice(from,h.a))){
+        const prev=mine[i-1];
+        for(const k of ['state','complete','trying','past','started']) h[k]=prev[k];
+      }
     });
   });
   hits.sort((x,y)=>x.ci-y.ci||x.a-y.a);
@@ -133,10 +147,15 @@ function read(text,ctx){
   feel(FEEL_BAD,t,d=>{ if(d>0) fb++; else fg++; });
   feel(FEEL_GOOD,t,d=>{ if(d>0) fg++; else fb++; });
   if(/\bnot (bad|terrible)\b/.test(t)) fg++;
+  const sleepTrouble=/\b(ca not|can not|could not|unable to|struggling to|trouble|difficulty)\s+((get to|fall)\s+)?(sleep|asleep)\b|\binsomnia\b/.test(t);
+  if(sleepTrouble){ fb++; for(const h of hits) if(h.name==='sleep') h.state='rejected'; }
+  const confused=/\b((do|does|can|ca|could) not|cannot|unable to)\s+(understand|figure out|solve|follow)\b/.test(t);
+  if(confused) fb++;
 
   const by=(st,cats)=>hits.filter(h=>h.state===st&&cats.includes(h.cat));
   const didGood=by('done',GOOD), didBad=by('done',BAD), didCare=by('done',CARE);
   const rejBad=by('rejected',BAD), rejGood=by('rejected',GOOD), wantGood=by('intent',GOOD).concat(by('intent','H'));
+  const wantCare=by('intent',CARE).filter(h=>!h.past);
   const done=hits.filter(h=>h.state==='done');
   const last=done[done.length-1]||null;
   const onBreak=didCare.some(h=>h.name==='a break'||h.cat==='E')||!!ctx.onBreak;
@@ -170,10 +189,28 @@ function read(text,ctx){
   /* "was going to study but…": that plan didn't happen */
   else if(wantGood.length&&wantGood.every(h=>h.past)){ r.avoided=wantGood[0].name; r.did=name(didCare); r.kind=didCare.length||fb?'missedOk':'missed'; }
   else if(wantGood.length){ r.want=wantGood[0].name; r.kind='plan'; }
+  else if(wantCare.length){ r.want=name(wantCare); r.kind='plan'; }
   else if(didCare.length){ const c=didCare[didCare.length-1]; r.did=c.name;
     r.kind=c.cat==='R'?'rest':c.cat==='E'?'eating':c.cat==='S'?'social':'selfcare'; }
   else if(fb) r.kind='struggle';
   else if(fg) r.kind='upbeat';
+  /* A later activity gets a response of its own, without treating a plan as completed. */
+  const active=hits.filter(h=>h.state==='done'||h.state==='intent'&&!h.past), end=active[active.length-1];
+  if(end&&(GOOD+CARE).includes(end.cat)){
+    const earlier=active.slice(0,-1).reverse().find(h=>h.state==='done'&&GOOD.includes(h.cat)&&
+      (h.ci<end.ci||h.ci===end.ci&&/\b(and|then|now)\b/.test(h.s.slice(h.b,end.a))));
+    if(earlier){
+      r.did=earlier.name; r.next=end.name; r.nextCat=end.cat;
+      r.mode=earlier.complete?(end.cat==='R'?'finishedRest':'finishedNext'):
+        CARE.includes(end.cat)?'workThenRest':'workThenWork';
+    }
+    else if(end.name==='sleep'&&end.state==='intent') r.mode='bedtime';
+  }
+  if(!r.mode&&r.kind==='plan'&&wantCare.some(h=>h.name===r.want)) r.mode='carePlan';
+  if(!r.mode&&['rest','eating','social','selfcare'].includes(r.kind)) r.mode='careNow';
+  if(!r.mode&&['good','started','trying','turnaround','switched'].includes(r.kind)&&r.feel==='bad'){
+    r.mode=confused||/\b(stuck|confus\w*|struggling|frustrated|hard|difficult)\b/.test(t)?'taskStruggle':'workingTired';
+  }
   return r;
 }
 
@@ -229,7 +266,7 @@ const STREAK_ADD=['Two good ones in a row. ','That’s a run going. '];
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function fill(t,r){
-  return t.replace(/\{(did|Did|avoided|Avoided|want|Want)\}/g,(m,k)=>{ const v=r[k.toLowerCase()]||{did:'that',avoided:'that',want:'it'}[k.toLowerCase()];
+  return t.replace(/\{(did|Did|avoided|Avoided|want|Want|next|Next)\}/g,(m,k)=>{ const v=r[k.toLowerCase()]||{did:'that',avoided:'that',want:'it',next:'a pause'}[k.toLowerCase()];
     return k[0]===k[0].toUpperCase()?cap(v):v; });
 }
 const GOODISH=['switched','resisted','finished','good','started','trying','turnaround'];
@@ -241,7 +278,7 @@ const voice=toad=>toad&&voices()[toad]||null;
 /* a toad sometimes adds a line about the thing itself (the gym is not calc is not laundry):
    which topic a name belongs to, and for each kind which name it's about and whether that
    one happened (yes) or didn't (no). Skipped to rest (missedOk) gets none: a nudge would undo "rest was right" */
-const TOPIC_NAME={'exam prep':'study',homework:'homework','the assignment':'homework','the lab':'homework','the project':'homework',
+const TOPIC_NAME={'exam prep':'study',homework:'homework','the assignment':'homework','the lab':'homework','the project':'project','your commute':'commute',
   'the essay':'essay',writing:'essay',reading:'reading',coding:'coding',class:'class',work:'work',email:'work','a meeting':'work',
   'the gym':'gym','a workout':'gym','a run':'run','a walk':'walk',cooking:'cooking','a nap':'sleep',sleep:'sleep','a break':'break',
   'bed rotting':'bedrot',gaming:'gaming'};
@@ -271,6 +308,7 @@ const TOPIC_SIDE={switched:'did yes avoided no',resisted:'avoided no',finished:'
   turnaround:'did yes',slipping:'avoided yes',driftAware:'did yes want no',drift:'did yes',unwinding:'did yes',missed:'avoided no',
   reluctant:'want no',plan:'want yes',rest:'did yes',eating:'did yes',social:'did yes',selfcare:'did yes'};
 function topicLine(V,r,pick){
+  if(r.kind==='finished') return ''; // Completed work doesn't need advice on how to start it.
   const s=(TOPIC_SIDE[r.kind]||'').split(' '), pools=[];
   if(!V.topics) return '';
   for(let i=0;i+1<s.length;i+=2){
@@ -284,7 +322,9 @@ function topicLine(V,r,pick){
 function reply(r,ctx,pick){
   ctx=ctx||{}; pick=pick||rnd;
   const V=voice(ctx.toad)||{};
-  const has=t=>(!/\{(did|Did)\}/.test(t)||r.did)&&(!/\{(avoided|Avoided)\}/.test(t)||r.avoided)&&(!/\{(want|Want)\}/.test(t)||r.want);
+  const has=t=>(!/\{(did|Did)\}/.test(t)||r.did)&&(!/\{(avoided|Avoided)\}/.test(t)||r.avoided)&&(!/\{(want|Want)\}/.test(t)||r.want)&&(!/\{(next|Next)\}/.test(t)||r.next);
+  const contextual=r.mode&&V[r.mode]&&V[r.mode].filter(has);
+  if(contextual&&contextual.length){ const out=fill(pick(contextual),r); return /^…/.test(out)?out:cap(out); }
   /* a line that needs a name it doesn't have is left out */
   let pool=(V[r.kind]||V[VKEY[r.kind]]||[]).filter(has);
   if(!pool.length) pool=(R[r.kind]||[]).filter(has);

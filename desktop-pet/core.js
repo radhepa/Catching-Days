@@ -304,7 +304,8 @@ function buildView(db,ops,now){
   const A=db.assignments||[];
   const isDone=a=>ov.has(a.id)?ov.get(a.id).done:!!a.done;
   const picks=new Set(((db.dailyPicks||{})[today])||[]);
-  const todayRows=A.filter(a=>(a.due===today||picks.has(a.id))&&live(C,a)).map(a=>taskRow(C,db,a,today,ov))
+  pend.forEach(o=>{if(o.k==='add'&&o.plan===today)picks.add(o.aid)});
+  const todayRows=A.filter(a=>a.habitOutcome!=='skipped'&&(a.due===today||picks.has(a.id))&&live(C,a)).map(a=>taskRow(C,db,a,today,ov))
     .sort((x,y)=>x.done!==y.done?(x.done?1:-1):(y.score||0)-(x.score||0));
   const inToday=new Set(todayRows.map(r=>r.id));
   const reeds=A.filter(a=>!isDone(a)&&!a.ann&&a.due&&a.due<today&&live(C,a)&&!inToday.has(a.id))
@@ -337,7 +338,7 @@ function buildView(db,ops,now){
     notes:notesView(db,pend),
     classes:(db.classes||[]).filter(c=>c&&!c.archived).map(c=>({id:c.id,name:clsShort(C,c.id)||c.name||'',color:c.color||'#9399a0'})),
     mins:Math.round(netFocusOn(db,today,tz)/MIN),
-    settings:{focus:+st.focus||25, brk:+st.brk||5, goal:+st.goal||0, sound:st.sound!==false},
+    settings:{pondMotion:st.pondMotion!==false,focus:+st.focus||25, brk:+st.brk||5, goal:+st.goal||0, sound:st.sound!==false},
     pending:pend.length, upto:uptoOf(db),
     blockRemind:blockRemindOn(db),
     hasData:Array.isArray(db.assignments)

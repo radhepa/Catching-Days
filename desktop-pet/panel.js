@@ -207,7 +207,7 @@ function dayHTML(){
 
 /* ── adding a task (the bar above the list) ── */
 const RELOAD='Reload the Catching Days tab once (it’s from before the toad could add things), then try again. Nothing’s lost: what you typed is still here.';
-let addDue='today', addCls=null, addedT=null;
+let addDue='plan', addCls=null, addedT=null;
 /* a picked day (YYYY-MM-DD): its label, and how far off it is */
 const isDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 const dUtc=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10));
@@ -236,9 +236,9 @@ function paintCal(){ const w=$('cal-w'); if(w) w.innerHTML=calHTML(); }
 function addBarHTML(){
   const cl=V.classes||[];
   if(addCls&&!cl.some(c=>c.id===addCls)) addCls=null;
-  if(isDay(addDue)&&addDue<V.today) addDue='today';
+  if(isDay(addDue)&&addDue<V.today) addDue='plan';
   return `<div class="add"><input id="add-t" maxlength="200" placeholder="Add a task…" autocomplete="off" aria-label="New task"><button class="add-go" id="add-go" disabled>Add</button></div>
-    <div class="add-o" id="add-o">${[['today','Today'],['tomorrow','Tomorrow']].map(dueBtn).join('')}
+    <div class="add-o" id="add-o">${[['plan','Plan today'],['today','Due today'],['tomorrow','Due tomorrow']].map(dueBtn).join('')}
     <button class="opt${isDay(addDue)?' on':''}" id="add-d" title="Pick a date">${isDay(addDue)?esc(fDue(addDue)):'Pick a date…'}</button>
     ${dueBtn(['','No date'])}<div class="cal-w" id="cal-w">${calHTML()}</div>
     ${cl.length?`<span class="opt-br"></span><button class="opt${!addCls?' on':''}" data-cls="">No class</button>${cl.map(c=>`<button class="opt${addCls===c.id?' on':''}" data-cls="${esc(c.id)}" style="--c:${esc(c.color)}" title="${esc(c.name)}"><i></i><span>${esc(short(c.name,18))}</span></button>`).join('')}`:''}</div>`;
@@ -257,7 +257,7 @@ async function addTask(){
   el.value=''; $('add-go').disabled=true; el.focus();
   const soonish=addDue==='tomorrow'||(isDay(addDue)&&daysOff(addDue)<=3);
   if(soonish) showSoon=true;
-  const where=addDue==='today'?'':addDue==='tomorrow'?'Added for tomorrow · under Coming up'
+  const where=addDue==='plan'?'On today’s list · no deadline':addDue==='today'?'':addDue==='tomorrow'?'Added for tomorrow · under Coming up'
     :isDay(addDue)?`Added for ${fDue(addDue)} · ${soonish?'under Coming up':'it’s in the app’s Tasks'}`:'Added with no date · it’s in the app’s Tasks';
   /* where it went, in the empty field: nothing below moves when it goes */
   if(where){ el.placeholder=where; clearTimeout(addedT); addedT=setTimeout(()=>{ const x=$('add-t'); if(x) x.placeholder='Add a task…'; },4000); }
@@ -405,7 +405,7 @@ async function checkupSend(){
   clearTimeout(ckT);
   say(window.CHECKIN.reply(r,ctx,pick));
   if(['switched','resisted','finished','turnaround'].includes(r.kind)) window.pet.send('react',{kind:'done'});
-  MEM.ckPrev=r.kind; MEM.ckDid=r.did||r.want||''; MEM.ckDay=V.today;
+  MEM.ckPrev=r.next&&'HESR'.includes(r.nextCat)?'rest':r.kind; MEM.ckDid=r.next||r.did||r.want||''; MEM.ckDay=V.today;
   window.pet.send('mem',{ckPrev:MEM.ckPrev,ckDid:MEM.ckDid,ckDay:MEM.ckDay});
   ckSaid=V.appOpen?'Kept in your Journal, under Check-ins.':'Kept for your Journal. It lands under Check-ins when you open Catching Days.';
   render(true);
@@ -622,7 +622,7 @@ window.pet.on('open',o=>{
   peeking=!!o.peeking;
   const m=o.mode||'chat';
   if(o.reason==='block') BLK=o.block||null;
-  rateVal=0; barMode=''; addDue='today'; addCls=null; calOpen=false; ckSaid=''; ckAway=!!o.away; clearTimeout(ckT);
+  rateVal=0; barMode=''; addDue='plan'; addCls=null; calOpen=false; ckSaid=''; ckAway=!!o.away; clearTimeout(ckT);
   go(m);
   if(m==='checkup'){
     setTimeout(()=>{ const i=$('ck-t'); if(i) i.focus(); },60);

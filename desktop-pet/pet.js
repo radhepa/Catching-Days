@@ -14,7 +14,7 @@
 (async function(){
 const $=id=>document.getElementById(id);
 const init=await window.pet.init();
-let G=init.geo, NAME=init.toad, PEEK=init.peek||{edge:null,p:0}, VIEW=init.view;
+let G=init.geo, NAME=init.toad, PEEK=init.peek||{edge:null,p:0}, VIEW=init.view||{hasu3D:init.hasu3D,settings:{}};
 const KEEPERS=['hasu','ame','sumi','tabi','hotaru'];
 
 /* ── the app's art, straight from its folder ── */
@@ -22,12 +22,21 @@ function load(src){
   return new Promise(res=>{ const s=document.createElement('script'); s.src=init.artBase+src; s.onload=()=>res(true); s.onerror=()=>res(false); document.head.appendChild(s); });
 }
 for(const f of ['toad-art.js','toads-design/toad-art-cast.js','toad-companions.js','toad-expressions.js']) await load(f);
+if(VIEW?.hasu3D)await loadModel();
+function loadModel(){
+  return new Promise(resolve=>{
+    const s=document.createElement('script');s.src='plugins/3d-toads/hasu.js';
+    s.onload=s.onerror=resolve;document.head.appendChild(s);
+  });
+}
 try{ window.ToadArt.injectCSS(); }catch(e){}
 try{ window.ToadArt.injectCastCSS&&window.ToadArt.injectCastCSS(); }catch(e){}
 try{ window.ToadCompanions&&window.ToadCompanions.injectCSS(); }catch(e){}
 try{ window.ToadExpressions&&window.ToadExpressions.injectCSS&&window.ToadExpressions.injectCSS(); }catch(e){}
 
+let face3D='neutral',releaseArt,lookX=0,lookY=0;
 function drawToad(){
+  clearTimeout(faceT); releaseArt?.(); releaseArt=null; face3D='neutral';
   const art=$('art'), S=G.S;
   let h='';
   try{
@@ -38,6 +47,24 @@ function drawToad(){
   art.innerHTML=h;
   measureEyes();
   trayFace();
+  if(window.Hasu3D?.cast[NAME]&&VIEW?.hasu3D){
+    const svg=art.querySelector('svg');
+    try{
+      releaseArt=Hasu3D.mount(art,()=>{
+        const s=VIEW?.session,boat=s?.phase==='focus';
+        const elapsed=s?(s.paused?s.pausedAt:Date.now())-s.phaseStart-(s.pausedMs||0):0;
+        return {name:NAME,boat,progress:s?elapsed/s.target:0,paused:!!s?.paused,expression:face3D,
+          motion:!away&&VIEW?.settings?.pondMotion!==false,hover:hovering,lookX,lookY,
+          hopping:art.classList.contains('td-hop'),talk:art.classList.contains('td-talking')};
+      },{size:2*S});
+      if(svg)svg.style.display='none';
+      const center=.5-(56*Hasu3D.cast[NAME][7]-50)/144;
+      EYE={top:center-.08,bot:center+.08};
+    }catch(err){
+      art.querySelector('canvas')?.remove();
+      console.warn(NAME,'is using the original drawing.',err);
+    }
+  }
 }
 /* the tray icon is this toad's face, drawn small */
 const FACE={hasu:'-38 -88 76 76',ame:'-52 -96 104 104',tabi:'-48 -102 96 96',hotaru:'-36 -72 92 92',sumi:'-44 -86 88 88',
@@ -137,8 +164,14 @@ function stale(a){
   if(!a.animationName) return a.currentTime>=a.effect.getComputedTiming().endTime;   // a transition
   return !getComputedStyle(t).animationName.split(',').some(n=>n.trim()===a.animationName);
 }
+/* nobody at the computer (main.js: 'away'): at rest, a step every 2 s, not none, so an animation that
+   starts meanwhile is still caught and paused rather than left running at the screen's full rate.
+   Anything busier (a bell, a hop) keeps its own pace. */
+let away=false;
+const AWAY_MS=2000;
 function pace(ms){
-  if(document.hidden){ stop(); return; }
+  if(document.hidden||releaseArt&&ms===IDLE_MS){ stop(); return; }
+  if(away&&ms>=IDLE_MS) ms=AWAY_MS;
   if(stepT&&ms===stepMs) return;
   if(stepT) clearInterval(stepT); else stepLast=performance.now();
   stepMs=ms; stepT=setInterval(step,ms);
@@ -147,7 +180,7 @@ function stop(){ if(stepT){ clearInterval(stepT); stepT=null; } }
 function step(){
   const now=performance.now(), dt=now-stepLast; stepLast=now;
   document.getAnimations().forEach(a=>{
-    try{ if(a.playState!=='paused'){ a.pause(); paused.add(a); } a.currentTime=(a.currentTime||0)+dt; }catch(e){}
+    try{ if(!paused.has(a)){ a.pause(); paused.add(a); } a.currentTime=(a.currentTime||0)+dt; }catch(e){}   // not playState: reading it redoes the page's styles, once per animation
   });
   if(now-sweptAt>1000){
     sweptAt=now;
@@ -174,11 +207,12 @@ const FACES={
 };
 let faceT=null;
 function face(kind,ms){
-  const svg=$('art').querySelector('svg'), f=FACES[kind]&&FACES[kind][NAME];
-  if(!svg||!f||!window.ToadExpressions) return;
-  try{ window.ToadExpressions.apply(svg,NAME,f); }catch(e){}
+  const svg=$('art').querySelector('svg'), f=FACES[kind]?.[NAME]||(releaseArt&&Hasu3D.companionReaction[kind]);
+  if(!f) return;
+  face3D=f;
+  try{ if(svg&&!releaseArt)window.ToadExpressions.apply(svg,NAME,f); }catch(e){}
   clearTimeout(faceT);
-  faceT=setTimeout(()=>{ try{ window.ToadExpressions.apply(svg,NAME,'neutral'); }catch(e){} },ms||3200);
+  faceT=setTimeout(()=>{ face3D='neutral'; try{ if(svg&&!releaseArt)window.ToadExpressions.apply(svg,NAME,'neutral'); }catch(e){} },ms||3200);
 }
 let hopT=null;
 function hop(){
@@ -255,6 +289,11 @@ function overToad(x,y){
   const el=document.elementFromPoint(x,y);
   if(!el) return false;
   if(el.closest('#pill')) return true;
+  if(releaseArt&&el.closest('#art')){
+    const r=$('art').getBoundingClientRect();
+    lookX=2*(x-r.left)/r.width-1;
+    lookY=2*(y-r.top)/r.height-1;
+  }
   // Grab the whole art box, including gaps between SVG shapes. This stays
   // stable as any of the nine toads breathes, blinks, changes size or peeks.
   return !!el.closest('#art');
@@ -328,11 +367,19 @@ window.pet.on('drag',d=>{
     held=false; $('toad').classList.remove('held'); $('sway').style.transform=''; setAwake(); wake(2000);
   }
 });
-window.pet.on('view',v=>{ VIEW=v; paintPill(); });
+window.pet.on('view',async v=>{
+  const redraw=!!VIEW?.hasu3D!==!!v?.hasu3D; VIEW=v;
+  if(redraw){
+    if(v.hasu3D&&!window.Hasu3D)await loadModel();
+    drawToad(); setAwake();
+  }
+  paintPill();
+});
 window.pet.on('toad',t=>{ NAME=t.name; drawToad(); hop(); });
 window.pet.on('geo',g=>{ G=g; sizeStage(); drawToad(); applyPeek(false); });
 window.pet.on('react',react);
 window.pet.on('panel',p=>{ panelOpen=!!p.open; setAwake(); });
+window.pet.on('away',a=>{ if(away===!!a) return; away=!!a; setAwake(); });
 
 sizeStage(); drawToad(); applyPeek(false); paintPill(); wake(6000);
 window.pet.send('pet-ready');

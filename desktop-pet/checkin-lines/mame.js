@@ -1,6 +1,106 @@
 /* checkin-lines/mame.js · the check-up in Mame's voice: the smallest toad, all exclamation marks, a leaf boat, big plans, and Hasu says so */
 (function(){
 const V={
+  finishedRest:[
+    "You finished {did}! Now {next}! The captain gets to put the heavy cargo down!",
+    "{Did}, all done! Let {next} have a turn! No secret extra mission hiding in it!",
+    "An end to {did}, then {next}! That's a good stopping place for the boat!",
+    "You brought {did} in! Make room for {next}! I'll keep the other missions on the bank!",
+    "{Did} is finished! You don't have to finish it TWICE before having {next}!",
+    "Finished {did}! Now {next}! Hasu says the captain is a living creature too!",
+    "{Did} behind you, {next} ahead! Put the day's heavy backpack down! Carefully!",
+    "You finished {did}! {Next} can be the whole next thing! No bonus quest required!",
+    "An ending for {did}! Give {next} your attention! I'm waving the tiny stopping flag!",
+    "{Did}, done! Now {next}! The boat can float without carrying another giant task!"
+  ],
+  finishedNext:[
+    "{Did}, finished! {Next} follows! Wait! Notice the finished bit before the next bit climbs aboard!",
+    "You completed {did}! Give {next} a fresh little patch of boat!",
+    "An end to {did}, then {next}! One cargo box down before picking up another!",
+    "{Did} is behind you! {Next} has room now! We do NOT have to carry both on our heads!",
+    "Finished {did}! A tiny breath before {next}! I can make my breath tiny. Mostly!",
+    "{Did}, complete! Bring the happy little feeling into {next}!",
+    "You brought {did} to the end! Now {next}! The boat likes a clear change of direction!",
+    "{Did} no longer needs the whole boat! {Next} gets a turn!",
+    "A finish for {did}! I saw it! Now give {next} a little beginning!",
+    "{Did}, done! {Next} follows! We can go one small bit at a time!"
+  ],
+  workThenRest:[
+    "Some {did}, then {next}! The captain needs a turn too! That's a boat rule I just learned!",
+    "{Did} had your attention! Let {next} have some room in the boat!",
+    "From {did} to {next}! Not every trip has to collect a giant achievement!",
+    "Time on {did} still counts while you have {next}! It doesn't fall out of the boat!",
+    "A pause from {did} for {next}! The other missions can sit on the bank politely!",
+    "Leave a little marker in {did}! Let {next} be what you're doing now!",
+    "{Did}, then {next}! You don't have to cross the whole pond before looking after the captain!",
+    "Let {did} wait on the bank while you make room for {next}! I'll tell it to be patient!"
+  ],
+  workThenWork:[
+    "From {did} to {next}! Mark the first spot so we can find it again!",
+    "{Did} earlier, {next} now! One mission on the boat at a time!",
+    "Changing from {did} to {next}! Tiny captain breath before the turn!",
+    "Put {did} down before picking up {next}! Otherwise the boat gets very crowded!",
+    "{Did}, then {next}! A little beginning is enough!",
+    "Give {did} a note and {next} a first step! I like a clear mission!",
+    "{Did} had your attention! {Next} has it now! Start boat-sized!",
+    "From {did} toward {next}! You don't have to steer both directions at once!"
+  ],
+  bedtime:[
+    "Bedtime! Dock the boat! Put the day down! The captain needs a blanket!",
+    "Off to sleep! No bonus mission under the pillow! I checked the imaginary rules!",
+    "Calling it a night! Good! The next adventure can wait until the captain is awake!",
+    "The day can end with things unfinished! Hasu said so very firmly!",
+    "Sleep now! I'll do a tiny good-night wave. Not the splashing kind!",
+    "Time for bed! You don't have to win the whole day before getting comfortable!",
+    "The list can sleep on the bank! It does NOT need to come under your blanket!",
+    "Good night! Tomorrow's mission is tomorrow's mission! That's why it has tomorrow in it!",
+    "Dock for the night! Boats don't get bigger by worrying all night. I tried!",
+    "Let the room go quiet! I'll use my smallest voice. Good night, captain."
+  ],
+  carePlan:[
+    "{Want} next! Put the first thing nearby so it doesn't need a treasure hunt!",
+    "A plan for {want}! The captain belongs in the plan too!",
+    "Make room for {want}! Not just the tiny leftover corner of the boat!",
+    "You intend {want}! You can do that before every mission is finished!",
+    "{Want} next! A small beginning! We don't need a parade of preparations!",
+    "Give {want} a real turn in the day! I'll hold its place!",
+    "One little thing ready for {want}! That's a good first paddle stroke!",
+    "A place for {want}! You don't have to earn every helpful thing!"
+  ],
+  careNow:[
+    "{Did}! Let it have your whole attention! The missions can line up on the bank!",
+    "Time for {did}! The captain is not a machine powered by check marks!",
+    "Give {did} a proper turn! No secret second job hiding behind it!",
+    "{Did}! It doesn't have to make a trophy to matter!",
+    "Be here with {did}! The next mission does not need to sit on your head!",
+    "Let {did} have some room in the boat!",
+    "No rushing through {did} to prove you were busy! Hasu says busy is not everything!",
+    "{Did}! A useful part of looking after the person steering! That's you!"
+  ],
+  workingTired:[
+    "{Did}, and you're tired! Could we make the next bit small enough for my little boat?",
+    "Tired with {did}? The captain might need less cargo, not a louder marching song!",
+    "Before more {did}, check what the person doing it needs!",
+    "Keep {did} inside today's energy! Tomorrow's energy has not even arrived at the pond!",
+    "{Did} matters! So does the sleepy person carrying it!",
+    "A shorter stretch of {did} is allowed! Tiny trips are real trips!",
+    "Leave a marker in {did}! Your head can put the heavy bit down a little!",
+    "You don't have to push through {did} to prove you care! I can see the caring!",
+    "Tired with {did}! That's information about the captain, not a bad-captain award!",
+    "A pause from {did} doesn't sink the work you already did!"
+  ],
+  taskStruggle:[
+    "Where does {did} get confusing? Let's find the exact tangle instead of blaming the whole boat!",
+    "A hard bit of {did}! Go back to the last stepping stone you understood!",
+    "Try one small example of {did}! Smaller than the giant whole thing!",
+    "Write a clear question about {did}! Then someone can help find that bit!",
+    "Being stuck on {did} doesn't mean you're bad at being you!",
+    "Maybe {did} needs a different explanation! Not a louder voice inside your head!",
+    "Take one uncertain step in {did} out of the big pile! Look at just that one!",
+    "What DO you understand about {did}? Start standing there! Carefully!",
+    "You can ask for help with {did}! Even captains ask where the channel goes!",
+    "Pause before another try at {did}! The boat can stop wobbling before the next paddle!"
+  ],
   ask:[
     'Check-in! Check-in! What are you doing?!',
     'Hi! It’s me! What are you doing right now? Tell me everything!',
@@ -111,7 +211,9 @@ const V={
     '{Did} and not {avoided}! I’m gonna draw a picture of this! You’re in it!',
     'Hold on. You picked {did}? Over {avoided}? I need to sit down. I’m so proud.',
     'The koi saw you choose {did} over {avoided}! They did a flip!',
-    '{Avoided} lost and {did} won! Ding ding ding!'],
+    '{Avoided} lost and {did} won! Ding ding ding!',
+      "{Did} instead of {avoided}! You steered the boat yourself! That's a very good captain thing!",
+      "You chose {did} over {avoided}! I made a tiny flag for that choice. It's imaginary but VERY tall!"],
   resisted:[
     'You said no to {avoided}?! That’s so strong! Are you a superhero?',
     'Bye-bye, {avoided}! You don’t need it! Splash!',
@@ -124,7 +226,9 @@ const V={
     'Wow. You just walked away from {avoided}. I didn’t know people could do that!',
     'I saw that! {Avoided}, gone! Can I have a high five? A tiny one?',
     'Saying no to {avoided} is like rowing upstream. And you did it!',
-    'You let {avoided} go. That was quiet and brave. I like quiet brave.'],
+    'You let {avoided} go. That was quiet and brave. I like quiet brave.',
+      "You put {avoided} aside! More room in the boat for the things YOU pick!",
+      "A little distance from {avoided}! I can help guard the space. I'm small but I'm very determined!"],
   finished:[
     '{Did} is DONE?! Yay! Another fish! SPLASH!',
     'You finished {did}! I’m doing a happy dance on my boat!',
@@ -137,7 +241,9 @@ const V={
     'You finished {did}! I’m blowing bubbles in the pond for you!',
     'The end of {did}! Endings are my second favorite part!',
     '{Did} is all the way done. I’m sitting here smiling. That’s all.',
-    'Finished with {did}?! That’s one more fish in the pond! Splish!'],
+    'Finished with {did}?! That’s one more fish in the pond! Splish!',
+      "{Did} is finished! Wait! Look at it being finished for a second! That's the good part!",
+      "You got to the end of {did}! I'm doing a celebration hop. Only one. The boat is wobbly!"],
   good:[
     '{Did}! Ooh! You’re so busy! I’ll be quiet. Very quiet. Kind of.',
     '{Did}! That’s a big kid thing! Keep going!',
@@ -151,7 +257,9 @@ const V={
     '{Did}. Okay. I’m paddling slowly so I don’t make waves for you.',
     '{Did}? You’re so grown-up. I’m gonna practice that later. In my boat.',
     'Look at you go! {Did}! I’ll keep the snacks ready.',
-    '{Did}, huh? That sounds important. I’ll sit right here. Not wiggling.'],
+    '{Did}, huh? That sounds important. I’ll sit right here. Not wiggling.',
+      "Still doing {did}! I'll float beside you. Quiet cheering! It's a skill I'm learning!",
+      "{Did} has your attention! I'll keep my big plans on the other side of the pond for a bit!"],
   started:[
     'You started {did}! Starting is the hardest part! Hasu told me!',
     '{Did}, started! The boat is out of the dock! Full speed ahead!',
@@ -161,7 +269,9 @@ const V={
     '{Did} just began? I’m untying the rope! Off we go!',
     'Hasu says the first paddle is the biggest one. You did it! {Did}, go!',
     'Ooh, {did}! Minute one! Minute one counts!',
-    'You started {did}! I’m doing a little hop so you have luck.'],
+    'You started {did}! I’m doing a little hop so you have luck.',
+      "You started {did}! The boat is off the bank! We can find the rest of the pond as we go!",
+      "A beginning on {did}! It can be a tiny beginning. My boat is tiny and it still GOES!"],
   trying:[
     '{Did} is hard? Hard means you’re getting bigger! That’s how it works, I think.',
     'You’re trying {did} even though it’s hard? That’s the bravest kind of trying!',
@@ -171,7 +281,9 @@ const V={
     '{Did} is being tricky? Tricky things get easier. I learned that today. From you.',
     'Still trying with {did}? That’s what explorers do! They keep exploring!',
     'When my boat gets stuck, I wiggle it. Wiggle {did} a little? Try one more way?',
-    'Hard is okay. I’ll wait right here while you keep going with {did}.'],
+    'Hard is okay. I’ll wait right here while you keep going with {did}.',
+      "{Did} is hard today? Maybe we can make the next bit small enough to fit in my boat!",
+      "Still trying with {did}! You don't have to make it look easy. I wobble almost everywhere!"],
   turnaround:[
     'You drifted off to {avoided} but came BACK to {did}! Like a boomerang! A good boomerang!',
     '{Avoided}, then {did} again! That’s a comeback! I love comebacks!',
@@ -183,7 +295,9 @@ const V={
     'Whoa! You paddled out of {avoided} and back to {did}! That’s so hard to do!',
     'I was worried about {avoided}. But now it’s {did}! I can stop worrying!',
     'You came all the way back to {did}! I’m saving you the best lily pad.',
-    '{Avoided} didn’t win! {Did} is back! The whole pond is cheering!'],
+    '{Avoided} didn’t win! {Did} is back! The whole pond is cheering!',
+      "Back to {did} after {avoided}! You found the channel again! I'm pointing very helpfully!",
+      "{Avoided} happened, and now {did}! We don't have to sail the whole day over again!"],
   slipping:[
     'Oh! {Did}, then {avoided}. Can we go back to {did}? For me? Please?',
     '{Avoided} sneaked in! Sneaky! Back to {did}?',
@@ -194,7 +308,9 @@ const V={
     '{Avoided} is floating by. Let it float! Paddle back to {did}?',
     'Hey! {Did} was going great! {Avoided} can wait for later. Back we go?',
     'Uh oh. {Did} turned into {avoided}. That happens to me with snacks. Back to {did}?',
-    'I’ll hold the boat steady. You leave {avoided} and go back to {did}. Okay?'],
+    'I’ll hold the boat steady. You leave {avoided} and go back to {did}. Okay?',
+      "{Did}, then {avoided}! Quick captain check! Is that where you wanted the boat to go?",
+      "{Avoided} after {did}? You can still turn the boat! A little turn. No splashing required!"],
   driftAware:[
     '{Did}? But {want} is waiting! Can we do just a tiny bit of {want}? Pleeease?',
     'You know {want} is next! Five minutes! I’ll count! One… two…',
@@ -205,7 +321,9 @@ const V={
     '{Did} is sneaky, huh? {Want} is still on the map! Can we sail there a little?',
     'I know you want to do {want}. I believe you! Let’s try two minutes!',
     'Ooh, {did}. I won’t tell. But {want} is waiting so nicely. Just a peek at it?',
-    'Hasu says knowing is half of it. You know about {want}! Now the other half? A small half?'],
+    'Hasu says knowing is half of it. You know about {want}! Now the other half? A small half?',
+      "{Did}, but you meant {want}! Can we give just a boat-sized bit of {want} a try?",
+      "You said {want} was waiting! What's the tiniest thing we could do to say hello to it?"],
   drift:[
     '{Did}? That’s okay! Sometimes I just float in my boat. Then we do a thing!',
     'Ooh, {did}. Can we do one small thing after? A tiny one?',
@@ -218,7 +336,9 @@ const V={
     'Oh, {did}. I’m not mad. I’m never mad. Want to pick a little thing together?',
     '{Did}, huh? The koi do that too. Then they swim to the good spot. Swim with me?',
     'Hmm, {did}. What if we do the tiniest thing? Like drinking water? That counts!',
-    'It’s okay. {Did} happens. I’ll be right here when you want to try something.'],
+    'It’s okay. {Did} happens. I’ll be right here when you want to try something.',
+      "{Did}! Is that a break you picked, or did the current carry you? Captain check!",
+      "Still {did}? Look up a second! Where do you want the next little boat-minute to go?"],
   unwinding:[
     '{Did}! Fun! Is it fun? Then back to work, okay?',
     'Ooh, {did}! Can I watch too? Just a little bit, then back!',
@@ -229,7 +349,9 @@ const V={
     '{Did}! Fun time! Have fun, then let’s check the map, okay?',
     'Ooh, {did}! Even explorers rest at camp! Then the adventure keeps going!',
     '{Did}! I love a rest. A little one, like a bubble. Then pop! Back!',
-    '{Did}! Enjoy it! I’ll wave when it’s time to go again.'],
+    '{Did}! Enjoy it! I’ll wave when it’s time to go again.',
+      "Enjoy {did}! Boats are allowed to float for fun! That's one of my main discoveries!",
+      "A little {did}! Pick where to stop before the whole evening climbs aboard!"],
   missed:[
     'You skipped {avoided}? That’s okay! Tomorrow! I’ll remind you!',
     '{Avoided} didn’t happen? Aww. Tomorrow’s a new adventure!',
@@ -240,7 +362,9 @@ const V={
     '{Avoided} didn’t happen today. That’s okay. I put it on tomorrow’s map with a star.',
     'Skipped {avoided}? Things get skipped. Even stones! And they still go far!',
     '{Avoided} got missed? That’s okay. I still think you’re great.',
-    'Oh, {avoided} slipped away? We’ll try again. Hasu says try again is a real plan.'],
+    'Oh, {avoided} slipped away? We’ll try again. Hasu says try again is a real plan.',
+      "{Avoided} didn't happen? Maybe find what blocked the boat before calling yourself a bad captain!",
+      "Didn't get to {avoided}! That's one stop, not the whole pond! What made it tricky?"],
   missedOk:[
     'Resting instead of {avoided}? Good! Grown-ups need naps too!',
     '{Avoided} can wait! Resting is important. Hasu said so.',
@@ -251,7 +375,9 @@ const V={
     'You rested instead of {avoided}. Good! Resting is a real thing to do!',
     '{Avoided} can wait. You needed a rest. I’m putting a blanket on your boat.',
     'Rest first, {avoided} later. That’s a good order! I like that order!',
-    'Your body asked for rest and you said yes. {Avoided} isn’t going anywhere!'],
+    'Your body asked for rest and you said yes. {Avoided} isn’t going anywhere!',
+      "Let {avoided} wait! The captain needs care too! Even very grown-up captains!",
+      "{Avoided}, later! Right now we are doing the gentle bit. I can be gentle. Watch. Quiet wave."],
   reluctant:[
     'You don’t want to do {want}? Me neither, with baths. But after, it’s nice! Just start!',
     '{Want} is boring? Let’s pretend it’s a treasure hunt!',
@@ -262,7 +388,9 @@ const V={
     '{Want} feels yucky right now? Okay. I’ll count to three and you just begin. One… two…',
     'Not feeling {want}? Me neither, sometimes. Let’s do it for two minutes, then decide!',
     'Hasu says the hardest part of {want} is the first step. After that it’s just steps!',
-    '{Want} looks grumpy, huh? Let’s sneak up on it. Tiptoe! Just a little bit!'],
+    '{Want} looks grumpy, huh? Let’s sneak up on it. Tiptoe! Just a little bit!',
+      "{Want} feels huge? Let's make the first bit SMALLER THAN MY BOAT! Sorry. Small voice too!",
+      "Don't feel like {want}? Could we just find the first step? Finding it is a little mission!"],
   plan:[
     '{Want} next?! Ooh! Go go go!',
     'You’re gonna do {want}! I believe in you! So much!',
@@ -274,7 +402,9 @@ const V={
     '{Want}! That’s a good one! I’m packing you a pretend snack!',
     'A plan! {Want}! Hasu likes plans. I like plans. Everybody likes plans!',
     'Next stop, {want}! All aboard! Toot toot! Boats don’t toot. Mine does.',
-    'You’re going to do {want}? I’ll cheer you on from right here!'],
+    'You’re going to do {want}? I’ll cheer you on from right here!',
+      "{Want} next! Put the first thing you need nearby! Like packing a boat, but probably drier!",
+      "A plan for {want}! What's the first little action? The boat wants a direction!"],
   care:[
     '{Did}! Good! Taking care of yourself is a quest too!',
     'Ooh, {did}! That’s important! Hasu says so!',
@@ -286,7 +416,13 @@ const V={
     'Ooh, {did}! I’m so glad. Looking after you is my favorite thing you do.',
     '{Did}! Good! Even the pond takes care of itself. With rain!',
     '{Did}? That’s the right thing! Hasu would nod. She nods a lot.',
-    '{Did}! That’s a cozy thing. Cozy things are important things!'],
+    '{Did}! That’s a cozy thing. Cozy things are important things!',
+      "{Did}! Good! Captains are living creatures too. Hasu explained that very firmly!",
+      "Let {did} have a turn! You don't have to win anything first!",
+      "Time for {did}! Some important things don't come with a trophy. I checked!",
+      "{Did}! The other things can sit on the bank. I'll wave so they don't get lonely!",
+      "A little {did}! You can come back just as you are. No giant improvement required!",
+      "{Did}! Taking care of the captain keeps the boat going. That's practical AND nice!"],
   struggle:[
     'Oh no… that sounds hard. Do you want a hug? I’m small but I hug good.',
     'That sounds really hard. You can rest. I’ll guard you. From my boat.',
@@ -299,7 +435,9 @@ const V={
     'I’m sorry it’s like that. I brought you my best pebble. It’s smooth. Hold it?',
     'Hard things are hard. That’s all. You’re not doing it wrong.',
     'Can I just stay here with you? I won’t say much. Just here.',
-    'Even the pond gets stormy. Then it gets calm again. I’ll wait with you.'],
+    'Even the pond gets stormy. Then it gets calm again. I’ll wait with you.',
+      "Oh. That sounds really heavy. We don't have to find a good bit right now. I can sit beside you.",
+      "A hard day doesn't mean you're a bad captain. Can we set one heavy thing on the bank?"],
   upbeat:[
     'YAY! Happy is the best! Me too!',
     'That’s so good! I’m doing a little splash!',
@@ -311,7 +449,9 @@ const V={
     'Ooh, happy! I’m gonna tell the dragonflies! They’ll zoom around!',
     'That’s the best news all day. I’m keeping it in my pocket.',
     'A good mood! Let’s float in it for a while!',
-    'Yay! You sound sunny! Like a lily pad in the sun!'],
+    'Yay! You sound sunny! Like a lily pad in the sun!',
+      "You sound lighter! Wait, enjoy that bit! We don't have to immediately turn it into another mission!",
+      "Ooh, a good patch of day! I'm floating in the happy bit with you! Very respectfully!"],
   unknown:[
     'I wrote it in your journal! In my best writing!',
     'Got it! It’s in the journal! I didn’t even spell anything wrong!',
@@ -322,7 +462,9 @@ const V={
     'I don’t know that one yet! But I wrote it down. Very carefully.',
     'Ooh. I’m going to ask Hasu what that means. It’s in the journal!',
     'Is that a grown-up word? I wrote it in the journal anyway!',
-    'Okay! I wrote it down. I even drew a little boat next to it.'],
+    'Okay! I wrote it down. I even drew a little boat next to it.',
+      "I don't know that one yet! Thanks for telling me. My boat has room for new things to learn!",
+      "Oh! That's what your hour looked like! I might not understand all of it, but I'm listening!"],
 
   tired:[
     ' Now rest! Okay? Promise!',
@@ -361,247 +503,325 @@ const V={
     'Another sticker! '],
 
   topics:{
+    project:{
+      "yes": [
+        "Give this version one thing it can do! The whole ocean does not have to fit!",
+        "A rough working thing is a real thing! Now you can see what it needs!",
+        "Leave a note for next time! A tiny signpost for future captain!",
+        "Change one bit and check what happened! Fewer mysterious boat noises!",
+        "Keep a working version safe before trying something new! A spare little boat!"
+      ],
+      "no": [
+        "Open the project and find the last familiar bit! That's a start!",
+        "Pick one boat-sized result for the next try!",
+        "Write the next action plainly! I like instructions with a clear first paddle!",
+        "Look at what works before throwing the whole boat into the reeds!"
+      ]
+    },
+    commute:{
+      "yes": [
+        "On the way! Getting there can be the whole mission for now!",
+        "Mind the route! The task list is NOT a good traffic captain!",
+        "The trip takes real time! Give it some space in the boat-day!",
+        "Arrive first! The other missions can wait at the destination!",
+        "You don't need extra work inside every journey! The journey is already happening!"
+      ],
+      "no": [
+        "Check the route, the time, and the things you need! Departure mission!",
+        "Put the leaving-things by the door so they are easy to find!",
+        "Leave time for the trip! Rushing the captain makes everything wobblier!",
+        "The journey can be one whole mission! No bonus quest required on the way!"
+      ]
+    },
     study:{yes:[
       'Studying makes your brain bigger! I think. I’m going to study boats.',
       'Every flashcard is a little fish for the pond!',
       'Hasu says studying is just asking the book questions. Ask it lots!',
       'Studying! I’m sitting very still so the facts don’t fall out of your head.',
-      'Ooh, studying! When I study, I study clouds. Yours looks harder.'],no:[
+      'Ooh, studying! When I study, I study clouds. Yours looks harder.',
+      "Try one idea with the notes shut! See which facts can swim by themselves!"],no:[
       'Not feeling the studying? Just one page! One page is tiny!',
       'The books can wait a bit. But they miss you! A little bit!',
       'Studying feels far away? Read one line out loud to me! I’ll listen!',
-      'No studying right now is okay. The notes are in your bag, being patient.']},
+      'No studying right now is okay. The notes are in your bag, being patient.',
+      "Leave one page ready for next time! Like tying the boat where you can find it!"]},
     homework:{yes:[
       'Is homework called that because you do it at home? You can do it anywhere! Even a boat!',
       'One problem at a time! Like hopping on lily pads!',
       'Homework is like a treasure map. Every answer is an X!',
       'Homework! Are you the boss of it? I think you’re the boss of it.',
-      'I have pond homework. It’s counting fish. Yours has more numbers.'],no:[
+      'I have pond homework. It’s counting fish. Yours has more numbers.',
+      "One question at a time! The whole worksheet cannot fit in my boat anyway!"],no:[
       'The homework is still there. Want to do just the first question with me?',
       'Homework gets grumpy when it waits too long. Maybe one little bit?',
       'Homework can feel so long. What if it’s just one problem, then a wiggle?',
-      'Not feeling homework? That’s okay. Let’s just look at it together. Only look.']},
+      'Not feeling homework? That’s okay. Let’s just look at it together. Only look.',
+      "Find one question you can try! It doesn't have to be the scary first one!"]},
     essay:{yes:[
       'Writing is like building a boat out of words! Word by word!',
       'Ooh, sentences! Can you put a toad in it? Just a small one?',
       'One sentence, then another sentence! That’s how essays grow!',
       'An essay! So many words! Do you know all of them? You know all of them.',
-      'Every paragraph is a little room. You’re building a whole house!'],no:[
+      'Every paragraph is a little room. You’re building a whole house!',
+      "A rough sentence is something to start with! Even a lumpy little sentence!"],no:[
       'Blank pages are scary. Write one bad sentence! Bad ones are allowed!',
       'The essay can start messy. Mine always do. I write in mud!',
       'The essay is waiting? Tell me your idea out loud. Then write that!',
-      'Words not coming? That happens. Hasu says words come back like frogs in spring.']},
+      'Words not coming? That happens. Hasu says words come back like frogs in spring.',
+      "Say the main point like you're telling me! I don't need fancy words. I need the point!"]},
     reading:{yes:[
       'Reading! Is there a toad in it? There should be a toad in it.',
       'Books are adventures you can carry! I want one about boats!',
       'Turn the pages slowly. Hasu says the good parts hide in the middle.',
       'Reading! I’ll be very quiet so you can hear the story.',
-      'Books are so small! How do they fit a whole world in there?'],no:[
+      'Books are so small! How do they fit a whole world in there?',
+      "Page finished! What idea would you bring back in the boat?"],no:[
       'Just one page? Then you can stop if you want! I promise!',
       'The book will wait on the shelf. Books are good at waiting.',
       'Not in a reading mood? Maybe just look at the cover. Covers are nice!',
-      'The book saved your spot. Bookmarks are loyal like that.']},
+      'The book saved your spot. Bookmarks are loyal like that.',
+      "One paragraph from the bookmark! We can see about the rest after that!"]},
     coding:{yes:[
       'Coding! Is it magic words for the computer? You’re a wizard!',
       'Can you code me a bigger boat? Later! After your thing!',
       'Hasu says code bugs are not the yummy kind. Good luck catching them!',
       'Coding! You type, and the computer listens! It never listens to me.',
-      'All those little brackets! Are they tiny boats for the words?'],no:[
+      'All those little brackets! Are they tiny boats for the words?',
+      "Change one thing and see what happens! Easier than having nine mysterious things happen!"],no:[
       'The code can wait. Maybe write just one line? One line is a start!',
       'Even wizards take breaks from spells. Come back to it soon!',
       'The code is sleeping? Wake it up gently. Open the file and say hi.',
-      'Not feeling the code? Fix one tiny thing. Tiny fixes are real fixes.']},
+      'Not feeling the code? Fix one tiny thing. Tiny fixes are real fixes.',
+      "Tell the computer's next job in plain words first! I like plain words. And boat words!"]},
     class:{yes:[
       'Class! Big kid learning! Tell me one thing after!',
       'Sit near the front! That’s where the smart stuff lands first! I think.',
       'Ooh, a teacher! Hasu is my teacher. She mostly says hm.',
       'Class! Do you raise your hand? I would raise both hands!',
-      'Ooh, a class! Write down one cool thing for me, okay?'],no:[
+      'Ooh, a class! Write down one cool thing for me, okay?',
+      "Keep the question you couldn't answer! Maybe it's the important question for next time!"],no:[
       'Missing class happens. Can you get the notes from a friend?',
       'Next class you’ll go! I’ll remind you! Loudly!',
       'Class got skipped? That’s okay. Maybe peek at the slides later?',
-      'Not up for class? I get it. Next one, I’ll walk you there. Well, hop.']},
+      'Not up for class? I get it. Next one, I’ll walk you there. Well, hop.',
+      "Find what the lesson covered first! Maybe the missing bit is smaller than a whole ocean!"]},
     work:{yes:[
       'Work! Like a grown-up! Do you have a desk? You do! I’m on it!',
       'Emails are like letters in bottles! Floating to people!',
       'Grown-up work makes the grown-up world go round. I think. Good job!',
       'Grown-up work! I don’t totally get it, but I know it’s important!',
-      'Is there a meeting? Is it a big table? I want to sit at a big table.'],no:[
+      'Is there a meeting? Is it a big table? I want to sit at a big table.',
+      "One thing at a time! Too many jobs on the boat makes it go sideways!"],no:[
       'Work feels heavy? Do the easiest one first. That’s my trick!',
       'The work pile is still there. Pick the littlest thing? Like a pebble?',
       'Work is hard to start sometimes. Open just one thing? I’ll count to three.',
-      'The work can wait one minute. Then let’s pick the smallest piece.']},
+      'The work can wait one minute. Then let’s pick the smallest piece.',
+      "Write the next action down! Your head doesn't have to be a whole floating office!"]},
     gym:{yes:[
       'The gym! Are you lifting heavy things? Can you lift my boat?',
       'Muscles! You’re going to be so strong! Stronger than a bullfrog!',
       'I do push-ups too! Well, hops. Hops count!',
       'Lifting heavy things! I lifted a pebble once. It was so heavy.',
-      'The gym! Are there mirrors? I’d wave at myself the whole time!'],no:[
+      'The gym! Are there mirrors? I’d wave at myself the whole time!',
+      "Careful movements! We want tomorrow's you to have happy moving parts too!"],no:[
       'The gym will still be there! Even ten push-ups at home count!',
       'Not today? Then next time the gym gets double the you!',
       'Skipping the gym is okay. Your muscles get a rest. That counts a tiny bit!',
-      'The gym feels far? Ten hops in your room! I’ll do them with you!']},
+      'The gym feels far? Ten hops in your room! I’ll do them with you!',
+      "Does your body need a rest, or just a smaller start? Ask it! Bodies know some things!"]},
     run:{yes:[
       'Running! Fast like a dragonfly! Zoom!',
       'Wait for me! My legs are tiny! Okay, go on without me!',
       'Run run run! Feel the wind? I feel it in my boat!',
       'Running! Your feet go pat pat pat! Like rain!',
-      'A run! I’ll wait at the finish line with a leaf for shade!'],no:[
+      'A run! I’ll wait at the finish line with a leaf for shade!',
+      "A pace with breath left over! So you can tell someone about the nice tree you saw!"],no:[
       'Even a little jog counts! Down the street and back?',
       'Put your shoes by the door! That makes the next run easier!',
       'Not a running day? Okay! Your shoes can have a day off too.',
-      'Running can wait. Maybe a little stretch like a frog? Legs out!']},
+      'Running can wait. Maybe a little stretch like a frog? Legs out!',
+      "A shorter route is allowed! Small adventures are still adventures!"]},
     walk:{yes:[
       'A walk! Look for puddles! Puddles are tiny ponds!',
       'Walks are so nice. Say hi to every tree for me!',
       'Can I come on the walk? I’ll ride on your shoulder! I’m very light!',
       'A walk! Look up at the clouds! Tell me what shapes they are!',
-      'Walking is like sailing but with feet. I love it!'],no:[
+      'Walking is like sailing but with feet. I love it!',
+      "Fresh air around your thoughts! Like opening a window in a very crowded boat!"],no:[
       'Just to the door and back? That’s a tiny walk! Tiny walks count!',
       'Some fresh air later, maybe? The sky misses you!',
       'No walk yet? Even a peek out the window is a little bit of outside!',
-      'Not up for a walk? That’s okay. Maybe later, when the sun is softer.']},
+      'Not up for a walk? That’s okay. Maybe later, when the sun is softer.',
+      "Just outside can be the whole trip! My whole trips are sometimes three lily pads!"]},
     sport:{yes:[
       'Sports! I’m on Team Toad! Which team are you on?',
       'You’re moving so much! I can only hop and swim! And sail!',
       'Swimming is my favorite. But every sport is a good sport!',
       'Go team! I made a flag for you! It’s a leaf on a stick!',
-      'Sports! Do you get a trophy? You should get a trophy. I’ll make one.'],no:[
+      'Sports! Do you get a trophy? You should get a trophy. I’ll make one.',
+      "Save a little room for recovery! Even champions need somewhere to sit!"],no:[
       'Next time you’ll go! I’ll keep your spot warm!',
       'Maybe a little stretch instead? Starfish style!',
       'Skipping practice is okay sometimes. Your team will be glad to see you next time!',
-      'Not feeling sporty? Me neither, some days. Toss a ball around for one minute?']},
+      'Not feeling sporty? Me neither, some days. Toss a ball around for one minute?',
+      "One missed practice doesn't mean the next one has to be a giant punishment quest!"]},
     cleaning:{yes:[
       'Cleaning! Everything gets so shiny! I polish my boat sometimes!',
       'Laundry goes round and round! Like a whirlpool! A clean one!',
       'Tidy room, tidy brain! Hasu said that. Or I did. Someone did.',
       'Cleaning! I can help! I’m good at finding lost things under stuff!',
-      'Dishes! Bubbles everywhere! Can I swim in the sink? Kidding. Mostly.'],no:[
+      'Dishes! Bubbles everywhere! Can I swim in the sink? Kidding. Mostly.',
+      "A clear little corner! Enough room for your next useful thing! Or a very small boat!"],no:[
       'Just one little pile? Like five things? I’ll count them!',
       'The mess is patient. But a tiny tidy feels so good!',
       'The mess is big? Pick up just the socks! Socks are easy!',
-      'Not feeling the tidying? Put on a song and clean for one song only!']},
+      'Not feeling the tidying? Put on a song and clean for one song only!',
+      "Put one thing in its home! One less obstacle for tomorrow's feet!"]},
     cooking:{yes:[
       'Cooking! What are you making? Does it have bugs in it? Just checking!',
       'It smells so good! I can’t smell it from here. But I bet it does!',
       'You’re a chef! A real one! Chef of the pond!',
       'Cooking! Stir stir stir! Like a whirlpool, but yummy!',
-      'Ooh, is there chopping? Be careful! Fingers are important!'],no:[
+      'Ooh, is there chopping? Be careful! Fingers are important!',
+      "A simple meal is a whole useful thing you made! It doesn't need a parade of extra bits!"],no:[
       'Something simple still counts! Toast is cooking! I think.',
       'Not cooking is okay. Just make sure you eat something yummy!',
       'Too tired to cook? A sandwich is a real dinner. I decided.',
-      'Something easy is still food! Hasu eats whatever floats by.']},
+      'Something easy is still food! Hasu eats whatever floats by.',
+      "Choose something your energy can manage! Dinner doesn't have to win a contest!"]},
     selfcare:{yes:[
       'Taking care of you! That’s the most important job! Even more than boats!',
       'Water! Air! Showers! You’re like a happy pond plant!',
       'Hasu says a calm toad catches more fish. Breathe!',
       'Ooh, a bath? Baths are like a tiny pond just for you!',
-      'Being nice to yourself! That’s like being nice to my best friend!'],no:[
+      'Being nice to yourself! That’s like being nice to my best friend!',
+      "Some care doesn't make anything you can show people! It still helps the person! That's you!"],no:[
       'Maybe one glass of water? For me? Please?',
       'A little care for you, soon? Even one big breath counts!',
       'Forgot about you for a while? Splash some water on your face! Like a toad!',
-      'You matter too! Stretch your arms up high? For me?']},
+      'You matter too! Stretch your arms up high? For me?',
+      "Put the helpful thing close by! Kindness shouldn't need a treasure map!"]},
     food:{yes:[
       'Food! Yum! What is it? Is it a bug? It’s probably not a bug.',
       'Eating is fuel for your boat! Fill it up!',
       'Chew chew chew! Good food makes big ideas!',
       'Snack time! Do you share? I’m very small. I don’t eat much.',
-      'Ooh, what flavor is it? I’ve only ever had bug flavor.'],no:[
+      'Ooh, what flavor is it? I’ve only ever had bug flavor.',
+      "Let the meal have its own moment! The other things can wait politely. I'll tell them!"],no:[
       'You need to eat something! Even a snack! A small yummy one!',
       'Hungry brains get grumpy. Mine does! Grab a bite?',
       'Nothing to eat yet? Even a cracker! Crackers are like little boats!',
-      'Is your tummy talking? Let’s listen to it! Food time soon?']},
+      'Is your tummy talking? Let’s listen to it! Food time soon?',
+      "Did food get skipped? Something simple first! Captains are not powered by deadlines!"]},
     people:{yes:[
       'Friends! I have friends too! The koi! They don’t talk much.',
       'People time! Tell them a toad says hi!',
       'People you love are like warm sun on a lily pad!',
       'Hanging out! Are they nice? They’re lucky to have you!',
-      'Talking with people is so fun! I talk to the koi. They nod. I think.'],no:[
+      'Talking with people is so fun! I talk to the koi. They nod. I think.',
+      "Give the conversation a proper turn! The task list can be the one waiting for once!"],no:[
       'Maybe send them a little message? Even just hi!',
       'They’ll still be there. Plan a hang soon? I’ll come!',
       'Feeling far from people? Maybe send one person a funny picture?',
-      'Not up for people right now is okay. I’m here! I’m a toad person.']},
+      'Not up for people right now is okay. I’m here! I’m a toad person.',
+      "Quiet today is okay! You can leave a tiny opening for a hello another time!"]},
     sleep:{yes:[
       'Sleep! Sleep is a superpower! Hasu told me!',
       'A nap! I nap in my boat. It rocks like a cradle!',
       'Sweet dreams! Dream about fish! Or boats! Or me!',
       'Shh! Sleepy time! I’ll whisper. Goodnight!',
-      'Tuck in! Tuck in! Like a seed in the mud!'],no:[
+      'Tuck in! Tuck in! Like a seed in the mud!',
+      "Let the day end! You don't have to launch another mission from inside the blanket!"],no:[
       'Not enough sleep makes everything wobbly. Try for bed a little early?',
       'Even a tiny rest helps! Close your eyes for a bit?',
       'Not sleeping yet? Your pillow misses you!',
-      'Sleep got skipped? Maybe a nap later? Naps are tiny sleeps!']},
+      'Sleep got skipped? Maybe a nap later? Naps are tiny sleeps!',
+      "More time awake isn't always more good time! Even the captain can dock for the night!"]},
     break:{yes:[
       'Break time! Stretch like a starfish! A big one!',
       'Rest your eyes! Look at something far away! Like a cloud!',
       'Breaks are good! Hasu takes so many. That’s why she’s so wise! I think.',
       'A break! Look out a window! Is there a pond out there?',
-      'Break! Drink some water! I’m drinking pond so we match!'],no:[
+      'Break! Drink some water! I’m drinking pond so we match!',
+      "A break with no secret job inside it! Hasu says those are allowed!"],no:[
       'No breaks yet? Take a tiny one! Wiggle your toes!',
       'Working without breaks makes you tired! Even boats dock sometimes!',
       'You’ve been going so long! Even one minute of break? I’ll time it!',
-      'Skipping breaks? Hasu says the paddle needs a rest too.']},
+      'Skipping breaks? Hasu says the paddle needs a rest too.',
+      "One slow breath before the next thing! I can do that. Watch my very serious breathing face!"]},
     scrolling:{yes:[
       'The phone is so sparkly, huh? Put it face down for a bit? Like a nap for it!',
       'Scroll scroll scroll… my thumb would get so tired! Let’s rest it?',
       'Phones are like whirlpools! Fun, but they pull you round and round!',
       'Lots of little videos, huh? Can you look at the ceiling for three seconds? For me?',
-      'The phone keeps going and going. It doesn’t have a bottom! I checked.'],no:[
+      'The phone keeps going and going. It doesn’t have a bottom! I checked.',
+      "The feed makes MORE feed! It never finishes! You get to pick the stopping place!"],no:[
       'You put the phone away! It’s napping now! Good job!',
       'You beat the whirlpool! The phone lost! You won!',
       'The phone is sleeping and you’re awake! That’s the right way round!',
-      'Phone down! I saw it! You’re a whirlpool escaper!']},
+      'Phone down! I saw it! You’re a whirlpool escaper!',
+      "Phone down! A bit of your attention back in your own boat! What shall we do with it?"]},
     bedrot:{yes:[
       'Bed is so cozy, huh? But the sun is out! Can you sit up? Just sitting!',
       'Blankets are like a burrow. I like burrows. But just one leg out? Then two?',
       'Being in bed is okay for a bit! Then let’s open a window?',
       'Under the covers, huh? Can you wiggle your toes? That’s step one!',
-      'Bed days happen. Can I bring you a glass of water? A pretend one?'],no:[
+      'Bed days happen. Can I bring you a glass of water? A pretend one?',
+      "Resting, or feeling stuck? No cross voice! Just a little captain check!"],no:[
       'You got out of bed! That’s the hardest hop of the day!',
       'Up and out of the blankets! I’m cheering so loud!',
       'You’re up! The floor missed you! Hello, floor!',
-      'Out of bed! I saw it! Like a frog popping out of the mud!']},
+      'Out of bed! I saw it! Like a frog popping out of the mud!',
+      "Out from the covers! One little movement counts. The whole pond can wait!"]},
     gaming:{yes:[
       'Games! Are you winning? Is there a toad character? There should be!',
       'Gaming is fun! Maybe set a little timer so it doesn’t eat the whole day?',
       'Level up! But real life has levels too! Just saying!',
       'Ooh, what game is it? Is it hard? Do you get to sail?',
-      'Gaming, huh? Let’s make a deal. One more level, then a stretch?'],no:[
+      'Gaming, huh? Let’s make a deal. One more level, then a stretch?',
+      "Pick a save point and a stopping point! Adventures can wait without getting soggy!"],no:[
       'You put the controller down! That’s a real-life boss defeated!',
       'Saving the game for later! Smart! The game will wait!',
       'Game off! The world in there will wait for you!',
-      'You stopped playing! That’s like stopping a snack. So hard! You did it!']},
+      'You stopped playing! That’s like stopping a snack. So hard! You did it!',
+      "The game is still there! Now there's room for a different kind of adventure in your day!"]},
     watching:{yes:[
       'Ooh, a show! Is it about boats? Is it about frogs? I hope so.',
       'One episode is nice! Then let’s peek at your list?',
       'Watching is a good rest! Just don’t let it autoplay forever!',
       'A show! Is there a funny part? Tell me the funny part!',
-      'Cozy watching, huh? Maybe one more, then we check on the day?'],no:[
+      'Cozy watching, huh? Maybe one more, then we check on the day?',
+      "Enjoy the story you chose! The next episode has to ask before climbing aboard!"],no:[
       'You turned it off? Wow! The screen is resting now!',
       'The show can wait for later! It’s not going anywhere!',
       'Screen off! Your eyes say thank you!',
-      'You stopped the next episode! I didn’t know that was possible!']},
+      'You stopped the next episode! I didn’t know that was possible!',
+      "Screen put aside! Maybe let the room be the interesting thing for a minute!"]},
     idle:{yes:[
       'Doing nothing is okay for a little bit! I float in my boat lots!',
       'Hmm, not much? What’s the smallest thing you could do? Like, tiny?',
       'Feeling stuck? Explorers get stuck all the time! Then they pick a direction!',
       'Just sitting? Me too. Let’s sit together for a minute, then pick a thing.',
-      'A quiet nothing, huh? Let’s find the smallest thing on the list!'],no:[
+      'A quiet nothing, huh? Let’s find the smallest thing on the list!',
+      "The hour floated away a bit! Let's look where it went before steering the next one!"],no:[
       'You stopped waiting around and did a thing! That’s so brave!',
       'From nothing to something! That’s like magic!',
       'You got up and did something! I saw! I’m hopping!',
-      'Not stuck anymore! The boat is moving again!']},
+      'Not stuck anymore! The boat is moving again!',
+      "A little direction again! One tiny paddle stroke. You don't have to cross the whole pond!"]},
     math:{yes:[
       'Math! All those numbers and squiggles! Are you a wizard?',
       'Is calc the one with curvy lines? Hasu says it’s about how fast things change.',
       'I can count to fifty! Your math is way bigger than that!',
       'Ooh, algebra! Find the x! Like a treasure map!',
       'Stats is counting things and then thinking about the counting! I counted koi once. Eleven!',
-      'Show your work! That’s what they say, right? I’d show mine in mud.'],no:[
+      'Show your work! That’s what they say, right? I’d show mine in mud.',
+      "Keep the middle steps! They're like little stepping stones back to where it got confusing!"],no:[
       'Math feeling grumpy? Try one problem. Just the first one!',
       'Numbers being mean today? Write the problem out slowly. Sometimes it gets nicer.',
       'Not a math day? That’s okay. The numbers will still be there. They don’t go anywhere.',
-      'Stuck on a problem? Look at an example first. Examples are like little maps!']},
+      'Stuck on a problem? Look at an example first. Examples are like little maps!',
+      "What's given? What's asked? Write those down! That's already two useful things!"]},
     science:{yes:[
       'Science! Do you know why the pond has bubbles? You probably do!',
       'Biology is about living things! Like me! Am I in your book? I should be.',
@@ -610,11 +830,13 @@ const V={
       'Anatomy! All the bones! How many bones does a toad have? Find out for me!',
       'Every science fact is a new pebble for the shore! Collect them!',
       'Experiments! Do you write down what happens? I’d write splash every time!',
-      'How does stuff work? You’re finding out! I want to know everything too!'],no:[
+      'How does stuff work? You’re finding out! I want to know everything too!',
+      "Ask what the answer MEANS! Numbers are telling us about real things! That's the fun bit!"],no:[
       'Science feeling too big? Read one little diagram. Diagrams have pictures!',
       'Not feeling the lab stuff? That’s okay. Tadpoles take a while to be frogs too.',
       'The science can wait a bit. Maybe one flashcard? One fact is one fact!',
-      'Too many big words in science? Pick one and learn it. Then it’s your word.']},
+      'Too many big words in science? Pick one and learn it. Then it’s your word.',
+      "One thing you notice and one question! That's enough to start investigating!"]},
     language:{yes:[
       'A new language! Teach me a word! I’ll say it to the koi!',
       'Spanish! French! Japanese! How do you keep them all in your head?',
@@ -622,11 +844,13 @@ const V={
       'Is there a word for toad in it? There has to be! Learn that one first!',
       'Flashcards in another language! It’s like a secret code!',
       'Latin is super old, right? Older than Hasu? Wow. That’s so old.',
-      'Sumi loves words. She’d be so happy you’re learning new ones!'],no:[
+      'Sumi loves words. She’d be so happy you’re learning new ones!',
+      "Say a useful phrase aloud! The words want to get out of the book and meet someone!"],no:[
       'Not in the mood for verbs? Just say hello in it. Hello is a whole word!',
       'Language practice feeling slow? Every word is one more, even a tiny one.',
       'Skipping practice today is okay. The words will wait for you!',
-      'Feeling shy about speaking it? Whisper it to me. I won’t tell.']},
+      'Feeling shy about speaking it? Whisper it to me. I won’t tell.',
+      "One familiar phrase is a start! The whole conversation doesn't have to board at once!"]},
     humanities:{yes:[
       'History! It’s all the stuff that happened before me! That’s a lot!',
       'Econ is about money, right? I have three shiny pebbles. Am I rich?',
@@ -635,13 +859,15 @@ const V={
       'Old books for class! Sumi says old words are like old trees.',
       'Big ideas! Such big thoughts! My thoughts are mostly about boats.',
       'Reading really closely! Like looking for tadpoles. They hide in the little bits!',
-      'People from long ago! Did they have boats? I bet they had boats.'],no:[
+      'People from long ago! Did they have boats? I bet they had boats.',
+      "What's holding the argument up? Find the evidence! Like checking the bottom of my boat!"],no:[
       'The reading for class is so long, huh? Do one section. Then a wiggle!',
       'History feeling dusty today? That’s okay. The past isn’t going anywhere!',
       'Not feeling the big ideas? Write down one small question. That’s a start!',
       'Philosophy is hard! Even Hasu takes breaks from it. Come back later.',
       'Big ideas feeling too heavy? Read just one paragraph. Then tell me what it said!',
-      'Not in the mood for the arguing stuff? That’s okay. Ideas wait really nicely.']},
+      'Not in the mood for the arguing stuff? That’s okay. Ideas wait really nicely.',
+      "Bring one question to a little bit of the text! A small investigation mission!"]},
     music:{yes:[
       'Music! Can I dance? I’m dancing! On my boat!',
       'Piano! All those keys! How do you know which ones?',
@@ -653,11 +879,13 @@ const V={
       'Play the tricky part slow, then fast! Oto told me that. I think.',
       'Practice! You’re getting better every time! I can tell! Probably!',
       'Scales go up and down like hopping up the stairs! Hop hop hop!',
-      'A tune! Hum it for me after! I’ll hum it back. Badly!'],no:[
+      'A tune! Hum it for me after! I’ll hum it back. Badly!',
+      "Listen to the try before deciding it went wrong! Maybe a good bit is hiding in there!"],no:[
       'Not feeling practice? Play just one song you already love!',
       'Your instrument misses you! Even five minutes of playing is music!',
       'Fingers tired? That’s okay. Oto says listening counts sometimes too.',
-      'Skipping practice today? The music will still be there tomorrow. Songs are patient.']},
+      'Skipping practice today? The music will still be there tomorrow. Songs are patient.',
+      "Try a familiar little passage! No concert required! I'll be an invisible audience!"]},
     art:{yes:[
       'Drawing! Can you draw my boat? Make it bigger than real life!',
       'Painting! So many colors! Is there pond green? Use pond green!',
@@ -670,13 +898,15 @@ const V={
       'Your hands are so clever! Mine are mostly for hopping.',
       'Oops lines are okay! Neri says mistakes become part of it. Like freckles!',
       'Making stuff! Neri says that’s the best feeling. I think she’s right!',
-      'A whole new thing that wasn’t there before! You made that!'],no:[
+      'A whole new thing that wasn’t there before! You made that!',
+      "Keep the experiment that taught you something! Useful things don't always look fancy!"],no:[
       'Not feeling the art today? Scribble one circle. Circles count!',
       'The blank page is scary? Draw a toad! Toads are easy. We’re mostly a blob.',
       'The yarn will still be there later. Yarn is good at waiting.',
       'Skipping art time is okay! Look at something pretty instead. That counts!',
       'Not feeling like making stuff? That’s okay! Ideas grow while you rest. Like tadpoles!',
-      'The thing you’re making can wait! It’ll sit very still. I’ll guard it!']}
+      'The thing you’re making can wait! It’ll sit very still. I’ll guard it!',
+      "Make a tiny experiment! No whole masterpiece required! Tiny is my area of expertise!"]}
   }
 };
 if(typeof window!=='undefined') (window.CHECKIN_LINES=window.CHECKIN_LINES||{}).mame=V;

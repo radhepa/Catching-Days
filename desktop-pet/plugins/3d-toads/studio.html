@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catching Days · 3D Toads</title>
+<style>
+body{margin:0;background:radial-gradient(ellipse at 50% 41%,#358883,#103f44 70%);color:#f9efda;text-align:center;font:16px 'Segoe UI',sans-serif;min-height:100vh}h1{font:36px Georgia;margin:0;padding:24px 0 4px}p{margin:4px 0}button,select{border:0;background:#fff3d9;color:#214440;font:inherit;border-radius:16px;padding:10px 16px;margin:5px}#art{display:block;background:none;width:min(88vw,58vh,530px);aspect-ratio:1;margin:auto;padding:0}button{cursor:pointer}input{vertical-align:middle;accent-color:#f8ad69;width:190px}label{display:block;margin:10px}
+</style>
+<h1><select id="name" aria-label="Choose a toad" style="font:30px Georgia"></select></h1><p id="title"></p>
+<button aria-label="Hop" id="art"></button>
+<label>Turn <input id="turn" type="range" min="-180" max="180" value="-12"></label>
+<select aria-label="Expression" id="face"><option value="neutral">Neutral</option></select>
+<button id="boat">Go sailing</button><button id="talk">Talk</button><button id="still">Pause</button>
+<script src="catalog.js"></script><script src="hasu.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let state={boat:false,progress:.62};
+const titles=['Keeper of the Lotus','Keeper of the Rain','Keeper of the Ink','Keeper of the Road','Keeper of the Lanterns','Keeper of the Kiln','Keeper of the Reeds','Keeper of the Roots','A Small Child of the Pond'];
+for(const name in Hasu3D.cast)$('name').add(new Option(name[0].toUpperCase()+name.slice(1),name));
+$('name').onchange=()=>{
+ state.name=$('name').value;
+ $('title').textContent=titles[$('name').selectedIndex];
+ $('face').length=1;
+ for(const [key,f] of Object.entries(Hasu3D.faces(state.name)))$('face').add(new Option(f.label,key));
+};
+$('name').onchange();
+$('boat').onclick=()=>{$('boat').textContent=(state.boat=!state.boat)?'Return to shore':'Go sailing'};
+$('talk').onclick=()=>{state.talk=true;setTimeout(()=>state.talk=false,3500)};
+$('still').onclick=()=>{$('still').textContent=(state.paused=!state.paused)?'Resume':'Pause'};
+$('art').onclick=()=>{state.hopping=true;setTimeout(()=>state.hopping=false,950)};
+Hasu3D.mount($('art'),()=>({...state,expression:$('face').value,yaw:+$('turn').value*Math.PI/180,hover:$('art').matches(':hover')}),{size:800});
+</script></html>

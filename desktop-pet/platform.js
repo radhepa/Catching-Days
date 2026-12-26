@@ -43,8 +43,8 @@ function desktopEntry(o){
   return lines.join('\n')+'\n';
 }
 const linuxPaths=home=>({
-  menu:path.join(home,'.local','share','applications',ID+'.desktop'),
-  autostart:path.join(home,'.config','autostart',ID+'.desktop')});
+  menu:path.posix.join(home,'.local','share','applications',ID+'.desktop'),
+  autostart:path.posix.join(home,'.config','autostart',ID+'.desktop')});
 
 /* ── macOS: a LaunchAgent for login, and a small .app that starts the toad ── */
 const xml=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -90,17 +90,17 @@ exec ${[o.exec].concat(o.args||[]).map(sh).join(' ')} >/dev/null 2>&1
 `};
 }
 const macPaths=home=>({
-  agent:path.join(home,'Library','LaunchAgents',ID+'.plist'),
-  app:path.join(home,'Applications',NAME+'.app')});
+  agent:path.posix.join(home,'Library','LaunchAgents',ID+'.plist'),
+  app:path.posix.join(home,'Applications',NAME+'.app')});
 
 /* ── the app's own server, when "Open Catching Days" finds it isn't running ──
    Windows has its launcher. Elsewhere the toad runs server.js itself with its
    own Electron as plain Node (ELECTRON_RUN_AS_NODE), so nothing else needs to
    be installed. */
 function serverCommand(o){
-  if(o.platform==='win32'&&o.bat) return {cmd:'cmd.exe',args:['/c','start','""','/d',o.appDir,path.join(o.appDir,o.bat)],env:null};
+  if(o.platform==='win32'&&o.bat) return {cmd:'cmd.exe',args:['/c','start','""','/d',o.appDir,path.win32.join(o.appDir,o.bat)],env:null};
   if(!o.hasServerJs) return null;
-  return {cmd:o.execPath,args:[path.join(o.appDir,'server.js'),String(o.port||8765)],env:{ELECTRON_RUN_AS_NODE:'1'}};
+  return {cmd:o.execPath,args:[(o.platform==='win32'?path.win32:path.posix).join(o.appDir,'server.js'),String(o.port||8765)],env:{ELECTRON_RUN_AS_NODE:'1'}};
 }
 
 /* Wayland doesn't let a window place itself, so the toad asks for X11

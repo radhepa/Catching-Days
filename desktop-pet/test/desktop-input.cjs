@@ -12,7 +12,7 @@ for(const f of ['toad-art.js','toads-design/toad-art-cast.js','toad-companions.j
   const dest=path.join(data,f); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.copyFileSync(path.join(art,f),dest);
 }
 fs.writeFileSync(path.join(data,'focus-data.json'),JSON.stringify({assignments:[],settings:{sound:false}}));
-process.argv.push('--test','--profile='+path.join(temp,'profile'),'--app-dir='+data);
+process.argv.push('--test','--electron-pet','--profile='+path.join(temp,'profile'),'--app-dir='+data);
 require('../main');
 const log=s=>{ console.log(s); fs.appendFileSync(path.join(root,'test','last-run.log'),s+'\n'); };
 fs.writeFileSync(path.join(root,'test','last-run.log'),'');

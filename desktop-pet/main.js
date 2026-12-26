@@ -89,6 +89,13 @@ function argValue(name){ const a=process.argv.find(x=>x.startsWith('--'+name+'='
 async function resolveAppDir(){
   const fromArg=argValue('app-dir');
   const page=argValue('page'); if(page&&/^[\w .-]+\.html$/i.test(page)){ S.page=page; saveSettings(); }
+  // Older Windows shortcuts may still name the former OneDrive location.
+  const movedFrom=fromArg||S.appDir;
+  const movedTo=path.join(os.homedir(),path.basename(movedFrom||''));
+  if(movedFrom&&path.dirname(movedFrom)===path.join(os.homedir(),'OneDrive','Desktop')&&
+     !looksLikeApp(movedFrom)&&looksLikeApp(movedTo)&&fs.existsSync(path.join(movedTo,'focus-data.json'))){
+    S.appDir=movedTo; saveSettings(); return movedTo;
+  }
   if(fromArg&&looksLikeApp(fromArg)){ S.appDir=path.resolve(fromArg); saveSettings(); return S.appDir; }
   if(S.appDir&&looksLikeApp(S.appDir)) return S.appDir;
   const parent=path.resolve(__dirname,'..');
@@ -143,15 +150,20 @@ function addOp(o){
 }
 
 /* ════════════════════ the view both windows draw ════════════════════ */
+let changingRenderer=false;
+const installed3D=fs.existsSync(path.join(__dirname,'plugins','3d-toads','hasu.js'));
+const use3D=()=>installed3D&&S.toads3D!==false;
 function refresh(){
-  if(!DB) return;
+  if(!DB){send(toadWin,'view',{hasu3D:use3D(),settings:{}});return}
   VIEW=core.buildView(DB,OPS,Date.now());
+  VIEW.hasu3D=use3D();
   VIEW.appOpen=clients.size>0;
   VIEW.appVisible=[...clients].some(c=>c.visible);
   VIEW.appOld=oldApp();
   VIEW.toad=S.toad; VIEW.size=S.size;
   VIEW.desk=[...noteWins.keys()];
-  send(toadWin,'view',VIEW); send(panelWin,'view',VIEW);
+  send(toadWin,'view',{session:VIEW.session,settings:VIEW.settings,hasu3D:VIEW.hasu3D});
+  if(panelOpen||panelQueue)send(panelWin,'view',VIEW);
   if(EXT) EXT.onView(VIEW,DB);
   syncNotes();
   if(!notesRestored&&toadWin) restoreNotes();
@@ -333,7 +345,7 @@ function showToad(){
   keepToadOnTop();
 }
 setInterval(()=>{
-  if(!toadWin||toadWin.isDestroyed()||drag||!toadWin.isVisible()) return;
+  if(!toadWin||toadWin.native||toadWin.isDestroyed()||drag||!toadWin.isVisible()) return;
   const c=cursor(), b=toadWin.getBounds();
   const inside=c.x>=b.x&&c.x<b.x+b.width&&c.y>=b.y&&c.y<b.y+b.height;
   if(inside||probeIn) send(toadWin,'probe',{x:c.x-b.x,y:c.y-b.y,inside});
@@ -346,21 +358,37 @@ function keepToadOnTop(){
   if(!toadWin||toadWin.isDestroyed()||!toadWin.isVisible()||stageWin) return;
   try{
     toadWin.setAlwaysOnTop(true,'pop-up-menu');
-    toadWin.moveTop();
+    /* the native toad's raise lands a moment later, over the talk box raised below: not while it's open */
+    if(!(toadWin.native&&panelOpen)) toadWin.moveTop();
     // Keep the pet's own controls usable when they overlap its drawing.
     if(panelOpen&&panelWin&&!panelWin.isDestroyed()&&panelWin.isVisible()) panelWin.moveTop();
   }catch(e){}
 }
+/* a backstop to 'show'/'blur' above: each raise costs the main process ~1 ms of window calls, so once a second, not four times */
 setInterval(()=>{
   keepToadOnTop();
-},250);
+},1000);
 /* Pinned notes keep their independent always-on-top setting. */
 setInterval(()=>{
   const up=w=>{ try{ if(w&&!w.isDestroyed()&&w.isVisible()&&!w.isAlwaysOnTop()) w.setAlwaysOnTop(true); }catch(e){} };
   noteWins.forEach((w,id)=>{ if(S.notes[id]&&S.notes[id].top) up(w); });
 },1000);
 
+/* the toad drawn by native/toad-native.exe when it's there (a few MB, not a ~45 MB page);
+   --electron-pet, or the exe dying, puts the page back */
+const nativePet=require('./native-pet');
+let nativeOff=process.argv.includes('--electron-pet');
+function createNativeToad(){
+  toadWin=nativePet.create({appDir:S.appDir,name:S.toad,geo:geo(),model:use3D()});
+  if(VIEW)send(toadWin,'view',VIEW);
+  toadWin.once('ready-to-show',()=>{ restorePlace(); showToad(); });
+  toadWin.on('show',keepToadOnTop);
+  toadWin.on('hide',()=>dragEnd());
+  toadWin.on('crashed',()=>{ dragEnd(); nativeOff=true; toadWin=null; createToad(); });
+  toadWin.on('closed',()=>{ toadWin=null; app.quit(); });
+}
 function createToad(){
+  if(!nativeOff&&nativePet.available(use3D(),S.toad)) return createNativeToad();
   const g=geo();
   toadWin=new BrowserWindow({width:g.W,height:g.H,frame:false,transparent:true,resizable:false,movable:false,
     // Accept activation on a real click so Chromium can acquire pointer capture
@@ -394,6 +422,11 @@ function resizeToad(){
 /* ════════════════════ the talk box ════════════════════ */
 const PANEL_W=388;   // a 340px card with 24px round it for its shadow
 let panelOpen=false, panelMode='chat', panelH=300, panelActive=false, panelReason='tap';
+/* made when it's first opened and let go a while after it's closed: a hidden talk box is a whole
+   page held in memory (~20 MB) for the hours nobody taps the toad. Until its page is up (its
+   first 'panel-height'), an open waits in panelQueue. */
+const PANEL_KEEP_MS=12000;
+let panelReady=false, panelQueue=null, panelDropT=null;
 function createPanel(){
   panelWin=new BrowserWindow({width:PANEL_W,height:panelH,frame:false,transparent:true,resizable:false,movable:false,
     alwaysOnTop:true,skipTaskbar:true,hasShadow:false,fullscreenable:false,maximizable:false,minimizable:false,show:false,
@@ -402,6 +435,9 @@ function createPanel(){
   panelWin.loadFile(path.join(__dirname,'panel.html'));
   panelWin.on('blur',()=>{ if(panelOpen&&panelActive&&!drag) closePanel(); });
   panelWin.on('focus',()=>{ panelActive=true; });
+  panelReady=false;
+  const w=panelWin;
+  w.on('closed',()=>{ if(panelWin===w){ panelWin=null; panelReady=false; panelOpen=false; } });
 }
 /* where the visible part of the toad is, in screen pixels */
 function toadRect(){
@@ -431,8 +467,12 @@ function placePanel(){
 }
 function openPanel(mode,opts){
   opts=opts||{};
-  if(!panelWin||!VIEW) return;
+  if(!VIEW) return;
+  clearTimeout(panelDropT);
+  if(!panelWin) createPanel();
   panelMode=mode||'chat'; panelReason=opts.reason||'tap';
+  if(!panelReady){ panelQueue={mode,opts}; return; }
+  send(panelWin,'view',VIEW);
   send(panelWin,'open',{mode:panelMode,peeking:!!(peek.edge&&peek.p>.5),reason:panelReason,add:!!opts.add,away:!!opts.away,remind:opts.remind||null,block:opts.block||null});
   placePanel();
   panelOpen=true;
@@ -442,9 +482,12 @@ function openPanel(mode,opts){
   send(toadWin,'panel',{open:true});
 }
 function closePanel(){
+  panelQueue=null;
   if(!panelOpen) return;
   panelOpen=false; panelActive=false;
   try{ panelWin.hide(); }catch(e){}
+  clearTimeout(panelDropT);
+  panelDropT=setTimeout(()=>{ if(!panelOpen&&panelWin) panelWin.destroy(); },PANEL_KEEP_MS);
   send(panelWin,'closed',{});
   send(toadWin,'panel',{open:false});
   tuckBack();
@@ -623,6 +666,13 @@ setInterval(()=>{ if(VIEW&&VIEW.session) bellCheck(); },1000);
 
 /* ════════════════════ check-ups: every so often, while you're at the computer, the toad asks what you're up to ════════════════════ */
 let checkNext=0, awayFrom=0, wasAway=false;
+// Discretionary nudges share one cooldown. Timer bells and manual check-ins never wait.
+let lastNudge=0;
+function quietNow(){ return !!VIEW&&S.quietDay===VIEW.today; }
+function deferNudge(now){
+  return quietNow()||now-lastNudge<15*core.MIN||!!blockPend||
+    !!(VIEW.blockRemind&&core.blockStart(VIEW,S.mem.blocks,now));
+}
 function checkTick(){
   if(!S||!S.checkEvery||!VIEW||!toadWin) return;
   const now=Date.now(), every=S.checkEvery*60000;
@@ -630,15 +680,31 @@ function checkTick(){
   /* away or locked: wait, and ask once you're back */
   if(powerMonitor.getSystemIdleState(90)!=='active'){ if(!awayFrom) awayFrom=now-powerMonitor.getSystemIdleTime()*1000; return; }
   if(awayFrom){ if(now-awayFrom>10*60000) wasAway=true; awayFrom=0; }
-  if(now<checkNext) return;
+  if(now<checkNext||deferNudge(now)) return;
   /* not in the middle of something: the ritual, a drag, the talk box (or a bell in it), a running focus block */
   const s=VIEW.session;
   if(stageWin||drag||panelOpen||(s&&s.phase==='focus'&&!s.paused)) return;
-  checkNext=now+every;
+  lastNudge=now; checkNext=now+every;
   openPanel('checkup',{quiet:true,reason:'checkup',away:wasAway});
   wasAway=false;
 }
 setInterval(checkTick,20000);
+
+/* nobody at the computer (locked, or two minutes with no input outside a running session): the toad
+   rests almost still, so its window draws next to nothing. Each idle frame costs a few ms; there's no
+   one there to see them. A running session doesn't count: you may be reading, the toad in view.
+   Sent every 2 s, not just on a change, so a reloaded window hears it too. */
+let locked=false;
+const awayNow=()=>{
+  if(locked) return true;
+  const s=VIEW&&VIEW.session;
+  return !(s&&!s.paused)&&powerMonitor.getSystemIdleState(120)!=='active';
+};
+setInterval(()=>send(toadWin,'away',awayNow()),2000);
+app.whenReady().then(()=>{
+  powerMonitor.on('lock-screen',()=>{ locked=true; send(toadWin,'away',true); });
+  powerMonitor.on('unlock-screen',()=>{ locked=false; send(toadWin,'away',awayNow()); });
+});
 function checkupNow(){ if(S.checkEvery) checkNext=Date.now()+S.checkEvery*60000; openPanel('checkup',{reason:'checkup'}); }
 function setCheckEvery(m){
   m=+m; if(!CHECK_EVERY.includes(m)) return;
@@ -662,10 +728,10 @@ function remindCheck(){
   /* a session, the ritual, a drag or the open box all count as being with the toad */
   if(VIEW.session||stageWin||drag||panelOpen){ touch(); return; }
   if(!toadWin.isVisible()||VIEW.hr<8||VIEW.hr>=22) return;
-  if(now-lastTouch<every*core.MIN) return;
+  if(now-lastTouch<every*core.MIN||deferNudge(now)) return;
   touch();
   const r=core.reminder(VIEW,S.mem.reminded,now); if(!r) return;
-  S.mem.reminded[r.key]=now;
+  lastNudge=now; S.mem.reminded[r.key]=now;
   const cut=now-core.DAY; Object.keys(S.mem.reminded).forEach(k=>{ if(S.mem.reminded[k]<cut) delete S.mem.reminded[k]; });
   saveSettings();
   send(toadWin,'react',{kind:'remind',sound:VIEW.settings.sound});
@@ -699,16 +765,17 @@ function blockCheck(){
     saveSettings();
     blockPend=Object.assign(b,{until:now+BLOCK_HOLD});
   }
+  if(quietNow()||VIEW.session){ blockPend=null;return; }
   if(!blockPend) return;
   if(now>blockPend.until){ blockPend=null; return; }
   if(stageWin||drag||(panelOpen&&panelActive)||!toadWin.isVisible()) return;
-  if(!panelWin||panelWin.isDestroyed()||panelWin.webContents.isLoading()) return;   // just started: the talk box isn't ready to hear it yet
+  if(panelWin&&!panelWin.isDestroyed()&&panelWin.webContents.isLoading()) return;   // just started: the talk box isn't ready to hear it yet
   const r=blockPend; blockPend=null;
   showBlock(r);
 }
 setInterval(blockCheck,15000);
 function showBlock(r){
-  touch();
+  lastNudge=Date.now(); touch();
   const appShowing=[...clients].some(c=>c.visible);
   send(toadWin,'react',{kind:'remind',sound:!appShowing&&VIEW.settings.sound});
   if(appShowing) return;
@@ -754,8 +821,19 @@ const NAMES={hasu:'Hasu',ame:'Ame',sumi:'Sumi',tabi:'Tabi',hotaru:'Hotaru',neri:
 function setToad(name){
   if(!TOADS.includes(name)||name===S.toad) return;
   S.toad=name; saveSettings(); refresh();
-  send(toadWin,'toad',{name}); send(panelWin,'toad',{name});
+  if(!switchRenderer())send(toadWin,'toad',{name});
+  send(panelWin,'toad',{name});
   rebuildTray();
+}
+function switchRenderer(){
+  const native=!nativeOff&&nativePet.available(use3D(),S.toad);
+  if(!toadWin||((!!toadWin.native===!!native)&&(!native||toadWin.model===use3D())))return false;
+  changingRenderer=true;
+  try{
+    dragEnd();toadWin.removeAllListeners('closed');toadWin.destroy();
+    createToad();
+  }finally{changingRenderer=false}
+  return true;
 }
 function setSize(k){ if(!SIZES[k]||k===S.size) return; S.size=k; saveSettings(); resizeToad(); refresh(); rebuildTray(); }
 /* the toad starts again the way it was started this time (its folder, its settings folder, where the app is) */
@@ -815,9 +893,15 @@ function menuTemplate(){
     {label:'Sticky notes',click:()=>openPanel('notes')},
     ...(noteWins.size?[{label:'Bring my notes to the front',click:noteFront}]:[]),
     {type:'separator'},
+    {label:'Quiet until tomorrow',type:'checkbox',checked:!!VIEW&&quietNow(),enabled:!!VIEW,click:m=>{
+      S.quietDay=m.checked?VIEW.today:null; saveSettings(); rebuildTray();
+    }},
     {label:'Check in now',click:checkupNow},
     {label:'Check-ups',submenu:CHECK_EVERY.map(m=>({label:checkLabel(m),type:'radio',checked:S.checkEvery===m,click:()=>setCheckEvery(m)}))},
     {type:'separator'},
+    ...(installed3D?[{label:'3D Toads',type:'checkbox',checked:S.toads3D!==false,click:m=>{
+      S.toads3D=m.checked;saveSettings();switchRenderer();refresh();rebuildTray();
+    }}]:[]),
     {label:'Choose a toad',submenu:TOADS.map(t=>({label:NAMES[t],type:'radio',checked:S.toad===t,click:()=>setToad(t)}))},
     {label:'Size',submenu:[['s','Small'],['m','Medium'],['l','Large']].map(([k,l])=>({label:l,type:'radio',checked:S.size===k,click:()=>setSize(k)}))},
     {label:'Reminders',submenu:REMIND_OPTS.map(m=>({label:m?'Every '+(m<60?m+' minutes':m===60?'hour':m/60+' hours'):'Off',type:'radio',checked:S.remind===m,click:()=>{ setRemind(m); send(panelWin,'remind-set',m); }}))},
@@ -840,7 +924,7 @@ function trayIcon(){
 ipcMain.handle('init',e=>{
   const nw=noteFor(e.sender);
   const who=e.sender===toadWin?.webContents?'toad':e.sender===stageWin?.webContents?'stage':nw?'note':'panel';
-  return {who, view:VIEW, note:nw?{id:nw.__note.id,draft:nw.__note.draft,color:nw.__note.color,top:!!(S.notes[nw.__note.id]&&S.notes[nw.__note.id].top),data:noteOf(nw.__note.id)}:null, ritual:who==='stage'&&ritual?ritual.params:null, toad:S.toad, size:S.size, geo:geo(), peek, mem:S.mem, login:!!S.startAtLogin, loginLabel:plat.loginLabel(process.platform), checkEvery:S.checkEvery, checkOpts:CHECK_EVERY, remind:S.remind, remindOpts:REMIND_OPTS, ext:EXT?EXT.panel:null,
+  return {who, view:VIEW, hasu3D:use3D(), note:nw?{id:nw.__note.id,draft:nw.__note.draft,color:nw.__note.color,top:!!(S.notes[nw.__note.id]&&S.notes[nw.__note.id].top),data:noteOf(nw.__note.id)}:null, ritual:who==='stage'&&ritual?ritual.params:null, toad:S.toad, size:S.size, geo:geo(), peek, mem:S.mem, login:!!S.startAtLogin, loginLabel:plat.loginLabel(process.platform), checkEvery:S.checkEvery, checkOpts:CHECK_EVERY, remind:S.remind, remindOpts:REMIND_OPTS, ext:EXT?EXT.panel:null,
     artBase:require('url').pathToFileURL(S.appDir+path.sep).href, names:NAMES, toads:TOADS};
 });
 ipcMain.on('pet-ready',e=>{
@@ -852,13 +936,20 @@ ipcMain.on('ignore',(e,on)=>{ if(toadWin&&!drag) setIgnore(!!on); });
 ipcMain.on('drag-start',(e,press)=>{ if(e.sender===toadWin?.webContents) dragStart(press); });
 ipcMain.on('drag-end',()=>dragEnd());
 ipcMain.on('toad-click',()=>{ if(stageWin) return; touch(); if(panelOpen) closePanel(); else openPanel('chat'); });
-ipcMain.on('toad-menu',()=>{ Menu.buildFromTemplate(menuTemplate()).popup({window:toadWin}); });
+ipcMain.on('toad-menu',(e,pt)=>{
+  const m=Menu.buildFromTemplate(menuTemplate());
+  /* the native toad has no BrowserWindow to hang a menu on: the tray's pops up where it was right-clicked */
+  if(toadWin&&toadWin.native){ if(tray) tray.popUpContextMenu(m,pt&&{x:Math.round(pt.x),y:Math.round(pt.y)}); }
+  else m.popup({window:toadWin});
+});
 ipcMain.on('panel-open',(e,mode)=>{ if(mode==='focus'&&VIEW&&!VIEW.session) startRitual(); else openPanel(mode); });
 ipcMain.on('focus-ritual',(e,o)=>startRitual(o));
 ipcMain.on('stage-ready',e=>{ if(!stageWin||!ritual||e.sender!==stageWin.webContents) return; setIgnore(true); toadWin.hide(); stageWin.show(); stageWin.focus(); send(stageWin,'go',{}); });
 ipcMain.on('stage-done',(e,d)=>{ if(stageWin&&e.sender===stageWin.webContents) endRitual(d); });
 ipcMain.on('panel-close',()=>closePanel());
-ipcMain.on('panel-height',(e,h)=>{ h=Math.max(120,Math.min(900,Math.round(+h||0))); if(h!==panelH){ panelH=h; if(panelOpen) placePanel(); } });
+ipcMain.on('panel-height',(e,h)=>{
+  if(panelWin&&e.sender===panelWin.webContents&&!panelReady){ panelReady=true; if(panelQueue){ const q=panelQueue; panelQueue=null; setImmediate(()=>openPanel(q.mode,q.opts)); } }
+  h=Math.max(120,Math.min(900,Math.round(+h||0))); if(h!==panelH){ panelH=h; if(panelOpen) placePanel(); } });
 ipcMain.on('panel-pin',()=>{ panelActive=true; });
 ipcMain.on('react',(e,r)=>send(toadWin,'react',r));
 ipcMain.on('set-toad',(e,n)=>setToad(n));
@@ -903,7 +994,7 @@ ipcMain.handle('op',(e,o)=>{
     const today=VIEW.today;
     const due=o.due==='today'?today:o.due==='tomorrow'?core.addDays(today,1):/^\d{4}-\d{2}-\d{2}$/.test(o.due||'')?o.due:'';
     const cls=typeof o.cls==='string'&&(DB.classes||[]).some(c=>c.id===o.cls&&!c.archived)?o.cls:null;
-    const op=addOp({k:'add',aid:newId(),title,due,cls});
+    const op=addOp({k:'add',aid:newId(),title,due,cls,plan:o.due==='plan'?today:''});
     return {ok:true,op,aid:op.aid};
   }
   /* sticky notes: add one (with its note window's id, or a new one), edit it, settle it */
@@ -945,7 +1036,7 @@ ipcMain.handle('op',(e,o)=>{
 
 if(TEST) global.__toadTest={dragStart,dragEnd,dragTick,setCursor:(x,y)=>{ fakeCursor={x,y}; },
   state:()=>({virt,peek,ignoreNow,dragging:!!drag,pos:toadWin.getPosition(),size:toadWin.getSize(),geo:geo(),panelOpen,panelMode,ops:OPS,view:VIEW,clients:clients.size}),
-  place,showToad,keepToadOnTop,openPanel,closePanel,setToad,setSize,startRitual,remindCheck,setRemind,blockCheck,showBlock,openApp,serverUp,touchAgo:ms=>{ lastTouch=Date.now()-ms; },stage:()=>stageWin,newNote,notes:()=>[...noteWins.keys()],noteWin:id=>noteWins.get(id),settings:()=>S};
+  place,showToad,keepToadOnTop,openPanel,closePanel,setToad,setSize,startRitual,remindCheck,setRemind,blockCheck,showBlock,openApp,serverUp,touchAgo:ms=>{ lastTouch=Date.now()-ms; },stage:()=>stageWin,toad:()=>toadWin,newNote,notes:()=>[...noteWins.keys()],noteWin:id=>noteWins.get(id),settings:()=>S};
 
 /* ════════════════════ start up, shut down ════════════════════ */
 const wakeToad=()=>{ if(toadWin&&!toadWin.isDestroyed()){ showToad(); openPanel('chat'); } };
@@ -959,7 +1050,7 @@ app.whenReady().then(async()=>{
   readInbox(); running=true; writeInbox();
   loadExt();
   readDb(); watchData();
-  createToad(); createPanel();
+  createToad();
   restoreNotes();
   require('./hotkeys')('catching-days-desktop-toad',wakeToad);   // Ctrl+\ for the toad, Ctrl+] for Music Buddies
   tray=new Tray(trayIcon()); tray.setToolTip('Catching Days toad'); rebuildTray();
@@ -970,4 +1061,5 @@ app.whenReady().then(async()=>{
   screen.on('display-removed',()=>restorePlace());
 });
 app.on('before-quit',()=>{ running=false; try{ writeInbox(); }catch(e){} saveSettings(true); });
-app.on('window-all-closed',()=>app.quit());
+/* with the native toad, closing the last page (the talk box, a bake) isn't the toad going */
+app.on('window-all-closed',()=>{ if(!changingRenderer&&(!toadWin||toadWin.isDestroyed())) app.quit(); });

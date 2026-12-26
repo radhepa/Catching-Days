@@ -2,15 +2,17 @@
 // node -e "console.log(require('./test/voice-shape')(require('./checkin-lines/hasu.js')))"
 const KINDS={switched:'did avoided',resisted:'avoided',finished:'did',good:'did',started:'did',trying:'did',
   turnaround:'did avoided',slipping:'did avoided',driftAware:'did want',drift:'did',unwinding:'did',
-  missed:'avoided',missedOk:'avoided',reluctant:'want',plan:'want',care:'did',struggle:'',upbeat:'',unknown:''};
-const MIN_KIND=n=>n==='started'||n==='trying'?7:10;
+  missed:'avoided',missedOk:'avoided',reluctant:'want',plan:'want',care:'did',struggle:'',upbeat:'',unknown:'',
+  finishedRest:'did next',finishedNext:'did next',workThenRest:'did next',workThenWork:'did next',
+  bedtime:'want',carePlan:'want',careNow:'did',workingTired:'did',taskStruggle:'did'};
+const MIN_KIND=n=>n==='started'||n==='trying'?7:/^(workThen|care)/.test(n)?8:10;
 const ASK={ask:18,askMorning:5,askAfternoon:5,askEvening:5,askLate:6,askBack:6,askBreak:5,askFirst:5,askWeekend:5,askPrevGood:4,askPrevDrift:4};
 const ADD=['tired','late','long','back','streak'];
 const ADD_MIN=5, YES_MIN=5, NO_MIN=4;
 const LEADS=['back','streak'];   // these go before the reply, so they end with a space; the rest go after it
 const TOPICS=['study','homework','essay','reading','coding','class','work','gym','run','walk','sport','cleaning','cooking',
   'selfcare','food','people','sleep','break','scrolling','bedrot','gaming','watching','idle',
-  'math','science','language','humanities','music','art'];
+  'math','science','language','humanities','music','art','project','commute'];
 
 function check(V){
   const bad=[], seen=new Set();

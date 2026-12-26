@@ -115,6 +115,10 @@ const ADD=o=>{
   const cls=o.cls&&(db.classes||[]).some(c=>c.id===o.cls&&!c.archived)?o.cls:null;
   const a=newAsg({title,classId:cls,due:/^\d{4}-\d{2}-\d{2}$/.test(o.due||'')?o.due:''});
   a.id=o.aid; db.assignments.push(a);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(o.plan||'')){
+    const picks=(db.dailyPicks??={})[o.plan]??=[];
+    if(!picks.includes(a.id))picks.push(a.id);
+  }
 };
 const NOTE=o=>{
   if(typeof o.nid!=='string') return;
